@@ -28,7 +28,7 @@ package quiz
 
 import (
 	"fmt"
-	"math/rand/v2"  // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- shuffles quiz questions, nothing secret
+	"math/rand/v2" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- shuffles quiz questions, nothing secret
 	"net/url"
 	"os"
 	"path/filepath"

@@ -167,7 +167,7 @@ func (r *Runner) exec(ctx context.Context, dir string, env []string, name string
 	var buf limitedBuffer
 	start := time.Now()
 	cmd, err := r.sb.Spawn(func() *exec.Cmd {
-		c := exec.Command(bin, args...)  // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- a learner tool found by Sandbox.LookPath, started by Spawn (uid drop + cgroup)
+		c := exec.Command(bin, args...) // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- a learner tool found by Sandbox.LookPath, started by Spawn (uid drop + cgroup)
 		c.Dir = dir
 		c.Env = r.sb.Env(env...)
 		c.Stdout, c.Stderr = &buf, &buf
