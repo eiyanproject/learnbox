@@ -34,7 +34,9 @@ def _tag(kind: str, name: str) -> list[dict]:
 
 def vpc(client) -> dict[str, str]:
     ec2 = client("ec2")
-    vpc_id = ec2.create_vpc(CidrBlock="10.0.0.0/16", TagSpecifications=_tag("vpc", "lb-vpc"))["Vpc"]["VpcId"]
+    vpc_id = ec2.create_vpc(
+        CidrBlock="10.0.0.0/16", TagSpecifications=_tag("vpc", "lb-vpc")
+    )["Vpc"]["VpcId"]
     out = {"VPC_ID": vpc_id}
     for name, cidr, az in [
         ("public-a", "10.0.1.0/24", "us-east-1a"),
@@ -42,15 +44,26 @@ def vpc(client) -> dict[str, str]:
         ("private-a", "10.0.11.0/24", "us-east-1a"),
         ("private-b", "10.0.12.0/24", "us-east-1b"),
     ]:
-        sid = ec2.create_subnet(VpcId=vpc_id, CidrBlock=cidr, AvailabilityZone=az, TagSpecifications=_tag("subnet", name))["Subnet"]["SubnetId"]
+        sid = ec2.create_subnet(
+            VpcId=vpc_id,
+            CidrBlock=cidr,
+            AvailabilityZone=az,
+            TagSpecifications=_tag("subnet", name),
+        )["Subnet"]["SubnetId"]
         out[name.upper().replace("-", "_")] = sid
-    igw = ec2.create_internet_gateway(TagSpecifications=_tag("internet-gateway", "lb-igw"))["InternetGateway"]["InternetGatewayId"]
+    igw = ec2.create_internet_gateway(
+        TagSpecifications=_tag("internet-gateway", "lb-igw")
+    )["InternetGateway"]["InternetGatewayId"]
     ec2.attach_internet_gateway(InternetGatewayId=igw, VpcId=vpc_id)
-    rt = ec2.create_route_table(VpcId=vpc_id, TagSpecifications=_tag("route-table", "public"))["RouteTable"]["RouteTableId"]
+    rt = ec2.create_route_table(
+        VpcId=vpc_id, TagSpecifications=_tag("route-table", "public")
+    )["RouteTable"]["RouteTableId"]
     ec2.create_route(RouteTableId=rt, DestinationCidrBlock="0.0.0.0/0", GatewayId=igw)
     for key in ("PUBLIC_A", "PUBLIC_B"):
         ec2.associate_route_table(RouteTableId=rt, SubnetId=out[key])
-        ec2.modify_subnet_attribute(SubnetId=out[key], MapPublicIpOnLaunch={"Value": True})
+        ec2.modify_subnet_attribute(
+            SubnetId=out[key], MapPublicIpOnLaunch={"Value": True}
+        )
     out.update(IGW_ID=igw, PUBLIC_RT=rt)
     return out
 
@@ -59,12 +72,25 @@ def web_server_role(client) -> dict[str, str]:
     iam = client("iam")
     trust = {
         "Version": "2012-10-17",
-        "Statement": [{"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}],
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"Service": "ec2.amazonaws.com"},
+                "Action": "sts:AssumeRole",
+            }
+        ],
     }
-    arn = iam.create_role(RoleName="web-server", AssumeRolePolicyDocument=json.dumps(trust))["Role"]["Arn"]
-    iam.attach_role_policy(RoleName="web-server", PolicyArn="arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess")
+    arn = iam.create_role(
+        RoleName="web-server", AssumeRolePolicyDocument=json.dumps(trust)
+    )["Role"]["Arn"]
+    iam.attach_role_policy(
+        RoleName="web-server",
+        PolicyArn="arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess",
+    )
     iam.create_instance_profile(InstanceProfileName="web-server")
-    iam.add_role_to_instance_profile(InstanceProfileName="web-server", RoleName="web-server")
+    iam.add_role_to_instance_profile(
+        InstanceProfileName="web-server", RoleName="web-server"
+    )
     return {"WEB_ROLE_ARN": arn}
 
 
@@ -87,5 +113,7 @@ def build(name: str, endpoint: str, region: str) -> str:
 
     ids = BUILDERS[name](client)
     lines = [f"{k}={shlex.quote(v)}" for k, v in ids.items()]
-    lines.append(f"echo {shlex.quote('given ' + name + ': ' + ' '.join(f'{k}={v}' for k, v in ids.items()))} >&2")
+    lines.append(
+        f"echo {shlex.quote('given ' + name + ': ' + ' '.join(f'{k}={v}' for k, v in ids.items()))} >&2"
+    )
     return "\n".join(lines) + "\n"

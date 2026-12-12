@@ -28,8 +28,8 @@ from __future__ import annotations
 
 import fnmatch
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 ALLOW = "allowed"
 EXPLICIT_DENY = "explicitDeny"
@@ -85,15 +85,31 @@ def statement_matches(st: dict, action: str, resource: str) -> bool:
 @dataclass
 class Decision:
     result: str
-    conditional: list[dict] = field(default_factory=list)  # matching statements we could not judge
+    conditional: list[dict] = field(
+        default_factory=list
+    )  # matching statements we could not judge
 
     @property
     def allowed(self) -> bool:
         return self.result == ALLOW
 
 
-_NEGATED = {"StringNotEquals", "StringNotEqualsIgnoreCase", "StringNotLike", "ArnNotEquals", "ArnNotLike"}
-_OPERATORS = _NEGATED | {"StringEquals", "StringEqualsIgnoreCase", "StringLike", "ArnEquals", "ArnLike", "Bool", "Null"}
+_NEGATED = {
+    "StringNotEquals",
+    "StringNotEqualsIgnoreCase",
+    "StringNotLike",
+    "ArnNotEquals",
+    "ArnNotLike",
+}
+_OPERATORS = _NEGATED | {
+    "StringEquals",
+    "StringEqualsIgnoreCase",
+    "StringLike",
+    "ArnEquals",
+    "ArnLike",
+    "Bool",
+    "Null",
+}
 
 
 def _value_matches(op: str, want: str, got: str) -> bool:
@@ -115,7 +131,9 @@ def condition_holds(cond: dict, context: dict) -> bool:
     operator true and any other operator false (unless ...IfExists)."""
     ctx = {k.lower(): str(v) for k, v in context.items()}
     for raw_op, pairs in cond.items():
-        op, if_exists = (raw_op[:-8], True) if raw_op.endswith("IfExists") else (raw_op, False)
+        op, if_exists = (
+            (raw_op[:-8], True) if raw_op.endswith("IfExists") else (raw_op, False)
+        )
         if op not in _OPERATORS:
             raise ValueError(f"condition operator {raw_op} is not modelled")
         for key, wants in pairs.items():
@@ -136,7 +154,9 @@ def condition_holds(cond: dict, context: dict) -> bool:
     return True
 
 
-def decide(docs: Iterable, action: str, resource: str = "*", context: dict | None = None) -> Decision:
+def decide(
+    docs: Iterable, action: str, resource: str = "*", context: dict | None = None
+) -> Decision:
     """Evaluate identity policies for one action on one resource. With a
     request context, Condition blocks are judged; without one, statements
     that have them are set aside in Decision.conditional."""
@@ -159,7 +179,12 @@ def decide(docs: Iterable, action: str, resource: str = "*", context: dict | Non
     return Decision(ALLOW if allow else IMPLICIT_DENY, conditional)
 
 
-def scp_decide(levels: Iterable[Iterable], action: str, resource: str = "*", context: dict | None = None) -> Decision:
+def scp_decide(
+    levels: Iterable[Iterable],
+    action: str,
+    resource: str = "*",
+    context: dict | None = None,
+) -> Decision:
     """Evaluate SCPs. `levels` holds the policies attached at each level of
     the path from the root to the account (root, each OU, the account). A
     request passes only if every level allows it; a Deny anywhere wins."""

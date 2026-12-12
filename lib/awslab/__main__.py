@@ -46,7 +46,15 @@ def start() -> None:
     os.makedirs(STATE, exist_ok=True)
     with open(LOGFILE, "ab") as log:
         p = subprocess.Popen(
-            [venv_bin("python"), "-m", "moto.server", "-H", "127.0.0.1", "-p", str(PORT)],
+            [
+                venv_bin("python"),
+                "-m",
+                "moto.server",
+                "-H",
+                "127.0.0.1",
+                "-p",
+                str(PORT),
+            ],
             env={**os.environ, **EMULATOR_ENV},
             stdin=subprocess.DEVNULL,
             stdout=log,
@@ -67,6 +75,8 @@ def start() -> None:
 
 def reset() -> None:
     req = urllib.request.Request(ENDPOINT + "/moto-api/reset", method="POST")
+    # The local moto sandbox at a fixed 127.0.0.1 URL, never user input.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     urllib.request.urlopen(req, timeout=10).read()
 
 
@@ -100,11 +110,16 @@ def cmd_run(args: list[str]) -> int:
         return 2
     start()
     reset()
-    print(f"awslab: empty sandbox account, region {DEFAULT_REGION}; running {args[0]}\n", flush=True)
+    print(
+        f"awslab: empty sandbox account, region {DEFAULT_REGION}; running {args[0]}\n",
+        flush=True,
+    )
     env = sandbox_env(ENDPOINT)
     env["PS4"] = "$ "  # show each command as it would be typed
     rc = subprocess.call(["bash", "-x", args[0]], env=env)
-    print(f"\nawslab: {args[0]} exited {rc}. What it built is still there - look around with aws, or `awslab reset` to clear it.")
+    print(
+        f"\nawslab: {args[0]} exited {rc}. What it built is still there - look around with aws, or `awslab reset` to clear it."
+    )
     return rc
 
 
@@ -118,7 +133,11 @@ def cmd_stop() -> int:
         if not listening():
             break
         time.sleep(0.2)
-    print("awslab: stopped" if not listening() else "awslab: still running (started elsewhere?)")
+    print(
+        "awslab: stopped"
+        if not listening()
+        else "awslab: still running (started elsewhere?)"
+    )
     return 0
 
 
@@ -137,7 +156,9 @@ def main(argv: list[str]) -> int:
         print("awslab: the sandbox account is empty again")
         return 0
     if cmd == "status":
-        print(f"awslab: {'running' if listening() else 'not running'} at {ENDPOINT}, region {DEFAULT_REGION}")
+        print(
+            f"awslab: {'running' if listening() else 'not running'} at {ENDPOINT}, region {DEFAULT_REGION}"
+        )
         return 0
     if cmd == "stop":
         return cmd_stop()
@@ -148,7 +169,10 @@ def main(argv: list[str]) -> int:
             print("awslab given: " + ", ".join(given.names()))
             return 0
         if rest[0] not in given.names():
-            print(f"awslab given: no {rest[0]!r}; there is {', '.join(given.names())}", file=sys.stderr)
+            print(
+                f"awslab given: no {rest[0]!r}; there is {', '.join(given.names())}",
+                file=sys.stderr,
+            )
             return 2
         if "--show" in rest:
             sys.stdout.write(given.show(rest[0]))

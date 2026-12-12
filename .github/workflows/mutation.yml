@@ -1,0 +1,23 @@
+# Mutation tests on GitHub's runners: too heavy for the homelab box. Run by
+# hand after a major change or a fix: Actions -> Mutation -> Run workflow.
+# Never fails on surviving mutants; it lists them in the run summary.
+#   go     gremlins over the service
+#   python mutmut over lib/ (netlab, awslab; see lib/pyproject.toml)
+name: Mutation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: eiyanproject/homelab/.github/workflows/mutation.yml@main
+    with:
+      language: go
+  python:
+    uses: eiyanproject/homelab/.github/workflows/mutation.yml@main
+    with:
+      language: python
+      working-directory: lib

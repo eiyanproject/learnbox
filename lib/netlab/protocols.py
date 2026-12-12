@@ -26,7 +26,15 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
-__all__ = ["ACL", "ACLEntry", "NAT", "OSPF", "HSRPGroup", "DHCPPool", "wildcard_to_network"]
+__all__ = [
+    "ACL",
+    "NAT",
+    "OSPF",
+    "ACLEntry",
+    "DHCPPool",
+    "HSRPGroup",
+    "wildcard_to_network",
+]
 
 
 def wildcard_to_network(address: str, wildcard: str) -> ipaddress.IPv4Network:
@@ -55,9 +63,10 @@ class ACLEntry:
             return False
         if ipaddress.ip_address(src) not in self.source:
             return False
-        if self.destination is not None and ipaddress.ip_address(dst) not in self.destination:
-            return False
-        return True
+        return not (
+            self.destination is not None
+            and ipaddress.ip_address(dst) not in self.destination
+        )
 
 
 @dataclass
@@ -80,7 +89,9 @@ class ACL:
 
 @dataclass
 class NAT:
-    static: dict[str, str] = field(default_factory=dict)  # inside local -> inside global
+    static: dict[str, str] = field(
+        default_factory=dict
+    )  # inside local -> inside global
     overload_acl: str | None = None
     overload_interface: str | None = None
 
@@ -98,7 +109,9 @@ class NAT:
 @dataclass
 class OSPF:
     process: int
-    networks: list[tuple[ipaddress.IPv4Network, int]] = field(default_factory=list)  # (network, area)
+    networks: list[tuple[ipaddress.IPv4Network, int]] = field(
+        default_factory=list
+    )  # (network, area)
     router_id: str | None = None
 
     def covers(self, ip: str) -> bool:

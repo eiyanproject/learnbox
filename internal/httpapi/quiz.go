@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
-	"math/rand/v2"
+	"math/rand/v2"  // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- shuffles quiz questions, nothing secret
 	"net/http"
 	"time"
 

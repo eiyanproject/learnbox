@@ -271,7 +271,7 @@ func cleanName(name string) (string, error) {
 		return "", ErrBadName
 	}
 	for _, c := range name {
-		if !(unicode.IsLetter(c) || unicode.IsDigit(c) || c == ' ' || strings.ContainsRune("-_.'", c)) {
+		if !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != ' ' && !strings.ContainsRune("-_.'", c) {
 			return "", ErrBadName
 		}
 	}

@@ -1,0 +1,34 @@
+# The shared homelab checks, one job per part, on the homelab runner (CT 117):
+#   go     the service (cmd/, internal/)
+#   web    the Vite + TypeScript frontend (web/)
+#   python the lab helpers shipped to learners (lib/: netlab, awslab, prose)
+# Lessons (content/) are not checked: some fail or are insecure on purpose.
+# Coverage gates are today's numbers rounded down: raise them as tests grow.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: eiyanproject/homelab/.github/workflows/go.yml@main
+    with:
+      coverage-min: 40
+      runs-on: '["self-hosted","homelab"]'
+  web:
+    uses: eiyanproject/homelab/.github/workflows/typescript.yml@main
+    with:
+      working-directory: web
+      runs-on: '["self-hosted","homelab"]'
+  python:
+    uses: eiyanproject/homelab/.github/workflows/python.yml@main
+    with:
+      working-directory: lib
+      coverage-min: 69
+      runs-on: '["self-hosted","homelab"]'

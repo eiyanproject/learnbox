@@ -356,7 +356,7 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 				if err != nil {
 					return fmt.Errorf("%s: %w", l.ID(), err)
 				}
-				ws.RemoveAll(rel)
+				_ = ws.RemoveAll(rel)
 				ex, examples, err := runExamples(exRun, ws, c, l)
 				if err != nil {
 					return fmt.Errorf("%s: %w", l.ID(), err)
@@ -460,7 +460,7 @@ func runExamples(run *runner.Runner, ws *workspace.Manager, c cfg, l *content.Le
 	if err := stage(ws, l, rel); err != nil {
 		return nil, 0, err
 	}
-	defer ws.RemoveAll(rel)
+	defer func() { _ = ws.RemoveAll(rel) }()
 	raw, err := json.Marshal(ex)
 	if err != nil {
 		return nil, 0, err

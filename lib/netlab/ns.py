@@ -20,7 +20,7 @@ import shutil
 import subprocess
 import textwrap
 
-__all__ = ["run", "capabilities", "available", "NSResult", "addrs", "NetnsUnavailable"]
+__all__ = ["NSResult", "NetnsUnavailable", "addrs", "available", "capabilities", "run"]
 
 PRELUDE = """
 set -e
@@ -81,6 +81,7 @@ def run(script: str, timeout: int = 20, check: bool = False) -> NSResult:
         capture_output=True,
         text=True,
         timeout=timeout,
+        check=False,
     )
     result = NSResult(proc.returncode, proc.stdout, proc.stderr)
     if check and not result.ok:
@@ -98,15 +99,29 @@ def capabilities() -> dict[str, bool]:
     Lessons use this to skip rather than fail: a lab that cannot run because
     the kernel forbids it is not a wrong answer from the learner.
     """
-    global _cache
     if _cache is not None:
         return _cache
-    caps = {"netns": False, "veth": False, "ping": False, "bridge": False, "forwarding": False}
+    caps = {
+        "netns": False,
+        "veth": False,
+        "ping": False,
+        "bridge": False,
+        "forwarding": False,
+    }
     if shutil.which("unshare") and shutil.which("ip"):
         try:
             probe = subprocess.run(
-                ["unshare", "-Urn", "bash", "-c", "ip link add v0 type veth peer name v1 && echo VETH"],
-                capture_output=True, text=True, timeout=15,
+                [
+                    "unshare",
+                    "-Urn",
+                    "bash",
+                    "-c",
+                    "ip link add v0 type veth peer name v1 && echo VETH",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
             )
             caps["netns"] = probe.returncode == 0
             caps["veth"] = "VETH" in probe.stdout
@@ -117,8 +132,8 @@ def capabilities() -> dict[str, bool]:
 
     checks = {
         "ping": "ip link add v0 type veth peer name v1; ip addr add 10.255.0.1/24 dev v0; "
-                "ip addr add 10.255.0.2/24 dev v1; ip link set v0 up; ip link set v1 up; "
-                "ping -c1 -W1 10.255.0.2 >/dev/null && echo YES",
+        "ip addr add 10.255.0.2/24 dev v1; ip link set v0 up; ip link set v1 up; "
+        "ping -c1 -W1 10.255.0.2 >/dev/null && echo YES",
         "bridge": "ip link add br0 type bridge && echo YES",
         "forwarding": "echo 1 > /proc/sys/net/ipv4/ip_forward && echo YES",
     }
@@ -126,7 +141,7 @@ def capabilities() -> dict[str, bool]:
         try:
             out = run(script, timeout=15)
             caps[name] = "YES" in out.stdout
-        except Exception:
+        except Exception:  # noqa: BLE001 - a probe never fails the lesson
             caps[name] = False
     return _set_cache(caps)
 
@@ -144,7 +159,11 @@ def available() -> bool:
         return False
     try:
         probe = subprocess.run(
-            ["unshare", "-Urn", "true"], capture_output=True, text=True, timeout=15
+            ["unshare", "-Urn", "true"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
         )
         return probe.returncode == 0
     except (OSError, subprocess.SubprocessError):

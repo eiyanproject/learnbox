@@ -108,7 +108,9 @@ func TestArenaListsTheLadderAndTracksLeaveItOut(t *testing.T) {
 			} `json:"sections"`
 		} `json:"tracks"`
 	}
-	json.Unmarshal(w.Body.Bytes(), &tr)
+	if err := json.Unmarshal(w.Body.Bytes(), &tr); err != nil {
+		t.Fatal(err)
+	}
 	if len(tr.Tracks) != 1 || len(tr.Tracks[0].Sections) != 1 || tr.Tracks[0].Total != 1 {
 		t.Fatalf("the arena should not be listed as lessons: %s", w.Body)
 	}
@@ -157,7 +159,9 @@ func TestStartOpensTheChallengeAndRestoresTheStarter(t *testing.T) {
 		t.Fatalf("a second start moved the deadline: %v -> %v", deadline, again.Challenge.Deadline)
 	}
 	var f workspace.File
-	json.Unmarshal(do(t, h, "GET", one+"/files/a.py", "").Body.Bytes(), &f)
+	if err := json.Unmarshal(do(t, h, "GET", one+"/files/a.py", "").Body.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
 	if f.Content != "mine" {
 		t.Fatalf("a second start wiped the work: %q", f.Content)
 	}
@@ -181,7 +185,9 @@ func TestStartOpensTheChallengeAndRestoresTheStarter(t *testing.T) {
 	if w := do(t, h, "POST", one+"/challenge/start", ""); w.Code != http.StatusOK {
 		t.Fatalf("start after cooldown: %d %s", w.Code, w.Body)
 	}
-	json.Unmarshal(do(t, h, "GET", one+"/files/a.py", "").Body.Bytes(), &f)
+	if err := json.Unmarshal(do(t, h, "GET", one+"/files/a.py", "").Body.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
 	if f.Content != "# start\n" {
 		t.Fatalf("a new attempt should begin from the starter: %q", f.Content)
 	}

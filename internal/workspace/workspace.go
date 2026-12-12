@@ -165,7 +165,7 @@ func (m *Manager) Write(l *content.Lesson, name, body string) (int64, error) {
 		return 0, err
 	}
 	if err := m.home.Rename(tmp, rel); err != nil {
-		m.home.Remove(tmp)
+		_ = m.home.Remove(tmp)
 		return 0, err
 	}
 	st, err := m.home.Stat(rel)
@@ -289,7 +289,7 @@ func (m *Manager) CopyWithin(srcRel, dstRel string) error {
 func (m *Manager) WriteFileRel(rel string, data []byte) error { return m.writeFile(rel, data) }
 
 func (m *Manager) writeFile(rel string, data []byte) error {
-	m.home.Remove(rel) // never write through an existing symlink or hard link
+	_ = m.home.Remove(rel) // never write through an existing symlink or hard link
 	f, err := m.home.OpenFile(rel, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err

@@ -5,10 +5,7 @@ and real kit does not: an interface left shut, a VLAN that does not span the
 trunk, and a route that exists in one direction only.
 """
 
-import pytest
-
-from netlab import Console, Lab, apply_config, topology, topology_names
-
+from netlab import Console, apply_config, topology, topology_names
 
 # ---------- topologies ship unconfigured ----------
 
@@ -186,7 +183,9 @@ def test_vlan_does_not_cross_an_access_link_between_switches():
     lab = topology("two-switches")
     apply_config(lab, "SW1", ACCESS_PORTS)
     apply_config(lab, "SW2", ACCESS_PORTS)
-    assert not lab.ping("PC1", "PC3"), "without a trunk the VLAN does not span the switches"
+    assert not lab.ping("PC1", "PC3"), (
+        "without a trunk the VLAN does not span the switches"
+    )
 
 
 def test_a_trunk_carries_the_vlan_between_switches():
@@ -239,15 +238,29 @@ def test_hostname_changes_the_prompt():
 
 def test_abbreviations_are_accepted():
     lab = topology("one-router")
-    assert apply_config(lab, "R1", "int g0/0\n ip address 192.168.1.1 255.255.255.0\n no shut\n") != []
+    assert (
+        apply_config(
+            lab, "R1", "int g0/0\n ip address 192.168.1.1 255.255.255.0\n no shut\n"
+        )
+        != []
+    )
     # "no shut" is not accepted, but "no shutdown" is:
     lab2 = topology("one-router")
-    assert apply_config(lab2, "R1", "int g0/0\n ip address 192.168.1.1 255.255.255.0\n no shutdown\n") == []
+    assert (
+        apply_config(
+            lab2,
+            "R1",
+            "int g0/0\n ip address 192.168.1.1 255.255.255.0\n no shutdown\n",
+        )
+        == []
+    )
 
 
 def test_a_bad_command_is_reported_not_ignored():
     lab = topology("one-router")
-    errors = apply_config(lab, "R1", "interface g0/0\n ip adress 1.1.1.1 255.255.255.0\n")
+    errors = apply_config(
+        lab, "R1", "interface g0/0\n ip adress 1.1.1.1 255.255.255.0\n"
+    )
     assert errors, "a typo must be reported"
     assert "adress" in errors[0]
 

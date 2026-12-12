@@ -13,8 +13,8 @@ from __future__ import annotations
 import ipaddress
 
 from .lab import Lab
-from .model import ConfigError, Host, Router, Switch, normalise_ifname
-from .protocols import ACL, ACLEntry, DHCPPool, HSRPGroup, OSPF, wildcard_to_network
+from .model import ConfigError, Router, Switch, normalise_ifname
+from .protocols import ACL, OSPF, ACLEntry, DHCPPool, HSRPGroup, wildcard_to_network
 
 __all__ = ["Console", "apply_config"]
 
@@ -111,15 +111,24 @@ class Console:
             self.target = None
         else:  # exit
             self.mode = {
-                "if": "config", "vlan": "config", "ospf": "config", "acl": "config",
-                "dhcp": "config", "config": "enable", "enable": "user", "user": "user",
+                "if": "config",
+                "vlan": "config",
+                "ospf": "config",
+                "acl": "config",
+                "dhcp": "config",
+                "config": "enable",
+                "enable": "user",
+                "user": "user",
             }[self.mode]
             if self.mode == "config":
                 self.target = None
-        return None
 
     def _enable_mode(self, w: list[str]) -> str | None:
-        if w[0].lower() in ("configure", "conf") and len(w) >= 2 and w[1].lower().startswith("t"):
+        if (
+            w[0].lower() in ("configure", "conf")
+            and len(w) >= 2
+            and w[1].lower().startswith("t")
+        ):
             self.mode = "config"
             return None
         if w[0].lower() in ("configure", "conf"):
@@ -139,7 +148,7 @@ class Console:
             name = normalise_ifname(" ".join(w[1:]))
             if name not in self.dev.interfaces:
                 # IOS creates subinterfaces and Vlan interfaces on demand.
-                if name.startswith("Vlan") or "." in name or name.startswith("Loopback"):
+                if name.startswith(("Vlan", "Loopback")) or "." in name:
                     iface = self.dev.add_interface(name)
                     iface.shutdown = False
                     if name.startswith("Vlan"):
@@ -165,7 +174,12 @@ class Console:
             if hasattr(self.dev, "ip_routing"):
                 self.dev.ip_routing = True
             return None
-        if head == "no" and len(w) >= 3 and w[1].lower() == "ip" and w[2].lower() == "routing":
+        if (
+            head == "no"
+            and len(w) >= 3
+            and w[1].lower() == "ip"
+            and w[2].lower() == "routing"
+        ):
             if hasattr(self.dev, "ip_routing"):
                 self.dev.ip_routing = False
             return None
@@ -188,14 +202,24 @@ class Console:
             return None
         if head == "ip" and len(w) >= 3 and w[1].lower() == "nat":
             return self._ip_nat(w)
-        if head == "ip" and len(w) >= 3 and w[1].lower() == "dhcp" and w[2].lower() == "pool":
+        if (
+            head == "ip"
+            and len(w) >= 3
+            and w[1].lower() == "dhcp"
+            and w[2].lower() == "pool"
+        ):
             if len(w) < 4:
                 return INCOMPLETE
             self.dev.dhcp_pools[w[3]] = DHCPPool(name=w[3])
             self.target = w[3]
             self.mode = "dhcp"
             return None
-        if head == "ip" and len(w) >= 3 and w[1].lower() == "dhcp" and w[2].lower() == "excluded-address":
+        if (
+            head == "ip"
+            and len(w) >= 3
+            and w[1].lower() == "dhcp"
+            and w[2].lower() == "excluded-address"
+        ):
             return None  # recorded implicitly; nothing in the model leases yet
         return self._invalid(w, 0)
 
@@ -248,7 +272,9 @@ class Console:
             return INCOMPLETE
         if source is None or destination is None:
             return INCOMPLETE
-        self.dev.acls[self.target].entries.append(ACLEntry(action, protocol, source, destination))
+        self.dev.acls[self.target].entries.append(
+            ACLEntry(action, protocol, source, destination)
+        )
         return None
 
     # ---------- nat ----------
@@ -453,7 +479,9 @@ class Console:
             return None
         if head == "trunk":
             if len(w) >= 4 and w[1].lower() == "allowed" and w[2].lower() == "vlan":
-                iface.trunk_vlans = {int(v) for part in w[3].split(",") for v in _expand(part)}
+                iface.trunk_vlans = {
+                    int(v) for part in w[3].split(",") for v in _expand(part)
+                }
                 return None
             return INCOMPLETE
         return self._invalid(["switchport", *w], 1)
@@ -470,7 +498,7 @@ class Console:
         if not w:
             return INCOMPLETE
         what = " ".join(x.lower() for x in w)
-        if what.startswith("ip int") or what.startswith("ip interface"):
+        if what.startswith(("ip int", "ip interface")):
             return self._show_ip_int_brief()
         if what.startswith("ip route"):
             return self._show_ip_route()
@@ -478,7 +506,7 @@ class Console:
             return self._show_vlan()
         if what.startswith("ip ospf"):
             return self._show_ospf()
-        if what.startswith("access-list") or what.startswith("ip access-list"):
+        if what.startswith(("access-list", "ip access-list")):
             return self._show_acls()
         if what.startswith("ip nat"):
             return self._show_nat()
@@ -491,9 +519,15 @@ class Console:
     def _show_ip_int_brief(self) -> str:
         rows = [f"{'Interface':<24}{'IP-Address':<17}{'OK?':<5}{'Status':<22}Protocol"]
         for iface in self.dev.interfaces.values():
-            status = "administratively down" if iface.shutdown else ("up" if iface.link else "down")
+            status = (
+                "administratively down"
+                if iface.shutdown
+                else ("up" if iface.link else "down")
+            )
             proto = "up" if iface.up else "down"
-            rows.append(f"{iface.name:<24}{iface.ip or 'unassigned':<17}{'YES':<5}{status:<22}{proto}")
+            rows.append(
+                f"{iface.name:<24}{iface.ip or 'unassigned':<17}{'YES':<5}{status:<22}{proto}"
+            )
         return "\n".join(rows)
 
     def _show_ip_route(self) -> str:
@@ -503,11 +537,15 @@ class Console:
         lines = []
         for r in self.dev.routing_table():
             if r.source == "C":
-                lines.append(f"C        {r.network} is directly connected, {r.interface}")
+                lines.append(
+                    f"C        {r.network} is directly connected, {r.interface}"
+                )
             elif r.next_hop:
                 lines.append(f"S        {r.network} [1/0] via {r.next_hop}")
             else:
-                lines.append(f"S        {r.network} is directly connected, {r.interface}")
+                lines.append(
+                    f"S        {r.network} is directly connected, {r.interface}"
+                )
         return head + ("\n".join(lines) if lines else "% No routes")
 
     def _show_vlan(self) -> str:
@@ -515,7 +553,11 @@ class Console:
             return INVALID
         rows = [f"{'VLAN':<6}{'Name':<22}{'Status':<10}Ports"]
         for vid, name in sorted(self.dev.vlans.items()):
-            ports = ", ".join(i.name for i in self.dev.interfaces.values() if i.mode == "access" and i.vlan == vid)
+            ports = ", ".join(
+                i.name
+                for i in self.dev.interfaces.values()
+                if i.mode == "access" and i.vlan == vid
+            )
             rows.append(f"{vid:<6}{name:<22}{'active':<10}{ports}")
         return "\n".join(rows)
 
@@ -524,7 +566,7 @@ class Console:
         if not ospf:
             return "% OSPF is not running on this device"
         self.lab.converge_ospf()
-        lines = [f"Routing Process \"ospf {ospf.process}\""]
+        lines = [f'Routing Process "ospf {ospf.process}"']
         for net, area in ospf.networks:
             lines.append(f"  network {net} area {area}")
         learned = getattr(self.dev, "ospf_routes", [])
@@ -573,7 +615,9 @@ class Console:
         if isinstance(self.dev, Router):
             for r in self.dev.static_routes:
                 target = r.next_hop or r.interface
-                out.append(f"ip route {r.network.network_address} {r.network.netmask} {target}")
+                out.append(
+                    f"ip route {r.network.network_address} {r.network.netmask} {target}"
+                )
         return "\n".join(out)
 
     # ---------- reachability ----------
@@ -598,7 +642,6 @@ class Console:
 
     def _invalid(self, w: list[str], at: int) -> str:
         """IOS points a caret at the first token it did not understand."""
-        line = " ".join(w)
         col = sum(len(x) + 1 for x in w[:at])
         return f"{' ' * col}^\n{INVALID}"
 

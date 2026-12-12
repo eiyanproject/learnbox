@@ -75,6 +75,7 @@ func (v *viewer) home() string {
 }
 
 func (s *Server) setProfileCookie(w http.ResponseWriter, r *http.Request, id string) {
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure is set for the https Access hostnames; LAN is plain http (see below)
 	c := &http.Cookie{
 		Name:     profileCookie,
 		Value:    id,

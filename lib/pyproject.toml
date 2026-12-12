@@ -1,0 +1,23 @@
+# Tool settings for lib/ (the shared homelab Python checks run here).
+# lib/ is not a package to install: it ships on the learner's PYTHONPATH.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.mypy]
+# boto3 and moto live in the AWS toolchain venv, not in this check.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "moto", "moto.*"]
+ignore_missing_imports = true
+
+# netlab predates the type check: fields start as None and are set before
+# use, and some addresses are typed IPv4 where ip_network() may give IPv6.
+# Skipped for now (owner's call, 2026-12-12); remove a code here once
+# netlab is annotated for it.
+[[tool.mypy.overrides]]
+module = ["netlab", "netlab.*"]
+disable_error_code = ["attr-defined", "assignment", "arg-type", "return-value", "index", "misc", "func-returns-value", "union-attr"]
+
+[tool.mutmut]
+paths_to_mutate = ["netlab/", "awslab/"]
+tests_dir = ["tests/"]

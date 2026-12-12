@@ -62,7 +62,7 @@ export async function homePage(shell: Shell): Promise<Page> {
   root.append(h("div", { class: "skel" }), h("div", { class: "skel", style: "height:260px" }));
 
   let data: TracksResponse;
-  let status: ServerStatus | null = null;
+  let status: ServerStatus | null;
   try {
     [data, status] = await Promise.all([api.tracks(), api.status().catch(() => null)]);
   } catch (e) {

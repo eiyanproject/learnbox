@@ -45,8 +45,12 @@ func quizServer(t *testing.T) (http.Handler, *Server) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(filepath.Join(root, "drive", "track.yaml"), []byte(driveTrackYAML), 0o644)
-	os.WriteFile(filepath.Join(dir, "lesson.md"), []byte("---\ntitle: Basics\nkind: quiz\n---\nNotes.\n"), 0o644)
+	if err := os.WriteFile(filepath.Join(root, "drive", "track.yaml"), []byte(driveTrackYAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "lesson.md"), []byte("---\ntitle: Basics\nkind: quiz\n---\nNotes.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	var y strings.Builder
 	for i := range 100 {
 		fmt.Fprintf(&y, "- {id: q%03d, en: E, ja: J, answer: %v, why: W, ref: R, exams: [kari, hon]}\n", i, i%2 == 0)
@@ -57,7 +61,9 @@ func quizServer(t *testing.T) (http.Handler, *Server) {
 			fmt.Fprintf(&y, "    - {en: x, ja: x, answer: %v, why: w}\n", a)
 		}
 	}
-	os.WriteFile(filepath.Join(dir, "questions.yaml"), []byte(y.String()), 0o644)
+	if err := os.WriteFile(filepath.Join(dir, "questions.yaml"), []byte(y.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	lib, err := content.Load(root)
 	if err != nil {
@@ -238,7 +244,9 @@ func TestOvertimeFailsWhateverTheScore(t *testing.T) {
 	a, _ := st.Active("drive", "kari")
 	a.Started = a.Started.Add(-40 * time.Minute)
 	a.Deadline = a.Deadline.Add(-40 * time.Minute)
-	st.Start("drive", a)
+	if err := st.Start("drive", a); err != nil {
+		t.Fatal(err)
+	}
 	decode(t, do(t, h, "POST", "/api/quiz/drive/exam/kari/submit", answersFor(s, e, 0)).Body.String(), &r)
 	if !r.Result.Overtime || r.Result.Passed || r.Result.Score != 100 {
 		t.Fatalf("got %+v", r.Result)

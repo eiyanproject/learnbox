@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from .lab import Lab
 
-__all__ = ["topology", "names"]
+__all__ = ["names", "topology"]
 
 
 def _one_router() -> Lab:
@@ -39,8 +39,16 @@ def _two_routers() -> Lab:
 def _switched() -> Lab:
     """Four PCs on one switch: the VLAN lessons."""
     lab = Lab()
-    lab.switch("SW1", "FastEthernet0/1", "FastEthernet0/2", "FastEthernet0/3", "FastEthernet0/4")
-    for n, ip in enumerate(["10.0.0.11", "10.0.0.12", "10.0.0.13", "10.0.0.14"], start=1):
+    lab.switch(
+        "SW1",
+        "FastEthernet0/1",
+        "FastEthernet0/2",
+        "FastEthernet0/3",
+        "FastEthernet0/4",
+    )
+    for n, ip in enumerate(
+        ["10.0.0.11", "10.0.0.12", "10.0.0.13", "10.0.0.14"], start=1
+    ):
         lab.host(f"PC{n}", ip, "255.255.255.0")
         lab.link(f"PC{n}:Ethernet0", f"SW1:FastEthernet0/{n}")
     return lab
@@ -67,7 +75,9 @@ def _branch() -> Lab:
     """A three-router chain: default routes, and where traffic actually goes."""
     lab = Lab()
     for name in ("R1", "R2", "R3"):
-        lab.router(name, "GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2")
+        lab.router(
+            name, "GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2"
+        )
     lab.host("PC1", "172.16.1.10", "255.255.255.0", "172.16.1.1")
     lab.host("SRV", "172.16.9.10", "255.255.255.0", "172.16.9.1")
     lab.link("PC1:Ethernet0", "R1:GigabitEthernet0/0")
@@ -113,7 +123,9 @@ def _triangle() -> Lab:
     """Three routers in a ring: OSPF has a choice of paths, so cost matters."""
     lab = Lab()
     for name in ("R1", "R2", "R3"):
-        lab.router(name, "GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2")
+        lab.router(
+            name, "GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2"
+        )
     lab.host("PC1", "192.168.1.10", "255.255.255.0", "192.168.1.1")
     lab.host("PC3", "192.168.3.10", "255.255.255.0", "192.168.3.1")
     lab.link("PC1:Ethernet0", "R1:GigabitEthernet0/0")

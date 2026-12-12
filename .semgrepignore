@@ -1,0 +1,20 @@
+# Semgrep's own defaults (a .semgrepignore replaces them):
+node_modules/
+build/
+dist/
+vendor/
+.env/
+.venv/
+.tox/
+*.min.js
+.npm/
+.yarn/
+test/
+tests/
+*_test.go
+.semgrep
+.semgrep_logs/
+
+# Lessons: code learners read and fix, run only inside the sandbox. The
+# security track is insecure on purpose.
+content/

@@ -133,7 +133,9 @@ func TestHintsCostUntilTheLessonIsPassed(t *testing.T) {
 		var out struct {
 			XP int `json:"xp"`
 		}
-		json.Unmarshal(w.Body.Bytes(), &out)
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
 		return out.XP
 	}
 	if xp := hint(); xp != 45 {

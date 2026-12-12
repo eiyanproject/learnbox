@@ -55,10 +55,14 @@ _GLOBS = {"__name__": "__main__"}
 _FLAGS = doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE
 
 if _PYCON:
+
     @pytest.mark.parametrize("block", _PYCON, ids=_ids(_PYCON))
     def test_lesson_example(block):
         test = doctest.DocTestParser().get_doctest(
-            block["source"], _GLOBS, "lesson.md", "lesson.md",
+            block["source"],
+            _GLOBS,
+            "lesson.md",
+            "lesson.md",
             # get_doctest wants the 0-based line the text starts on.
             block["line"] - 1,
         )
@@ -70,7 +74,11 @@ if _PYCON:
         _GLOBS.update(test.globs)
         if runner.failures:
             # pytrace=False: the reader needs the doctest report, not this harness.
-            pytest.fail("lesson example does not do what the lesson says:\n" + report.getvalue(), pytrace=False)
+            pytest.fail(
+                "lesson example does not do what the lesson says:\n"
+                + report.getvalue(),
+                pytrace=False,
+            )
 
 
 # ---------------------------------------------------------------- programs
@@ -98,7 +106,10 @@ _CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">
 
 def _java_file(source):
     # A public top-level type must live in a file of the same name.
-    m = re.search(r"public\s+(?:(?:final|abstract|sealed)\s+)*(?:class|record|interface|enum)\s+(\w+)", source)
+    m = re.search(
+        r"public\s+(?:(?:final|abstract|sealed)\s+)*(?:class|record|interface|enum)\s+(\w+)",
+        source,
+    )
     return (m.group(1) if m else "Main") + ".java"
 
 
@@ -112,13 +123,25 @@ def _plan(lang, source, work):
         return None, [sys.executable, str(script)], _HERE
     if lang == "rust":
         (work / "main.rs").write_text(source, encoding="utf-8")
-        return ["rustc", "--edition", "2024", "-o", "example", "main.rs"], ["./example"], work
+        return (
+            ["rustc", "--edition", "2024", "-o", "example", "main.rs"],
+            ["./example"],
+            work,
+        )
     if lang == "c":
         (work / "main.c").write_text(source, encoding="utf-8")
-        return ["gcc", "-std=c17", "-pthread", "-o", "example", "main.c", "-lm"], ["./example"], work
+        return (
+            ["gcc", "-std=c17", "-pthread", "-o", "example", "main.c", "-lm"],
+            ["./example"],
+            work,
+        )
     if lang == "cpp":
         (work / "main.cpp").write_text(source, encoding="utf-8")
-        return ["g++", "-std=c++20", "-pthread", "-o", "example", "main.cpp"], ["./example"], work
+        return (
+            ["g++", "-std=c++20", "-pthread", "-o", "example", "main.cpp"],
+            ["./example"],
+            work,
+        )
     if lang == "java":
         name = _java_file(source)
         (work / name).write_text(source, encoding="utf-8")
@@ -127,8 +150,16 @@ def _plan(lang, source, work):
     if lang == "csharp":
         (work / "Program.cs").write_text(source, encoding="utf-8")
         (work / "example.csproj").write_text(_CSPROJ, encoding="utf-8")
-        build = ["dotnet", "build", "-c", "Release", "--nologo", "-v", "q",
-                 "/p:UseSharedCompilation=false"]
+        build = [
+            "dotnet",
+            "build",
+            "-c",
+            "Release",
+            "--nologo",
+            "-v",
+            "q",
+            "/p:UseSharedCompilation=false",
+        ]
         return build, ["dotnet", "bin/Release/net8.0/example.dll"], work
     if lang == "matlab":
         # Octave is the engine, as for the lesson checks, with lib/octave on
@@ -154,10 +185,13 @@ def _normalise(text, loose):
 
 
 def _run(cmd, cwd, env):
-    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=180)
+    return subprocess.run(
+        cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=180, check=False
+    )
 
 
 if _PROGRAMS:
+
     @pytest.mark.parametrize("prog", _PROGRAMS, ids=_ids(_PROGRAMS))
     def test_lesson_program(prog):
         lang = "python" if _LANG in ("python", "ccna", "mindset", "security") else _LANG
@@ -170,14 +204,29 @@ if _PROGRAMS:
         if build:
             b = _run(build, cwd, env)
             if b.returncode != 0:
-                pytest.fail(f"the program at {where} does not compile:\n{b.stdout}{b.stderr}", pytrace=False)
+                pytest.fail(
+                    f"the program at {where} does not compile:\n{b.stdout}{b.stderr}",
+                    pytrace=False,
+                )
         r = _run(run, cwd, env)
         if r.returncode != 0:
-            pytest.fail(f"the program at {where} exits with {r.returncode}:\n{r.stdout}{r.stderr}", pytrace=False)
+            pytest.fail(
+                f"the program at {where} exits with {r.returncode}:\n{r.stdout}{r.stderr}",
+                pytrace=False,
+            )
 
         loose = lang == "matlab"
         want, got = _normalise(prog["output"], loose), _normalise(r.stdout, loose)
         if not doctest.OutputChecker().check_output(want, got, doctest.ELLIPSIS):
-            diff = "".join(difflib.unified_diff(
-                want.splitlines(True), got.splitlines(True), "the lesson says", "the program prints"))
-            pytest.fail(f"the program at {where} does not print what the lesson shows:\n{diff}", pytrace=False)
+            diff = "".join(
+                difflib.unified_diff(
+                    want.splitlines(True),
+                    got.splitlines(True),
+                    "the lesson says",
+                    "the program prints",
+                )
+            )
+            pytest.fail(
+                f"the program at {where} does not print what the lesson shows:\n{diff}",
+                pytrace=False,
+            )

@@ -765,8 +765,13 @@ export async function quizExamPage(shell: Shell, track: string, exam: string): P
       if (q.kind === "choice") {
         const i = optionKey(e, q);
         if (i >= 0) pickInExam(q, i);
-        else if (e.key === "ArrowRight" && at < qs.length - 1) (at++, show());
-        else if (e.key === "ArrowLeft" && at > 0) (at--, show());
+        else if (e.key === "ArrowRight" && at < qs.length - 1) {
+          at++;
+          show();
+        } else if (e.key === "ArrowLeft" && at > 0) {
+          at--;
+          show();
+        }
         return;
       }
       if (q.kind === "scenario") return;

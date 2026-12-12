@@ -141,7 +141,7 @@ func (m *Manager) Attach(ctx context.Context, id, cwd string, conn *websocket.Co
 				Rows uint16 `json:"rows"`
 			}
 			if json.Unmarshal(data, &msg) == nil && msg.Type == "resize" && msg.Cols > 0 && msg.Rows > 0 {
-				pty.Setsize(s.pty, &pty.Winsize{Cols: msg.Cols, Rows: msg.Rows})
+				_ = pty.Setsize(s.pty, &pty.Winsize{Cols: msg.Cols, Rows: msg.Rows})
 			}
 		}
 	}
@@ -285,8 +285,8 @@ func (m *Manager) killLocked(s *session, why string) {
 	delete(m.sessions, s.id)
 	// The shell leads its own session (setsid), so -pid reaches everything
 	// started from it that did not detach on purpose.
-	syscall.Kill(-s.cmd.Process.Pid, syscall.SIGHUP)
-	time.AfterFunc(2*time.Second, func() { syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL) })
+	_ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGHUP)
+	time.AfterFunc(2*time.Second, func() { _ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL) })
 	m.log.Info("terminal killed", "session", s.id, "reason", why)
 }
 

@@ -25,17 +25,15 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
-from .protocols import ACL, DHCPPool, HSRPGroup, NAT, OSPF
+from .protocols import ACL, NAT, OSPF, DHCPPool
 
 __all__ = [
-    "Interface",
+    "ConfigError",
     "Device",
+    "Host",
+    "Interface",
     "Router",
     "Switch",
-    "Host",
-    "Lab",
-    "PingResult",
-    "ConfigError",
 ]
 
 
@@ -53,7 +51,7 @@ def _net(ip: str, mask: str) -> ipaddress.IPv4Network:
 @dataclass(eq=False)
 class Interface:
     name: str
-    device: "Device"
+    device: Device
     ip: str | None = None
     mask: str | None = None
     # Real interfaces start administratively down; forgetting "no shutdown" is
@@ -64,7 +62,7 @@ class Interface:
     vlan: int = 1
     trunk_vlans: set[int] | None = None
     description: str = ""
-    link: "Interface | None" = None
+    link: Interface | None = None
     # Subinterface: "GigabitEthernet0/0.10" carrying VLAN 10 tagged.
     encapsulation_vlan: int | None = None
     # ACLs applied here, by direction.
@@ -80,7 +78,7 @@ class Interface:
     hsrp: dict = field(default_factory=dict)
 
     @property
-    def parent(self) -> "Interface | None":
+    def parent(self) -> Interface | None:
         """For "g0/0.10", the physical "g0/0" that carries it."""
         if "." not in self.name:
             return None

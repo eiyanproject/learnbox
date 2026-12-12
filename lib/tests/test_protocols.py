@@ -9,7 +9,6 @@ import pytest
 from netlab import Console, apply_config, topology
 from netlab.protocols import wildcard_to_network
 
-
 # ---------- wildcard masks ----------
 
 
@@ -75,7 +74,9 @@ def test_a_missing_network_statement_breaks_it():
     """The LAN is not advertised, so the other router never learns it."""
     lab = topology("two-routers")
     apply_config(lab, "R1", R1_OSPF)
-    apply_config(lab, "R2", R2_OSPF.replace(" network 192.168.3.0 0.0.0.255 area 0\n", ""))
+    apply_config(
+        lab, "R2", R2_OSPF.replace(" network 192.168.3.0 0.0.0.255 area 0\n", "")
+    )
     assert not lab.ping("PC1", "PC2")
 
 
@@ -166,7 +167,11 @@ def test_router_on_a_stick_routes_between_vlans():
 
 def test_without_the_trunk_the_router_sees_one_vlan():
     lab = topology("router-on-a-stick")
-    apply_config(lab, "SW1", SW_TRUNKED.replace(" switchport mode trunk", " switchport mode access"))
+    apply_config(
+        lab,
+        "SW1",
+        SW_TRUNKED.replace(" switchport mode trunk", " switchport mode access"),
+    )
     apply_config(lab, "R1", ROAS)
     assert not lab.ping("PC1", "PC2")
 
@@ -181,7 +186,9 @@ def test_a_missing_subinterface_leaves_one_vlan_unrouted():
 def test_wrong_encapsulation_vlan_breaks_it():
     lab = topology("router-on-a-stick")
     apply_config(lab, "SW1", SW_TRUNKED)
-    apply_config(lab, "R1", ROAS.replace("encapsulation dot1Q 20", "encapsulation dot1Q 30"))
+    apply_config(
+        lab, "R1", ROAS.replace("encapsulation dot1Q 20", "encapsulation dot1Q 30")
+    )
     assert not lab.ping("PC1", "PC2")
 
 
@@ -237,10 +244,13 @@ interface GigabitEthernet0/1
 ip route 0.0.0.0 0.0.0.0 203.0.113.1
 """
 
-EDGE_PAT = EDGE_BASE + """
+EDGE_PAT = (
+    EDGE_BASE
+    + """
 access-list 1 permit 192.168.10.0 0.0.0.255
 ip nat inside source list 1 interface GigabitEthernet0/1 overload
 """
+)
 
 ISP = """
 interface GigabitEthernet0/1
@@ -272,7 +282,11 @@ def test_without_nat_the_reply_cannot_come_back():
 
 def test_static_nat_maps_one_host():
     lab = topology("edge")
-    apply_config(lab, "EDGE", EDGE_BASE + "ip nat inside source static 192.168.10.11 203.0.113.2\n")
+    apply_config(
+        lab,
+        "EDGE",
+        EDGE_BASE + "ip nat inside source static 192.168.10.11 203.0.113.2\n",
+    )
     apply_config(lab, "ISP", ISP)
     assert lab.ping("PC1", "WEB")
 
@@ -309,7 +323,9 @@ interface GigabitEthernet0/0
 """
     )
     assert lab.ping("PC1", "WEB")
-    assert not lab.ping("PC2", "WEB"), "no permit matches PC2, so the implicit deny does"
+    assert not lab.ping("PC2", "WEB"), (
+        "no permit matches PC2, so the implicit deny does"
+    )
 
 
 def test_an_acl_applied_outbound_filters_the_other_way():

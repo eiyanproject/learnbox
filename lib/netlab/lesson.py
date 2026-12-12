@@ -16,7 +16,9 @@ from .topologies import topology
 __all__ = ["build", "report"]
 
 
-def build(topo: str, configs: dict[str, str], directory: str = ".") -> tuple[Lab, list[str]]:
+def build(
+    topo: str, configs: dict[str, str], directory: str = "."
+) -> tuple[Lab, list[str]]:
     """
     Load a topology and apply one config file per device.
 
@@ -32,11 +34,19 @@ def build(topo: str, configs: dict[str, str], directory: str = ".") -> tuple[Lab
         if not path.exists():
             errors.append(f"{filename}: no such file")
             continue
-        errors.extend(f"{filename}: {e}" for e in apply_config(lab, device, path.read_text(encoding="utf-8")))
+        errors.extend(
+            f"{filename}: {e}"
+            for e in apply_config(lab, device, path.read_text(encoding="utf-8"))
+        )
     return lab, errors
 
 
-def report(topo: str, configs: dict[str, str], checks: list[tuple[str, str]], directory: str = ".") -> int:
+def report(
+    topo: str,
+    configs: dict[str, str],
+    checks: list[tuple[str, str]],
+    directory: str = ".",
+) -> int:
     """
     Print what the learner's config achieves. Returns a process exit code.
 

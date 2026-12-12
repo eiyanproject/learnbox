@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/eiyanproject/learnbox/internal/access"
@@ -101,7 +102,7 @@ func New(d Deps) *Server {
 	}
 
 	s.reg = prometheus.NewRegistry()
-	s.reg.MustRegister(prometheus.NewGoCollector(), prometheus.NewProcessCollector(prometheus.ProcessCollectorOpts{}))
+	s.reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	buildInfo := prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "learnbox_build_info", Help: "Running version."}, []string{"version", "commit"})
 	buildInfo.WithLabelValues(d.Version, d.Commit).Set(1)
 	s.reqs = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "learnbox_requests_total", Help: "HTTP requests."}, []string{"route", "method", "status"})
@@ -777,7 +778,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func writeErr(w http.ResponseWriter, status int, msg string) {

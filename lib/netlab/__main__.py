@@ -22,7 +22,9 @@ from .topologies import names, topology
 def _console(topo_name: str, device: str) -> int:
     lab = topology(topo_name)
     con = Console(lab, device)
-    print(f"netlab: {topo_name}, device {device}. Ctrl-D to leave; 'show ip interface brief' to look around.")
+    print(
+        f"netlab: {topo_name}, device {device}. Ctrl-D to leave; 'show ip interface brief' to look around."
+    )
     while True:
         try:
             line = input(con.prompt + " ")
@@ -50,7 +52,9 @@ def main(argv: list[str]) -> int:
 
     if cmd == "console":
         if len(rest) != 2:
-            print("usage: python -m netlab console <topology> <device>", file=sys.stderr)
+            print(
+                "usage: python -m netlab console <topology> <device>", file=sys.stderr
+            )
             return 2
         return _console(rest[0], rest[1])
 
@@ -72,11 +76,15 @@ def main(argv: list[str]) -> int:
 
     if cmd == "check":
         if len(rest) != 3:
-            print("usage: python -m netlab check <topology> <src> <dst>", file=sys.stderr)
+            print(
+                "usage: python -m netlab check <topology> <src> <dst>", file=sys.stderr
+            )
             return 2
         lab = topology(rest[0])
         res = lab.ping(rest[1], rest[2])
-        print(f"{'reachable' if res.ok else 'unreachable'}: {' -> '.join(res.path) or '-'}")
+        print(
+            f"{'reachable' if res.ok else 'unreachable'}: {' -> '.join(res.path) or '-'}"
+        )
         if not res.ok:
             print(f"  {res.reason}")
         return 0 if res.ok else 1

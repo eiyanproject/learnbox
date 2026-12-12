@@ -99,8 +99,12 @@ func TestDeleteRemovesProgressButNotTheLastProfile(t *testing.T) {
 func TestProfilesSurviveReopen(t *testing.T) {
 	dir := t.TempDir()
 	r, _ := Open(dir)
-	r.Create("Cy")
-	r.Rename(DefaultID, "Me")
+	if _, err := r.Create("Cy"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Rename(DefaultID, "Me"); err != nil {
+		t.Fatal(err)
+	}
 	r2, err := Open(dir)
 	if err != nil {
 		t.Fatal(err)

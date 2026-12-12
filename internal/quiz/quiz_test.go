@@ -302,15 +302,21 @@ func TestMistakesClearAfterTwoRightInARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	s.Answered("drive", map[string]bool{"q1": false}, now)
+	if err := s.Answered("drive", map[string]bool{"q1": false}, now); err != nil {
+		t.Fatal(err)
+	}
 	if !s.Records("drive")["q1"].Mistake() {
 		t.Fatal("a wrong answer should be a mistake")
 	}
-	s.Answered("drive", map[string]bool{"q1": true}, now)
+	if err := s.Answered("drive", map[string]bool{"q1": true}, now); err != nil {
+		t.Fatal(err)
+	}
 	if !s.Records("drive")["q1"].Mistake() {
 		t.Fatal("one right answer is not enough")
 	}
-	s.Answered("drive", map[string]bool{"q1": true}, now)
+	if err := s.Answered("drive", map[string]bool{"q1": true}, now); err != nil {
+		t.Fatal(err)
+	}
 	if s.Records("drive")["q1"].Mistake() {
 		t.Fatal("two in a row should clear it")
 	}
@@ -323,7 +329,9 @@ func TestExamLifecycleSurvivesReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "quiz.json")
 	s, _ := Open(path)
 	now := time.Now().UTC().Truncate(time.Second)
-	s.Start("drive", Active{Exam: "kari", IDs: []string{"q1"}, Started: now, Deadline: now.Add(30 * time.Minute)})
+	if err := s.Start("drive", Active{Exam: "kari", IDs: []string{"q1"}, Started: now, Deadline: now.Add(30 * time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
 
 	s2, err := Open(path)
 	if err != nil {
@@ -333,7 +341,9 @@ func TestExamLifecycleSurvivesReopen(t *testing.T) {
 	if !ok || !a.Deadline.Equal(now.Add(30*time.Minute)) {
 		t.Fatalf("active exam lost: %+v", a)
 	}
-	s2.Finish(Result{Track: "drive", Exam: "kari", At: now, Score: 92, Max: 100, Passed: true}, map[string]bool{"q1": false})
+	if err := s2.Finish(Result{Track: "drive", Exam: "kari", At: now, Score: 92, Max: 100, Passed: true}, map[string]bool{"q1": false}); err != nil {
+		t.Fatal(err)
+	}
 	if _, ok := s2.Active("drive", "kari"); ok {
 		t.Fatal("still active after finishing")
 	}

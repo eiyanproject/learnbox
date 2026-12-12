@@ -12,6 +12,7 @@ let seq = 0;
 
 export function route(pattern: string, handler: Handler) {
   const keys: string[] = [];
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- built from the app's own route() patterns, never user input
   const re = new RegExp(
     "^" +
       pattern.replace(/:(\w+)/g, (_, k) => {

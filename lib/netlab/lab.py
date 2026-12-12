@@ -13,7 +13,15 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
-from .model import ConfigError, Device, Host, Interface, Router, Switch, normalise_ifname
+from .model import (
+    ConfigError,
+    Device,
+    Host,
+    Interface,
+    Router,
+    Switch,
+    normalise_ifname,
+)
 
 __all__ = ["Lab", "PingResult", "TraceHop"]
 
@@ -99,7 +107,8 @@ class Lab:
         return [
             d
             for d in self.devices.values()
-            if isinstance(d, Router) or (isinstance(d, Switch) and getattr(d, "ip_routing", False))
+            if isinstance(d, Router)
+            or (isinstance(d, Switch) and getattr(d, "ip_routing", False))
         ]
 
     def converge_ospf(self) -> None:
@@ -122,12 +131,18 @@ class Lab:
         from .model import Route
 
         def enabled(dev: Device, iface: Interface) -> bool:
-            return bool(iface.ip and iface.up and dev.ospf and dev.ospf.covers(iface.ip))
+            return bool(
+                iface.ip and iface.up and dev.ospf and dev.ospf.covers(iface.ip)
+            )
 
         # Dijkstra from each speaker across OSPF-enabled interfaces.
         for me in speakers:
-            best: dict[str, tuple[int, str | None, str | None]] = {}  # network -> (cost, next hop, out iface)
-            frontier: list[tuple[int, Device, str | None, str | None]] = [(0, me, None, None)]
+            best: dict[
+                str, tuple[int, str | None, str | None]
+            ] = {}  # network -> (cost, next hop, out iface)
+            frontier: list[tuple[int, Device, str | None, str | None]] = [
+                (0, me, None, None)
+            ]
             visited: set[str] = set()
             while frontier:
                 frontier.sort(key=lambda t: t[0])
@@ -146,22 +161,30 @@ class Lab:
                         neighbour = peer.device
                         if neighbour is dev or neighbour.name in visited:
                             continue
-                        if not getattr(neighbour, "ospf", None) or not enabled(neighbour, peer):
+                        if not getattr(neighbour, "ospf", None) or not enabled(
+                            neighbour, peer
+                        ):
                             continue
                         next_via = peer.ip if dev is me else via
                         next_out = iface.name if dev is me else out
                         frontier.append((cost + 1, neighbour, next_via, next_out))
             connected = {
-                str(i.network) for i in me.interfaces.values() if i.ip and i.up and i.network
+                str(i.network)
+                for i in me.interfaces.values()
+                if i.ip and i.up and i.network
             }
             for net_str, (_, via, out) in best.items():
                 if via is None or net_str in connected:
                     continue  # a connected route always wins; do not shadow it
-                me.ospf_routes.append(Route(ipaddress.ip_network(net_str), via, out, "O"))
+                me.ospf_routes.append(
+                    Route(ipaddress.ip_network(net_str), via, out, "O")
+                )
 
     # ---------- filtering and translation ----------
 
-    def _acl_allows(self, dev: Device, iface: Interface, direction: str, src: str, dst: str) -> tuple[bool, str]:
+    def _acl_allows(
+        self, dev: Device, iface: Interface, direction: str, src: str, dst: str
+    ) -> tuple[bool, str]:
         name = iface.acl_in if direction == "in" else iface.acl_out
         if not name:
             return True, ""
@@ -170,7 +193,10 @@ class Lab:
             return True, ""  # applied but not defined: IOS permits in that case
         if acl.permits(src, dst):
             return True, ""
-        return False, f"{dev.hostname}: access list {name} denied {src} -> {dst} {direction}bound on {iface.name}"
+        return (
+            False,
+            f"{dev.hostname}: access list {name} denied {src} -> {dst} {direction}bound on {iface.name}",
+        )
 
     def _nat_source(self, dev: Device, out_iface: Interface, src: str) -> str:
         """Rewrite the source if this packet is leaving an inside interface for an outside one."""
@@ -255,7 +281,9 @@ class Lab:
         # A virtual address is answered by whichever member currently owns it.
         return self._hsrp_owner(dst_ip, segment)
 
-    def _hsrp_owner(self, vip: str, among: set[Interface] | None = None) -> Interface | None:
+    def _hsrp_owner(
+        self, vip: str, among: set[Interface] | None = None
+    ) -> Interface | None:
         """
         Which interface answers for an HSRP virtual address.
 
@@ -266,9 +294,11 @@ class Lab:
         their default gateway never changed.
         """
         candidates = []
-        pool = among if among is not None else {
-            i for d in self.devices.values() for i in d.interfaces.values()
-        }
+        pool = (
+            among
+            if among is not None
+            else {i for d in self.devices.values() for i in d.interfaces.values()}
+        )
         for iface in pool:
             if not iface.up:
                 continue
@@ -305,7 +335,11 @@ class Lab:
                 return (iface, dst) if iface.up else None
             # Recursive lookup: the next hop has to be on a connected subnet.
             for iface in dev.interfaces.values():
-                if iface.up and iface.network and ipaddress.ip_address(route.next_hop) in iface.network:
+                if (
+                    iface.up
+                    and iface.network
+                    and ipaddress.ip_address(route.next_hop) in iface.network
+                ):
                     return iface, route.next_hop
             return None
         return None
@@ -318,7 +352,9 @@ class Lab:
         active = self._hsrp_owner(ip)
         return active.device if active else None
 
-    def _walk(self, src: Device, dst_ip: str, limit: int = 16, src_ip: str | None = None) -> tuple[list[str], str, str]:
+    def _walk(
+        self, src: Device, dst_ip: str, limit: int = 16, src_ip: str | None = None
+    ) -> tuple[list[str], str, str]:
         """Follow the path from src towards dst_ip. Returns (path, failure reason)."""
         path = [src.name]
         current = src
@@ -334,11 +370,17 @@ class Lab:
                     return path, "", src_ip or ""
             step = self._egress(current, dst_ip)
             if step is None:
-                kind = "no route to" if isinstance(current, Router) else "no gateway for"
+                kind = (
+                    "no route to" if isinstance(current, Router) else "no gateway for"
+                )
                 return path, f"{current.hostname}: {kind} {dst_ip}", src_ip or ""
             out_iface, next_hop = step
             if not out_iface.up:
-                return path, f"{current.hostname}: {out_iface.name} is down", src_ip or ""
+                return (
+                    path,
+                    f"{current.hostname}: {out_iface.name} is down",
+                    src_ip or "",
+                )
             ok, why = self._acl_allows(current, out_iface, "out", src_ip, dst_ip)
             if not ok:
                 return path, why, src_ip or ""
@@ -346,7 +388,11 @@ class Lab:
             src_ip = self._nat_source(current, out_iface, src_ip)
             peer = self._reachable_l2(out_iface, next_hop)
             if peer is None:
-                return path, f"{current.hostname}: {next_hop} is not reachable on {out_iface.name}", src_ip or ""
+                return (
+                    path,
+                    f"{current.hostname}: {next_hop} is not reachable on {out_iface.name}",
+                    src_ip or "",
+                )
             ok, why = self._acl_allows(peer.device, peer, "in", src_ip, dst_ip)
             if not ok:
                 return path + [peer.device.name], why, src_ip or ""
@@ -369,7 +415,9 @@ class Lab:
             target = self.device(dst)
             # Prefer a live address, but fall back to one that is merely down:
             # "the link is down" is a far more useful failure than "no address".
-            addrs = target.addresses() or [i for i in target.interfaces.values() if i.ip]
+            addrs = target.addresses() or [
+                i for i in target.interfaces.values() if i.ip
+            ]
             if not addrs:
                 return PingResult(False, f"{dst} has no IP address configured")
             dst_ip = addrs[0].ip  # type: ignore[assignment]
@@ -388,7 +436,9 @@ class Lab:
         # which is the translated one when NAT is in the path.
         # The far end replies to whatever source address reached it, which
         # after NAT is the translated one, not the host's own.
-        back, back_reason, _ = self._walk(target_dev, seen_as or src_addr, src_ip=dst_ip)
+        _back, back_reason, _ = self._walk(
+            target_dev, seen_as or src_addr, src_ip=dst_ip
+        )
         if back_reason:
             return PingResult(False, f"reply blocked - {back_reason}", path)
         return PingResult(True, "", path)
