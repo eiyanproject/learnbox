@@ -107,3 +107,22 @@ func TestDrillSignature(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+func TestDrillsStale(t *testing.T) {
+	starter := []byte(starterDrills)
+	for name, tc := range map[string]struct {
+		learner string
+		want    bool
+	}{
+		"old comments kept": {strings.ReplaceAll(strings.ReplaceAll(starterDrills, "/// Uses: the last expression\n", ""), "// Practice drills.", "// Old intro."), false},
+		"renumbered":        {strings.NewReplacer("Drill 2:", "Drill 3:", "Drill 3:", "Drill 2:").Replace(starterDrills), true},
+		"drill added":       {starterDrills + "\n/// Drill 4: x\npub fn four() {}\n", true},
+		"marker deleted":    {strings.Replace(starterDrills, "/// Drill 2: `area(3, 4)` is `12`\n", "", 1), true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := DrillsStale([]byte(tc.learner), starter); got != tc.want {
+				t.Fatalf("DrillsStale = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

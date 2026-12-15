@@ -185,3 +185,10 @@ func DrillSignature(src []byte) []string {
 	}
 	return out
 }
+
+// DrillsStale reports whether a learner's src/drills.rs no longer holds the
+// starter's drills (renumbered, added, removed, or a marker line lost).
+// Changed comments alone do not count.
+func DrillsStale(learner, starter []byte) bool {
+	return !slices.Equal(DrillSignature(learner), DrillSignature(starter))
+}
