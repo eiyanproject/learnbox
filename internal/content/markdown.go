@@ -30,5 +30,5 @@ func RenderMarkdown(src string) (string, error) {
 	if err := md.Convert([]byte(src), &buf); err != nil {
 		return "", err
 	}
-	return buf.String(), nil
+	return drillSlots(buf.String()), nil
 }
