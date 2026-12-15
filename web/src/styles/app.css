@@ -2871,3 +2871,23 @@ a.secbar:hover .lbl {
   margin: 6px 0;
   font-size: 12.5px;
 }
+
+/* On a phone the task gets its own line under "Drill N … Run". */
+@media (max-width: 860px) {
+  .drill-head {
+    flex-wrap: wrap;
+  }
+
+  .drill-head .btn {
+    margin-left: auto;
+  }
+
+  .drill-task {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .drill-uses {
+    padding-left: 12px;
+  }
+}

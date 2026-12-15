@@ -1,6 +1,6 @@
 import { basicSetup } from "codemirror";
 import { EditorView, keymap } from "@codemirror/view";
-import { EditorState, Compartment, type Extension } from "@codemirror/state";
+import { EditorState, Compartment, Prec, type Extension } from "@codemirror/state";
 import { indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting, indentUnit } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -77,12 +77,16 @@ export interface EditorHooks {
  */
 export function sharedExtensions(hooks: EditorHooks): Extension[] {
   return [
-    keymap.of([
-      indentWithTab,
-      { key: "Mod-s", preventDefault: true, run: () => (hooks.onSave(), true) },
-      { key: "Mod-Enter", preventDefault: true, run: () => (hooks.onRun(), true) },
-      { key: "Mod-Shift-Enter", preventDefault: true, run: () => (hooks.onCheck(), true) },
-    ]),
+    // High precedence: the setup's default keymap binds Mod-Enter to
+    // "insert blank line", and it would otherwise win.
+    Prec.high(
+      keymap.of([
+        indentWithTab,
+        { key: "Mod-s", preventDefault: true, run: () => (hooks.onSave(), true) },
+        { key: "Mod-Enter", preventDefault: true, run: () => (hooks.onRun(), true) },
+        { key: "Mod-Shift-Enter", preventDefault: true, run: () => (hooks.onCheck(), true) },
+      ]),
+    ),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
     // Wrap on narrow screens: a phone cannot show 80 columns, and
