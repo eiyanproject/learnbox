@@ -2,6 +2,7 @@
 #   go     the service (cmd/, internal/)
 #   web    the Vite + TypeScript frontend (web/)
 #   python the lab helpers shipped to learners (lib/: netlab, awslab, prose)
+#   smoke  the after-update check against a fresh build
 # Lessons (content/) are not checked: some fail or are insecure on purpose.
 # Coverage gates are today's numbers rounded down: raise them as tests grow.
 name: CI
@@ -32,3 +33,14 @@ jobs:
       working-directory: lib
       coverage-min: 69
       runs-on: '["self-hosted","homelab"]'
+  # The after-update check (scripts/smoke.sh) against a fresh build, started
+  # the way the box runs it. Throwaway containers: the job has the runner's
+  # Docker socket and its work directory has the same path on the box.
+  smoke:
+    runs-on: ["self-hosted", "homelab"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the web pages
+        run: docker run --rm -v "$PWD:/w" -w /w/web node:lts sh -c 'npm ci --no-audit --no-fund && npm run build'
+      - name: Start learnbox and run the after-update check
+        run: docker run --rm -v "$PWD:/w" -w /w golang:latest bash scripts/ci-smoke.sh

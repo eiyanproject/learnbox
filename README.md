@@ -471,9 +471,10 @@ refreshes the Exercism import and restarts the service. It never touches
 | Script | Runs on | Does |
 |---|---|---|
 | `scripts/create-lxc.sh` | Proxmox host | creates the CT, clones the repo, runs `install.sh` |
-| `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT |
+| `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
+| `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
 
 `install.sh --no-rust`, `--no-java`, `--no-dotnet`, `--no-octave`, `--no-aws`
 and `--no-exercism` skip those parts.

@@ -132,6 +132,20 @@ else
   pct exec "$CTID" -- "${ACCESS_ENV[@]}" bash "$DIR/scripts/update.sh"
 fi
 
+echo "==> after-update check"
+# The checkout in the container is the version just installed, so its
+# smoke.sh is the matching one. It never rolls back by itself.
+if ! pct exec "$CTID" -- bash "$DIR/scripts/smoke.sh" http://127.0.0.1:8080; then
+  echo
+  echo "  error: the after-update check failed (the FAIL line above). The update is in place." >&2
+  if [[ "$SNAPSHOT" == "yes" ]]; then
+    echo "  To go back: pct rollback $CTID $SNAPNAME" >&2
+  else
+    echo "  There is no snapshot from this run (it was started without --snapshot)." >&2
+  fi
+  exit 1
+fi
+
 echo
 echo "  Done. learnbox is at http://${IP:-<ct ip>}:8080"
 if [[ "$SNAPSHOT" == "yes" ]]; then
