@@ -34,13 +34,24 @@ jobs:
       coverage-min: 69
       runs-on: '["self-hosted","homelab"]'
   # The after-update check (scripts/smoke.sh) against a fresh build, started
-  # the way the box runs it. Throwaway containers: the job has the runner's
-  # Docker socket and its work directory has the same path on the box.
+  # the way the box runs it. Built on the runner (no images); only the run is
+  # in a small throwaway container, because it needs root for the learner
+  # user. The job has the runner's Docker socket, and its work directory has
+  # the same path on the box.
   smoke:
     runs-on: ["self-hosted", "homelab"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the web pages
-        run: docker run --rm -v "$PWD:/w" -w /w/web node:lts sh -c 'npm ci --no-audit --no-fund && npm run build'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+      - name: Build the web pages and the binary
+        run: |
+          (cd web && npm ci --no-audit --no-fund && npm run build)
+          CGO_ENABLED=0 go build -o learnbox-ci ./cmd/learnbox
       - name: Start learnbox and run the after-update check
-        run: docker run --rm -v "$PWD:/w" -w /w golang:latest bash scripts/ci-smoke.sh
+        run: docker run --rm -v "$PWD:/w" python:3-alpine sh -c 'apk add -q bash curl && bash /w/scripts/ci-smoke.sh'
