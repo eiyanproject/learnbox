@@ -16,18 +16,18 @@ fn drill_02_is_even() {
 }
 
 #[test]
-fn drill_03_sum_to() {
+fn drill_07_sum_to() {
     assert_eq!(sum_to(4), 10);
     assert_eq!(sum_to(0), 0);
 }
 
 #[test]
-fn drill_04_count_down() {
+fn drill_08_count_down() {
     assert_eq!(count_down(3), vec![3, 2, 1]);
 }
 
 #[test]
-fn drill_05_evens_below() {
+fn drill_09_evens_below() {
     assert_eq!(evens_below(7), vec![0, 2, 4, 6]);
 }
 
@@ -39,18 +39,18 @@ fn drill_06_halvings() {
 }
 
 #[test]
-fn drill_07_next_multiple_of_7() {
+fn drill_05_next_multiple_of_7() {
     assert_eq!(next_multiple_of_7(10), 14);
     assert_eq!(next_multiple_of_7(21), 21);
 }
 
 #[test]
-fn drill_08_number_text() {
+fn drill_03_number_text() {
     assert_eq!(number_text(42), "42");
 }
 
 #[test]
-fn drill_09_fizz() {
+fn drill_04_fizz() {
     assert_eq!(fizz(9), "Fizz");
     assert_eq!(fizz(4), "4");
 }

@@ -15,23 +15,23 @@ fn drill_02_area() {
 }
 
 #[test]
-fn drill_03_hello() {
+fn drill_06_hello() {
     assert_eq!(hello(), "hello");
 }
 
 #[test]
-fn drill_04_shout() {
+fn drill_03_shout() {
     assert_eq!(shout("hi"), "hi!");
     assert_eq!(shout("rust"), "rust!");
 }
 
 #[test]
-fn drill_05_full_name() {
+fn drill_04_full_name() {
     assert_eq!(full_name("Ada", "Lovelace"), "Ada Lovelace");
 }
 
 #[test]
-fn drill_06_score_line() {
+fn drill_05_score_line() {
     assert_eq!(score_line("Ana", 92), "Ana:    92");
     assert_eq!(score_line("Bo", 12345), "Bo: 12345");
 }

@@ -95,6 +95,8 @@ The function gets to use the value but not own it, and when the function
 returns, nothing is dropped, because the reference never owned anything.
 Creating a reference is called **borrowing**.
 
+::drill 1
+
 ## Mutable references
 
 To let a function change a value, lend it mutably:
@@ -111,6 +113,8 @@ add_bang(&mut msg);       // msg is now "hi!"
 Three things have to agree: the variable is `mut`, the call passes
 `&mut msg`, and the parameter type is `&mut String`. A plain `&` reference is
 read-only, so `s.push` through one fails to compile.
+
+::drill 2 3
 
 ## The borrowing rule
 
@@ -203,6 +207,8 @@ let r = &mut x;
 Method calls and most operators dereference automatically, which is why you
 rarely see `*` except when writing through `&mut`.
 
+::drill 4 5
+
 ## Slices
 
 A **slice** is a reference to part of a sequence: a contiguous run of a
@@ -226,6 +232,8 @@ Likewise, take `&[T]` rather than `&Vec<T>`.
 String slice positions are **bytes**. Slicing in the middle of a multi-byte
 character panics, so find positions with `char_indices()` or `find()` rather
 than guessing.
+
+::drill 6 7 8 9
 
 ## Run it
 
@@ -273,28 +281,7 @@ hi!
 
 `ï` takes two bytes, so `&word[0..3]` would end in the middle of it and panic.
 
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 10 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `length(&s)` is the length of a borrowed `String` | a `&String` parameter and `s.len()` |
-| 2 | `add_one(&mut n)` adds one to the caller's `n` | `*n += 1` through a `&mut i32` |
-| 3 | `exclaim(&mut s)` adds `!` to the end of the caller's `String` | `s.push('!')` through a `&mut String` |
-| 4 | `first_three("rustacean")` is `"rus"`, a slice of the text | `&s[0..3]` |
-| 5 | `after_first("xhello")` is `"hello"` | `&s[1..]`: from position 1 to the end |
-| 6 | `middle(&[1, 2, 3, 4])` is `[2, 3]`: all but the first and last | a slice of a slice: `&v[1..v.len() - 1]` |
-| 7 | `char_count("héllo")` is `5`, though it is 6 bytes | `s.chars().count()` |
-| 8 | `space_at("hi there")` is `Some(2)`; no space gives `None` | `s.find(' ')` |
-| 9 | `negate_all(&mut v)` turns `[1, -2]` into `[-1, 2]`, in place | `for n in nums.iter_mut()` and `*n = -*n` |
-| 10 | `add_line(&mut buf, "b")` turns `"a\n"` into `"a\nb\n"` | `buf.push_str(line)` and `buf.push('\n')` |
+::drill 10
 
 ## Your turn
 

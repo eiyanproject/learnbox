@@ -1,50 +1,58 @@
-// Practice drills. Each one is a small function that uses one thing from
-// the lesson. Replace a `todo!()`, then press that drill's Run button in the
-// Results tab: it builds and tests just that drill, so a mistake in one never
-// stops the others. Keep the `/// Drill N:` lines; they mark where each drill
-// starts. The hidden tests read this file directly, so it needs no `mod` line.
+// Practice drills. You write each one in the lesson text, in the box under
+// the part that teaches it; this file is where they are saved. Keep the
+// `/// Drill N:` lines: they mark where each drill starts. The hidden tests
+// read this file directly, so it needs no `mod` line.
 
 /// Drill 1: `call_twice(|x| x + 3, 1)` is `7`
+/// Uses: a closure parameter: `F: Fn(i32) -> i32`
 pub fn call_twice<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
     todo!()
 }
 
-/// Drill 2: `doubled(&[1, 2, 3])` is `vec![2, 4, 6]`
-pub fn doubled(nums: &[i32]) -> Vec<i32> {
-    todo!()
+/// Drill 2: `multiplier(3)` is a closure: `multiplier(3)(5)` is `15`
+/// Uses: `move |x| x * n`, returned as `impl Fn(i32) -> i32`
+pub fn multiplier(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| todo!()
 }
 
-/// Drill 3: `positives(&[3, -1, 0, 5])` is `vec![3, 5]`
-pub fn positives(nums: &[i32]) -> Vec<i32> {
-    todo!()
-}
-
-/// Drill 4: `count_odd(&[1, 2, 3])` is `2`
-pub fn count_odd(nums: &[i32]) -> usize {
-    todo!()
-}
-
-/// Drill 5: `product(&[2, 3, 4])` is `24`; an empty slice gives `1`
-pub fn product(nums: &[i32]) -> i32 {
-    todo!()
-}
-
-/// Drill 6: `sum_of_squares(&[1, 2, 3])` is `14`
-pub fn sum_of_squares(nums: &[i32]) -> i32 {
-    todo!()
-}
-
-/// Drill 7: `word_lengths("a bb  ccc")` is `vec![1, 2, 3]`
+/// Drill 3: `word_lengths("a bb  ccc")` is `vec![1, 2, 3]`
+/// Uses: `text.split_whitespace().map(|w| w.len())`
 pub fn word_lengths(text: &str) -> Vec<usize> {
     todo!()
 }
 
-/// Drill 8: `vowels("banana")` is `3`
+/// Drill 4: `vowels("banana")` is `3`
+/// Uses: `s.chars().filter(|c| matches!(c, 'a' | 'e' | 'i' | 'o' | 'u')).count()`
 pub fn vowels(s: &str) -> usize {
     todo!()
 }
 
-/// Drill 9: `multiplier(3)` is a closure: `multiplier(3)(5)` is `15`
-pub fn multiplier(n: i32) -> impl Fn(i32) -> i32 {
-    move |x| todo!()
+/// Drill 5: `doubled(&[1, 2, 3])` is `vec![2, 4, 6]`
+/// Uses: `.iter().map(|n| n * 2).collect()`
+pub fn doubled(nums: &[i32]) -> Vec<i32> {
+    todo!()
+}
+
+/// Drill 6: `sum_of_squares(&[1, 2, 3])` is `14`
+/// Uses: `.map(...)` then `.sum()`
+pub fn sum_of_squares(nums: &[i32]) -> i32 {
+    todo!()
+}
+
+/// Drill 7: `positives(&[3, -1, 0, 5])` is `vec![3, 5]`
+/// Uses: `.filter(|n| **n > 0)` then `.copied()`
+pub fn positives(nums: &[i32]) -> Vec<i32> {
+    todo!()
+}
+
+/// Drill 8: `count_odd(&[1, 2, 3])` is `2`
+/// Uses: `.filter(...).count()`
+pub fn count_odd(nums: &[i32]) -> usize {
+    todo!()
+}
+
+/// Drill 9: `product(&[2, 3, 4])` is `24`; an empty slice gives `1`
+/// Uses: `.fold(1, |acc, n| acc * n)`
+pub fn product(nums: &[i32]) -> i32 {
+    todo!()
 }

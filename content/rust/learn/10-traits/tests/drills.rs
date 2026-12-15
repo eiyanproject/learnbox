@@ -13,7 +13,7 @@ fn drill_02_cat_sound() {
 }
 
 #[test]
-fn drill_03_twice() {
+fn drill_04_twice() {
     struct Cow;
     impl Animal for Cow {
         fn sound(&self) -> String {
@@ -24,7 +24,7 @@ fn drill_03_twice() {
 }
 
 #[test]
-fn drill_04_chorus() {
+fn drill_06_chorus() {
     struct Cow;
     impl Animal for Cow {
         fn sound(&self) -> String {
@@ -42,25 +42,25 @@ fn drill_04_chorus() {
 }
 
 #[test]
-fn drill_05_display_dog() {
+fn drill_07_display_dog() {
     assert_eq!(format!("{}", Dog), "a dog");
 }
 
 #[test]
-fn drill_06_two_decimals() {
+fn drill_08_two_decimals() {
     assert_eq!(two_decimals(3.14159), "3.14");
     assert_eq!(two_decimals(2.0), "2.00");
 }
 
 #[test]
-fn drill_07_bigger() {
+fn drill_05_bigger() {
     assert_eq!(bigger(3, 8), 8);
     assert_eq!(bigger(2.5, 1.0), 2.5);
     assert_eq!(bigger("pear", "apple"), "pear");
 }
 
 #[test]
-fn drill_08_loud() {
+fn drill_03_loud() {
     struct Cow;
     impl Animal for Cow {
         fn sound(&self) -> String {

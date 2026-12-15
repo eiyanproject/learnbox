@@ -141,6 +141,8 @@ fn turn_right(d: Direction) -> Direction {
 Arms are separated by commas. An arm that needs several statements uses a
 block: `Direction::North => { println!("turning"); Direction::East }`.
 
+::drill 1 2
+
 ## match must be exhaustive
 
 A `match` has to cover **every** possible value. Forget a variant and the
@@ -223,6 +225,8 @@ In the `Color` arm, `{r:02x}` is a format specification: `x` prints the
 number in hexadecimal (base 16), and `02` pads it to two digits with a
 leading zero, so 255, 128, 0 becomes `ff8000`.
 
+::drill 3 4
+
 ## More patterns
 
 Patterns are not only for enums. They work on numbers, characters, tuples and
@@ -249,6 +253,8 @@ match n {
   not covered``). The compiler does not reason about guards, so even though
   `x if x < 0` covers all negative numbers, it still needs the `_`.
 
+::drill 5
+
 ## if let
 
 Often you care about only one variant and want to ignore the rest. A full
@@ -274,6 +280,8 @@ run the block". It may have an `else` for when it does not fit. The cost of
 the shorter form: it is not exhaustive, so the compiler will not tell you
 about variants you forgot. Use `match` when every case needs handling.
 
+::drill 6
+
 ## impl on enums
 
 Enums can have methods, exactly like structs:
@@ -289,6 +297,8 @@ impl Direction {
 `matches!(value, pattern)` is a shorthand that is `true` when the value fits
 the pattern and `false` otherwise, the same as
 `match self { Direction::North | Direction::South => true, _ => false }`.
+
+::drill 7 8 9
 
 ## Run it
 
@@ -351,28 +361,6 @@ hi
 `for m in &msgs` borrows each message (lesson 4), so `msgs` is still there
 for the `if let` at the end. `-4` went past `0`, `1 | 2 | 3` and `4..=9`, and
 was caught by the guard; `50` fit nothing but `_`.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 9 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `next_light(Light::Red)` is `Light::Green`; green goes to yellow, yellow to red | a `match` with one arm per variant |
-| 2 | `seconds(&Light::Red)` is `30`; yellow `5`, green `25` | `match` producing a number |
-| 3 | `can_go(&Light::Green)` is `true`, anything else `false` | `matches!(light, Light::Green)` |
-| 4 | `size_word(0)` is `"none"`, 1 to 3 `"few"`, more `"many"` | an arm with a guard: `n if n <= 3 => ...`, and `_` |
-| 5 | `is_fish(&Pet::Fish)` is `true` | `matches!` on a variant with no data |
-| 6 | `lives(&Pet::Cat { lives: 9 })` is `9`; any other pet `1` | binding a named field: `Pet::Cat { lives } => *lives` |
-| 7 | `pet_text(&Pet::Dog("rex".into()))` is `"dog rex"`; a cat with 9 lives is `"cat with 9 lives"`; a fish is `"fish"` | binding variant data in each arm, and `format!` |
-| 8 | `dog_name(&pet)` is the dog's name, or `""` for any other pet | `if let Pet::Dog(name) = pet { ... } else { ... }` |
-| 9 | `Light::Red.is_red()` is `true` | a method on an enum: `impl Light { ... }` |
 
 ## Your turn
 

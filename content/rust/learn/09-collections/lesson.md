@@ -156,6 +156,8 @@ nums.reverse();       // [3, 2, 1]
 because the two 3s are not next to each other. That is why it is almost
 always used after `sort`, which puts equal values side by side.
 
+::drill 1 2 3 4 5
+
 ## String
 
 A `String` is a growable piece of UTF-8 text that owns its bytes on the
@@ -229,6 +231,8 @@ hand you half a character. The `note:` names the two honest alternatives:
 Slicing with a range of byte positions, `&s[0..1]`, is allowed (lesson 5),
 and panics if a position falls inside a character.
 
+::drill 6 7 8
+
 ## HashMap
 
 A `HashMap<K, V>` stores **key → value** pairs, and finds the value for a key
@@ -260,6 +264,8 @@ where the key's hash points, and Rust deliberately varies the hashing per run
 to resist attacks. If you need an order, collect the pairs into a `Vec` and
 sort it, as the program below does. Tests usually compare a whole map with
 `assert_eq!`, which does not care about order.
+
+::drill 9
 
 ## The entry API
 
@@ -297,6 +303,8 @@ To collect several values per key, make the value a `Vec`:
 `map.entry(key).or_insert_with(Vec::new).push(item)`. `or_insert_with` takes
 a function and calls it only when the key is missing, so no empty `Vec` is
 built for keys that already have one.
+
+::drill 10
 
 ## Run it
 
@@ -347,29 +355,6 @@ Some('h') Some(104)
 `"héllo"` is 6 bytes but 5 characters, because `é` takes two bytes. 104 is
 the byte for `h`. `counts.into_iter()` moves the pairs out of the map into a
 `Vec` of tuples, which `sort` orders by the first item, then the second.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 10 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `one_two_three()` is `vec![1, 2, 3]` | the `vec![...]` macro |
-| 2 | `with_extra(vec![1], 2)` is `vec![1, 2]` | `v.push(x)` on a `mut` vector |
-| 3 | `last_out(vec![1, 2])` is `Some(2)`; an empty vector gives `None` | `v.pop()` |
-| 4 | `safe_get(&[10, 20], 1)` is `Some(&20)`; past the end is `None` | `v.get(i)`, which never panics |
-| 5 | `sorted(vec![3, 1, 2])` is `vec![1, 2, 3]` | `v.sort()` |
-| 6 | `words(" a  b ")` is `vec!["a", "b"]` | `text.split_whitespace().collect()` |
-| 7 | `join_words(&["a", "b"])` is `"a b"` | `words.join(" ")` |
-| 8 | `quiet("HeLLo")` is `"hello"` | `s.to_lowercase()` |
-| 9 | `ages()` is a map with `"ana"` → `30` and `"bo"` → `25` | `HashMap::new()` and `map.insert(k, v)` |
-| 10 | `letter_counts("aab")` maps `'a'` → `2` and `'b'` → `1` | the counting idiom: `*counts.entry(c).or_insert(0) += 1` |
 
 ## Your turn
 

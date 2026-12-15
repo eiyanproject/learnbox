@@ -185,6 +185,8 @@ consume(name);
 A function can give ownership back by returning the value, which moves it
 out to the caller.
 
+::drill 1 2
+
 ## clone
 
 When you really want two independent copies, say so:
@@ -198,6 +200,8 @@ let b = a.clone();      // deep copy: both a and b are usable
 strings, each with its own owner. It is explicit because it can be
 expensive, and Rust wants you to see where copies happen. A useful
 consequence: any copy Rust makes *without* being asked is always cheap.
+
+::drill 3 4
 
 ## Copy types
 
@@ -247,6 +251,8 @@ help: consider cloning the value if the performance cost is acceptable
   |                         ++++++++
 ```
 
+::drill 5 6
+
 ## Loops move too
 
 `for item in vec` consumes the vector: each item is moved out of it into
@@ -261,6 +267,8 @@ for w in &words { }     // loops over references, words survives
 (Three lines from inside a function.) `&words` lends the vector to the loop
 instead, so `w` is a reference to each item and `words` is still there
 afterwards. The `&` is borrowing, the next lesson.
+
+::drill 7
 
 ## Mutability belongs to the binding
 
@@ -288,6 +296,8 @@ immutable, like any `let` without `mut`. Write `mut s` in the parameter
 list. That does not change the function's signature: callers still pass a
 `String` and get a `String` back, and they cannot tell the difference. The
 `mut` only says that the function may change its own copy.
+
+::drill 8
 
 ## The working versions, run
 
@@ -331,27 +341,6 @@ a b 2
 Each line that compiles here is the fix for one of the errors above. Try
 breaking it on purpose: add `println!("{b}");` after the `consume(b)` line
 and read the error.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 8 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `make_greeting()` is the `String` `"hello"` | `String::from("hello")` |
-| 2 | `add_question_mark("why")` is `"why?"` | a `mut` parameter you own, and `s.push('?')` |
-| 3 | `copy_of(&s)` is a new `String` equal to `s` | `s.clone()` |
-| 4 | `first_copy(&names)` is a copy of the first name, leaving `names` as it was | `names[0].clone()` |
-| 5 | `take_first(names)` moves the first name out and returns it | `names.remove(0)` on a `mut` vector you own |
-| 6 | `total_length(&words)` is the sum of the words' lengths: `["ab", "cde"]` gives `5` | `for w in words` over a borrowed `&Vec`, so nothing moves |
-| 7 | `count_then_keep(words)` is `(how many, the same words)` | read `words.len()` first, then move `words` into the tuple |
-| 8 | `both_ways(s)` is `(s, s)`: two separate `String`s | clone once, then move the original |
 
 ## Your turn
 

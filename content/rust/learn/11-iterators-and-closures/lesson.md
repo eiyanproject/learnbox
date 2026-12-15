@@ -127,6 +127,8 @@ is_big(11)                             // true
 
 A `fn` written in the same place could not see `threshold`.
 
+::drill 1
+
 ## How closures capture: Fn, FnMut and FnOnce
 
 A closure captures each outside variable in the gentlest way its body
@@ -216,6 +218,8 @@ add5(10)       // 15
 them; this one still only reads `n`, so it is still `Fn`. You also need
 `move` when handing a closure to a new thread (Advanced track).
 
+::drill 2
+
 ## Iterators
 
 An **iterator** is anything that produces a sequence of values, one at a
@@ -258,6 +262,8 @@ v.into_iter()     // produces i32: consumes v, which is gone afterwards
 
 Others: `"a b".split_whitespace()` produces `&str`, `s.chars()` produces
 `char`, and a range like `1..=5` is an iterator itself.
+
+::drill 3 4
 
 ## Adapters, consumers, and laziness
 
@@ -309,6 +315,8 @@ annotate the variable (`let squares: Vec<i32> = ...`) or name it on the call,
 `.collect::<Vec<_>>()`. It can also build a `String` from `char`s, a
 `HashMap` from pairs, or a `HashSet`.
 
+::drill 5 6
+
 ## References in closures
 
 `v.iter()` produces `&i32`. `filter` then hands its closure a reference to
@@ -340,6 +348,8 @@ to it, so after `v.iter()`, `map(|n| n * 2)` sees one `&i32`, and arithmetic
 works on that directly. When in doubt, write the simple version and let the
 `expected ..., found ...` message tell you how many `&` there are.
 
+::drill 7 8
+
 ## fold
 
 `fold` is the general consumer: it carries a running value, the
@@ -361,6 +371,8 @@ let product = (1..=5).fold(1, |acc, n| acc * n);   // 120
 `sum`, `count` and `max` are all special cases of `fold`. `scan` is its
 adapter cousin: it carries an accumulator too, but produces each intermediate
 value as it goes, instead of only the final one.
+
+::drill 9
 
 ## Run it
 
@@ -420,28 +432,6 @@ fn main() {
 print the same. `make_adder(10)(5)` makes an adder and calls it at once. The
 last line is laziness made visible: `take(2)` asked for two values, so the
 closure ran twice and never saw `3`.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 9 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `call_twice(\|x\| x + 3, 1)` is `7` | a closure parameter: `F: Fn(i32) -> i32` |
-| 2 | `doubled(&[1, 2, 3])` is `vec![2, 4, 6]` | `.iter().map(\|n\| n * 2).collect()` |
-| 3 | `positives(&[3, -1, 0, 5])` is `vec![3, 5]` | `.filter(\|n\| **n > 0)` then `.copied()` |
-| 4 | `count_odd(&[1, 2, 3])` is `2` | `.filter(...).count()` |
-| 5 | `product(&[2, 3, 4])` is `24`; an empty slice gives `1` | `.fold(1, \|acc, n\| acc * n)` |
-| 6 | `sum_of_squares(&[1, 2, 3])` is `14` | `.map(...)` then `.sum()` |
-| 7 | `word_lengths("a bb  ccc")` is `vec![1, 2, 3]` | `text.split_whitespace().map(\|w\| w.len())` |
-| 8 | `vowels("banana")` is `3` | `s.chars().filter(\|c\| matches!(c, 'a' \| 'e' \| 'i' \| 'o' \| 'u')).count()` |
-| 9 | `multiplier(3)` is a closure: `multiplier(3)(5)` is `15` | `move \|x\| x * n`, returned as `impl Fn(i32) -> i32` |
 
 ## Your turn
 

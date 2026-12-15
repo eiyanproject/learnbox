@@ -9,23 +9,23 @@ fn drill_01_call_twice() {
 }
 
 #[test]
-fn drill_02_doubled() {
+fn drill_05_doubled() {
     assert_eq!(doubled(&[1, 2, 3]), vec![2, 4, 6]);
 }
 
 #[test]
-fn drill_03_positives() {
+fn drill_07_positives() {
     assert_eq!(positives(&[3, -1, 0, 5]), vec![3, 5]);
 }
 
 #[test]
-fn drill_04_count_odd() {
+fn drill_08_count_odd() {
     assert_eq!(count_odd(&[1, 2, 3]), 2);
     assert_eq!(count_odd(&[-3]), 1);
 }
 
 #[test]
-fn drill_05_product() {
+fn drill_09_product() {
     assert_eq!(product(&[2, 3, 4]), 24);
     assert_eq!(product(&[]), 1);
 }
@@ -36,18 +36,18 @@ fn drill_06_sum_of_squares() {
 }
 
 #[test]
-fn drill_07_word_lengths() {
+fn drill_03_word_lengths() {
     assert_eq!(word_lengths("a bb  ccc"), vec![1, 2, 3]);
 }
 
 #[test]
-fn drill_08_vowels() {
+fn drill_04_vowels() {
     assert_eq!(vowels("banana"), 3);
     assert_eq!(vowels("xyz"), 0);
 }
 
 #[test]
-fn drill_09_multiplier() {
+fn drill_02_multiplier() {
     let times3 = multiplier(3);
     assert_eq!(times3(5), 15);
     assert_eq!(times3(0), 0);

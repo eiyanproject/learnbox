@@ -117,6 +117,8 @@ This makes it obvious, when reading code, which values can change, and the
 compiler holds you to it: most variables never change, so only the few that
 do carry `mut`.
 
+::drill 1
+
 ## Shadowing
 
 A new `let` with the same name creates a new variable that hides the old one.
@@ -137,6 +139,8 @@ Shadowing differs from `mut`: it makes a *new* variable, so the type can
 change, and the old value is untouched. `mut` changes the value in place, and
 the type can never change. Shadowing is the usual way to convert a value step
 by step while keeping one sensible name.
+
+::drill 2
 
 ## Scalar types
 
@@ -181,6 +185,8 @@ silently wrapping. A release build (`cargo build --release`) wraps instead,
 for speed, so never rely on either; use the `checked_` methods (below) when
 overflow is possible.
 
+::drill 3 4 5 6 7
+
 ## Tuples
 
 A fixed-size group of values of possibly different types:
@@ -192,6 +198,8 @@ let first = point.0;      // or access by position
 ```
 
 A function can return a tuple to return several values.
+
+::drill 8
 
 ## Arrays
 
@@ -206,6 +214,8 @@ for d in days { println!("{d}"); }
 ```
 
 Growable lists are `Vec`, which comes later.
+
+::drill 9 10
 
 ## Constants
 
@@ -258,29 +268,6 @@ array (`{:?}` is **debug formatting**, which can print collections; plain
 `checked_add` is how you ask for overflow as a value instead of a panic:
 250 + 10 does not fit in a `u8`, so it gives `None`, "no result"; a sum that
 fits gives `Some(sum)`. Those two are Rust's `Option` type, lesson 8.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 10 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `to_float(3)` is `3.0` | `n as f64` |
-| 2 | `whole_part(3.9)` is `3` | `x as i32` cuts off the fraction |
-| 3 | `half(5.0)` is `2.5` | a float literal: `2.0`, not `2` |
-| 4 | `plus_ten(5)` is `15`, using a `let mut` variable and `+=` | `let mut total = n;` then `total += 10;` |
-| 5 | `swap((1, 2))` is `(2, 1)` | a tuple's parts: `pair.0`, `pair.1` |
-| 6 | `minutes_and_seconds(125)` is `(2, 5)` | `/` (whole division) and `%` (remainder) |
-| 7 | `first([7, 8, 9])` is `7` | array indexing: `values[0]` |
-| 8 | `zeros()` is `[0, 0, 0, 0]` | `[0; 4]`, an array of four zeros |
-| 9 | `parse_number("42")` is `42` | `text.parse().unwrap()` |
-| 10 | `biggest_u8()` is `255`, the largest `u8` | `u8::MAX`, like `i32::MAX` |
 
 ## Your turn
 

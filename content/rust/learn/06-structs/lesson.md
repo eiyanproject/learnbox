@@ -106,6 +106,8 @@ fn make_user(name: String, age: u32) -> User {
 }
 ```
 
+::drill 1 2 3 4
+
 ## Tuple structs
 
 Structs with unnamed fields are handy for giving a distinct type to a simple value:
@@ -164,6 +166,8 @@ parameter; you do not write `(&mut u).birthday()`. Associated functions are
 called on the type with `::`, as `User::new(...)`, and `new` is the usual
 name for the one that builds a value.
 
+::drill 5 6 7 8
+
 ## derive
 
 Structs get almost no behaviour for free: a new struct cannot be printed,
@@ -192,6 +196,8 @@ assert_eq!(p, q);           // PartialEq, and Debug to print on failure
 
 `assert_eq!` needs both `PartialEq` and `Debug`, which is why the starter
 derives them.
+
+::drill 9
 
 ## Run it
 
@@ -248,28 +254,6 @@ Ana
 3.5
 Point { x: 1, y: 2 } true
 ```
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 9 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `origin()` is the point `(0, 0)` | creating a struct: `Point { x: 0, y: 0 }` |
-| 2 | `point(3, 4)` is `Point { x: 3, y: 4 }` | field init shorthand: `Point { x, y }` |
-| 3 | `sum_of(&p)` is `p.x + p.y` | reading fields through a `&Point` |
-| 4 | `move_right(&mut p)` adds 1 to `p.x` | changing a field: `p.x += 1` |
-| 5 | `Point::new(1, 2)` builds a point | an associated function returning `Self` |
-| 6 | `p.distance()` is `\|x\| + \|y\|`: `Point { x: -3, y: 4 }.distance()` is `7` | a `&self` method; `self.x.abs()` |
-| 7 | `p.shift(2, -1)` moves the point by that much | a `&mut self` method |
-| 8 | `p.into_pair()` is `(x, y)`; it uses up the point | a `self` method: the point is moved |
-| 9 | `debug_text(&p)` is `"Point { x: 1, y: 2 }"` | debug formatting: `format!("{p:?}")` |
 
 ## Your turn
 

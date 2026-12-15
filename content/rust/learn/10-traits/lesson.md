@@ -141,6 +141,8 @@ One rule to know now: to call a trait's method, the trait must be in scope.
 Within one file it always is; across modules you `use` it (the modules
 lesson comes next, in the Intermediate track).
 
+::drill 1 2
+
 ## Default methods
 
 A trait can also give a method a body. Every implementer gets it for free,
@@ -162,6 +164,8 @@ calls `self.speak()`, which is `Dog`'s own `speak`, and turns `"woof"` into
 method, and the trait builds the rest on top of it. The standard `Iterator`
 trait works that way: implement `next` and get `map`, `filter`, `sum` and
 dozens more (lesson 11).
+
+::drill 3
 
 ## Traits as bounds
 
@@ -240,6 +244,8 @@ each type it is used with (`largest::<i32>`, `largest::<char>`, ...). This is
 called **static dispatch**: which `speak` to call is settled at compile time,
 so a generic call is as fast as a call written for one type.
 
+::drill 4 5
+
 ## dyn: mixing types in one collection
 
 A `Vec<T>` holds values of one type, so `vec![Dog, Robot { id: 7 }]` does
@@ -277,6 +283,8 @@ mixing types.
 When to use which: `impl Trait` / `<T: Trait>` when each call deals with one
 type; `dyn Trait` when one collection or variable must hold different types.
 
+::drill 6
+
 ## Standard traits you implement often
 
 | Trait | Gives you | Usually |
@@ -306,6 +314,8 @@ works like `format!`, but writes into `f` and returns a `fmt::Result` saying
 whether that worked, which `fmt` passes straight back. In return, `{}` works
 for `Robot`, and so does `.to_string()`: the standard library implements
 `to_string` for every type that implements `Display`.
+
+::drill 7 8 9
 
 ## Run it
 
@@ -382,28 +392,6 @@ Robot #3 / Robot #3
 `Dog` never wrote `shout`; it got the default. The loop over `things` called
 `Dog`'s `speak` for the first item and `Robot`'s for the second, chosen while
 running. The same `largest` worked for integers, floats and characters.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 9 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `Dog.sound()` is `"woof"` | implementing a trait: `impl Animal for Dog { ... }` |
-| 2 | `Cat.sound()` is `"meow"` | the same trait, a second type |
-| 3 | `twice(&Dog)` is `"woof woof"`; any animal works | a generic parameter: `animal: &impl Animal` |
-| 4 | `chorus(&[Box::new(Dog), Box::new(Cat)])` is `vec!["woof", "meow"]`; any animals work | a list of trait objects: `&[Box<dyn Animal>]` |
-| 5 | `format!("{}", Dog)` is `"a dog"` | implementing `fmt::Display` with `write!(f, ...)` |
-| 6 | `two_decimals(3.14159)` is `"3.14"` | `format!("{x:.2}")` |
-| 7 | `bigger(3, 8)` is `8`, and works for `f64` and `&str` too | a generic function with a bound: `<T: PartialOrd>` |
-| 8 | an animal that says `moo` gets `loud()` for free, giving `"MOO!"`: write the trait's **default** method once | a default method in a trait, calling `self.sound()` |
-| 9 | `sum_all(&[1.5, 2.5])` is `4.0` | `.iter().sum()` |
 
 ## Your turn
 

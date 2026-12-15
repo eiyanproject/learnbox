@@ -134,6 +134,8 @@ let doubled = n * 2;      // error[E0369]: cannot multiply `Option<i32>` by `{in
 With null, `n * 2` would compile and fail on the day the list had no even
 number. Here it cannot compile, so that day never comes.
 
+::drill 1
+
 ## Result
 
 ```rust
@@ -158,6 +160,8 @@ match "42".parse::<i32>() {
 (`parse::<i32>()` names the target type directly; this `::<...>` syntax is
 the same one `collect` used in lesson 3.) A `ParseIntError` prints as a
 human-readable reason, such as `invalid digit found in string`.
+
+::drill 2
 
 ## Taking the value out: unwrap and expect
 
@@ -205,6 +209,8 @@ res.map_err(|e| e.to_string())   // change the error, keep the Ok value
 is a **closure**: a small function written inline, taking `n` and returning
 `n * 2`. Closures get a lesson of their own (11); for now, read `|x| expr` as
 "given `x`, produce `expr`".
+
+::drill 3 4 5 6 7 8 9
 
 ## The ? operator
 
@@ -269,6 +275,8 @@ Two more rules:
 - `?` works on `Option` too, in a function returning `Option`: `None` is
   returned early, `Some(v)` gives `v`.
 
+::drill 10
+
 ## Run it
 
 ```rust
@@ -318,29 +326,6 @@ parse and the `Err` arm printed the reason; `unwrap_or` supplied the 0 for
 its `ParseIntError` into a `String`; finally, `.ok()` of an `Err` is `None`,
 and the default for `i32` is 0. (`.clone()` is there because `.ok()` takes
 the `Result` by value, and the next call still needs it.)
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 10 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `half_if_even(8)` is `Some(4)`; an odd number gives `None` | returning `Some(...)` or `None` |
-| 2 | `or_zero(Some(5))` is `5`, `or_zero(None)` is `0` | `opt.unwrap_or(0)` |
-| 3 | `doubled(Some(3))` is `Some(6)`, `doubled(None)` is `None` | `opt.map(\|n\| n * 2)` |
-| 4 | `has_value(Some(1))` is `true` | `opt.is_some()` |
-| 5 | `parse_opt(" 12 ")` is `Some(12)`, `parse_opt("x")` is `None` | `s.trim().parse().ok()` |
-| 6 | `parse_or_zero("7")` is `7`, `parse_or_zero("seven")` is `0` | `.parse::<i32>().unwrap_or_default()` |
-| 7 | `parse_message("x")` is `Err("invalid digit found in string")`; `"5"` is `Ok(5)` | `.map_err(\|e\| e.to_string())` |
-| 8 | `check_age(30)` is `Ok(30)`; outside 0 to 150 is `Err("bad age: 200")` | returning `Ok(...)` or `Err(format!(...))` |
-| 9 | `double_text("21")` is `Ok(42)`; bad text passes the parse error up | `let n: i32 = s.parse()?;` then `Ok(n * 2)` |
-| 10 | `position_of(&[5, 7, 9], 9)` is `Some(2)` | `items.iter().position(\|x\| *x == target)` |
 
 ## Your turn
 

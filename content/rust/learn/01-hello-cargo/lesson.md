@@ -186,6 +186,8 @@ which is what a statement gives you.
 Without it, a test calling `greeting` fails to compile with
 `function greeting is private`.
 
+::drill 1 2
+
 ## Printing and formatting
 
 ```rust
@@ -207,6 +209,8 @@ A typo such as `{nmae}` is a compile error, not a surprise at run time.
 `println!` prints the text and a line break; `format!` builds the same text
 and returns it as a `String` instead of printing it.
 
+::drill 3 4 5
+
 ## Two kinds of string
 
 - `&str` is a borrowed view of some text. String literals like `"hello"` are
@@ -221,9 +225,11 @@ let view: &str = &s;          // borrow a String as &str
 
 The difference comes down to **ownership**, which gets its own lesson soon.
 
+::drill 6
+
 ## Three text tools
 
-Three small things the practice and the task need:
+Three small things the drills and the task need:
 
 - `word.len()` is the length of the text: `"cargo".len()` is `5`. (It counts
   bytes, which for plain English letters is the same as characters.)
@@ -249,6 +255,8 @@ cargo
 
 The last two lines are one `String` with a line break in the middle: the
 word, then a line exactly as long as the word.
+
+::drill 7 8 9 10
 
 ## todo!()
 
@@ -280,29 +288,6 @@ Ana scored 92
 Ana:    92|
 5
 ```
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 10 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `plus_one(4)` is `5` | the last expression, with no `;`, is the return value |
-| 2 | `area(3, 4)` is `12` | two parameters, each with its type |
-| 3 | `hello()` is the `String` `"hello"` | `"hello".to_string()` turns a `&str` into a `String` |
-| 4 | `shout("hi")` is `"hi!"` | `format!("{word}!")` |
-| 5 | `full_name("Ada", "Lovelace")` is `"Ada Lovelace"` | `format!` with two values |
-| 6 | `score_line("Ana", 92)` is `"Ana:    92"`: the score right-aligned in 5 characters | a format specification: `{score:>5}` |
-| 7 | `letters("cargo")` is `5` | `word.len()`, the length (a `usize`) |
-| 8 | `stars(3)` is `"***"` | `"*".repeat(n)` |
-| 9 | `two_lines("a", "b")` is `"a\nb"`: `a`, a line break, `b` | `\n` inside a `format!` string |
-| 10 | `underline("hi")` is `"hi\n--"`: the word, then a line of `-` as long as it | drills 7, 8 and 9 together: `len`, `repeat` and `\n` |
 
 ## Your turn
 

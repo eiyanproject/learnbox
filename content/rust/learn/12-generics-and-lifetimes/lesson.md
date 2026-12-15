@@ -138,6 +138,8 @@ impl<T: PartialOrd + Copy> Pair<T> {
 `Pair<i32>` has it, and a `Pair<Vec<i32>>` does not (a `Vec` is not `Copy`).
 Every `Pair` still has `new` and `swap`.
 
+::drill 1 2 3 4 5
+
 ## Lifetimes
 
 Every reference has a **lifetime**: the stretch of the program during which
@@ -257,6 +259,8 @@ rules, which fill in the obvious cases:
 `longest` has two reference parameters and no `self`, so no rule decides,
 and you write it yourself.
 
+::drill 6 7 8
+
 ## Structs that hold references
 
 A struct can hold a reference instead of owning its data, but then the
@@ -353,27 +357,6 @@ call
 
 After `swap`, the pair is `(2, 1)` and the larger is 2. `&str` is `Copy` and
 can be compared, so `Pair<&str>` has `larger` too (`"b"` sorts after `"a"`).
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 8 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `Pair::new(1, 2)` is `Pair { a: 1, b: 2 }` | an `impl<T>` block on a generic struct |
-| 2 | `Pair { a: 1, b: 2 }.swap()` is `Pair { a: 2, b: 1 }` | a `self` method that moves both values |
-| 3 | `Pair { a: 3, b: 9 }.larger()` is `9` | an `impl` with bounds: `impl<T: PartialOrd + Copy>` |
-| 4 | `Wrapper { value: 5 }.get()` is `&5` | returning a reference to a field: `&self.value` |
-| 5 | `first(&[4, 5])` is `Some(4)`; an empty slice gives `None` | a generic function: `fn first<T: Copy>` |
-| 6 | `shorter("hi", "hello")` is `"hi"`; on a tie, the first | a signature with a lifetime: both inputs and the result are `&'a str` |
-| 7 | `before_comma("red, green")` is `"red"`; no comma gives all the text | `text.find(',')` and the slice `&text[..i]` |
-| 8 | `through_colon("key: value")` is `"key:"`, the colon included | the inclusive slice `&text[..=i]` |
 
 ## Your turn
 

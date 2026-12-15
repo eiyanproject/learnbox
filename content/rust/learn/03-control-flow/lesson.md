@@ -147,6 +147,8 @@ produced. Put the most demanding condition, divisible by both, first.
 `.to_string()` turns a `&str` or a number into an owned `String`, so every
 branch has the same type.
 
+::drill 1 2 3 4
+
 ## loop
 
 `loop` repeats forever until you `break`. `break` can carry a value out,
@@ -163,6 +165,8 @@ let first_big_power = loop {
 };
 ```
 
+::drill 5
+
 ## while
 
 ```rust
@@ -172,6 +176,8 @@ while countdown > 0 {
     countdown -= 1;
 }
 ```
+
+::drill 6
 
 ## for and ranges
 
@@ -192,6 +198,8 @@ including `b`; `a..=b` includes `b`. `.rev()` reverses the order, and
 `for` over a range can never index out of bounds and never loops forever,
 which is why it is preferred over `while` with a counter, where forgetting
 the `+= 1` or getting the `<` wrong is a common slip.
+
+::drill 7 8 9
 
 ## Labels
 
@@ -272,28 +280,6 @@ be printed; iterators and `collect` are lesson 11. The `::<Vec<_>>` part
 tells `collect` which kind of collection to build, and `_` lets the compiler
 work out the element type. The labelled loop stopped at the first pair whose
 product is 42, `(6, 7)`, without trying the rest.
-
-## Practice
-
-Before the task, warm up in `src/drills.rs`: 9 small functions,
-each using one thing from this lesson. The comment above each one says what
-to return. Do them in order: write one, then press its **Run** button in the
-Results tab. That builds and tests just that drill, in a second or two, and a
-mistake in one drill never stops the others. **Check** runs every drill, then
-the task.
-The task below then puts the same pieces together.
-
-| Drill | Write | Uses |
-|---|---|---|
-| 1 | `sign(-4)` is `"negative"`; also `"zero"` and `"positive"` | `if` ... `else if` ... `else`, each branch giving a `String` |
-| 2 | `is_even(6)` is `true` | `n % 2 == 0` |
-| 3 | `sum_to(4)` is `10`: 1 + 2 + 3 + 4 | `for i in 1..=n` with a `let mut total` |
-| 4 | `count_down(3)` is `vec![3, 2, 1]` | `(1..=n).rev().collect()` |
-| 5 | `evens_below(7)` is `vec![0, 2, 4, 6]` | `(0..n).step_by(2)` |
-| 6 | `halvings(8)` is `3`: how many halvings to get from `n` down to 1 | `while n > 1`, after `let mut n = n;` |
-| 7 | `next_multiple_of_7(10)` is `14`: the first multiple of 7 at or after `start` | `loop` with `break value` |
-| 8 | `number_text(42)` is `"42"` | `n.to_string()` |
-| 9 | `fizz(9)` is `"Fizz"`, `fizz(4)` is `"4"` | drills 1, 2 and 8 together: `if`, `%`, `to_string` |
 
 ## Your turn
 
