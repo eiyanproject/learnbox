@@ -57,7 +57,7 @@ const highlight = HighlightStyle.define([
   { tag: t.invalid, color: "var(--am)", textDecoration: "underline wavy" },
 ]);
 
-function languageFor(name: string): Extension {
+export function languageFor(name: string): Extension {
   if (name.endsWith(".py")) return python();
   if (name.endsWith(".rs")) return rust();
   return [];
@@ -68,6 +68,29 @@ export interface EditorHooks {
   onSave: () => void;
   onRun: () => void;
   onCheck: () => void;
+}
+
+/**
+ * What every code editor on the page shares, whatever its gutter: keys,
+ * indentation, wrapping on narrow screens and the theme. Mod-Enter is the
+ * hooks' onRun, so a drill box can make it run its own drill.
+ */
+export function sharedExtensions(hooks: EditorHooks): Extension[] {
+  return [
+    keymap.of([
+      indentWithTab,
+      { key: "Mod-s", preventDefault: true, run: () => (hooks.onSave(), true) },
+      { key: "Mod-Enter", preventDefault: true, run: () => (hooks.onRun(), true) },
+      { key: "Mod-Shift-Enter", preventDefault: true, run: () => (hooks.onCheck(), true) },
+    ]),
+    indentUnit.of("    "),
+    EditorState.tabSize.of(4),
+    // Wrap on narrow screens: a phone cannot show 80 columns, and
+    // horizontal scrolling inside a vertically scrolling pane is a fight.
+    ...(window.matchMedia("(max-width: 860px)").matches ? [EditorView.lineWrapping] : []),
+    chrome,
+    syntaxHighlighting(highlight),
+  ];
 }
 
 /** One CodeMirror view; files are swapped in as separate EditorStates so each keeps its own undo history. */
@@ -88,19 +111,7 @@ export class CodeEditor {
       doc,
       extensions: [
         basicSetup,
-        keymap.of([
-          indentWithTab,
-          { key: "Mod-s", preventDefault: true, run: () => (hooks.onSave(), true) },
-          { key: "Mod-Enter", preventDefault: true, run: () => (hooks.onRun(), true) },
-          { key: "Mod-Shift-Enter", preventDefault: true, run: () => (hooks.onCheck(), true) },
-        ]),
-        indentUnit.of("    "),
-        EditorState.tabSize.of(4),
-        // Wrap on narrow screens: a phone cannot show 80 columns, and
-        // horizontal scrolling inside a vertically scrolling pane is a fight.
-        ...(window.matchMedia("(max-width: 860px)").matches ? [EditorView.lineWrapping] : []),
-        chrome,
-        syntaxHighlighting(highlight),
+        ...sharedExtensions(hooks),
         this.lang.of(languageFor(name)),
         EditorView.updateListener.of((u) => {
           if (u.docChanged && !this.silent) hooks.onChange();

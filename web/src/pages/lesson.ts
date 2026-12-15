@@ -1,5 +1,7 @@
 import { api, ApiError, quizHref, type CheckResponse, type Lesson, type TestResult } from "../api";
 import { CodeEditor } from "../components/editor";
+import { DrillBox } from "../components/drillbox";
+import { firstLine, joinDrills, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
 import { TermView } from "../components/terminal";
 import { clear, h, html, icon, toast } from "../dom";
@@ -11,6 +13,9 @@ import type { Shell } from "../shell";
 import { store, stored } from "../theme";
 
 type MView = "lesson" | "code" | "term";
+
+/** Practice drills live here; they are edited in the lesson text, not in a tab. */
+const DRILLS = "src/drills.rs";
 
 /** True when the layout is showing one pane at a time (see app.css). */
 const narrow = () => window.matchMedia("(max-width: 860px)").matches;
@@ -75,9 +80,12 @@ class LessonView {
   private hintsBox = h("div", { class: "hints" });
   private resultsBox = h("div", { class: "results" });
   private resultsCount = h("span", { class: "count", hidden: true });
-  // Practice drills: what each last returned, from its own Run or a Check.
-  private practiceBox = h("div", { class: "practice" });
-  private drillRuns = new Map<number, TestResult[] | "running">();
+  // Practice drills: one box per drill in the lesson text, over the pieces
+  // of src/drills.rs. trail is each piece's trailing blank lines, kept out of
+  // the box and put back on save.
+  private drillDoc: DrillDoc | null = null;
+  private drillBoxes = new Map<number, DrillBox>();
+  private drillTrail = new Map<number, string>();
   private termTab!: HTMLButtonElement;
   private resultsTab!: HTMLButtonElement;
   private checkBtn!: HTMLButtonElement;
@@ -150,13 +158,14 @@ class LessonView {
     if (l.arena) this.startClock(l.arena.now);
 
     // ---- left: explanation
+    let article!: HTMLElement;
     const left = h(
       "section",
       { class: "pane" },
       h(
         "div",
         { class: "pane-scroll" },
-        html("article", "prose", l.html),
+        (article = html("article", "prose", l.html)),
         l.hints_total > 0 ? this.hintsBox : null,
         l.source_html ? html("div", "source", l.source_html) : null,
         h(
@@ -168,13 +177,14 @@ class LessonView {
       ),
     );
     this.paintHints(l.hints);
+    if (this.hasDrills()) this.mountDrills(article);
 
     // ---- right: editor over terminal/results
     const fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" });
     for (const name of l.files) {
       const dot = h("span", { class: "dirty", hidden: true });
       const tab = h("button", { class: "tab", onclick: () => this.showFile(name) }, name, dot);
-      fileTabs.append(tab);
+      if (!this.isDrills(name)) fileTabs.append(tab);
       this.files.set(name, { mtime: 0, dirty: false, saving: null, tab, dot });
     }
 
@@ -200,17 +210,9 @@ class LessonView {
     this.termTab = h("button", { class: "tab on", onclick: () => this.showBottom("term") }, "Terminal");
     this.resultsTab = h("button", { class: "tab", onclick: () => this.showBottom("results") }, "Results", this.resultsCount);
     this.resultsBox.hidden = true;
-    if (this.hasDrills()) {
-      this.paintPractice();
-      this.resultsBox.append(
-        h("p", { class: "lbl", style: "margin:12px 16px 0" }, "Write a drill in src/drills.rs, then press its Run: just that drill is built and tested. Check runs everything."),
-        this.practiceBox,
-      );
-    } else {
-      this.resultsBox.append(
-        h("div", { class: "empty" }, h("h2", null, "No results yet"), h("p", null, l.has_tests ? "Press Check to run the hidden tests." : "This lesson has no tests: explore freely.")),
-      );
-    }
+    this.resultsBox.append(
+      h("div", { class: "empty" }, h("h2", null, "No results yet"), h("p", null, l.has_tests ? "Press Check to run the hidden tests." : "This lesson has no tests: explore freely.")),
+    );
     const bottomPane = h(
       "section",
       { class: "pane" },
@@ -240,13 +242,13 @@ class LessonView {
   // ---------- files ----------
 
   private async loadFiles() {
-    const first = this.lesson.files[0];
+    const first = this.lesson.files.find((f) => !this.isDrills(f));
     await Promise.all(
       this.lesson.files.map(async (name) => {
         try {
           const f = await api.readFile(this.lesson.id, name);
           if (this.disposed) return;
-          this.editor.setFile(name, f.content);
+          this.setText(name, f.content, false);
           const st = this.files.get(name)!;
           st.mtime = f.mtime;
         } catch (e) {
@@ -266,8 +268,8 @@ class LessonView {
     for (const [n, st] of this.files) st.tab.classList.toggle("on", n === name);
   }
 
-  private markDirty() {
-    const st = this.files.get(this.active);
+  private markDirty(name = this.active) {
+    const st = this.files.get(name);
     if (!st) return;
     st.dirty = true;
     st.dot.hidden = false;
@@ -290,7 +292,7 @@ class LessonView {
         if (st.saving) await st.saving;
         if (!st.dirty) return;
         st.dirty = false;
-        const text = this.editor.text(name);
+        const text = this.textOf(name);
         st.saving = api
           .writeFile(this.lesson.id, name, text)
           .then((r) => {
@@ -325,7 +327,7 @@ class LessonView {
       try {
         const f = await api.readFile(this.lesson.id, name);
         if (st.dirty || st.saving || this.disposed) continue;
-        this.editor.setFile(name, f.content, { replace: true });
+        this.setText(name, f.content, true);
         st.mtime = f.mtime;
       } catch {
         /* next poll */
@@ -408,11 +410,12 @@ class LessonView {
       const r = await api.reset(this.lesson.id);
       for (const name of this.lesson.files) {
         const f = await api.readFile(this.lesson.id, name);
-        this.editor.setFile(name, f.content, { replace: true });
+        this.setText(name, f.content, true);
         const st = this.files.get(name)!;
         st.mtime = f.mtime;
         st.dot.hidden = true;
       }
+      for (const box of this.drillBoxes.values()) box.setResult(undefined);
       this.paintSave();
       this.term.restart(); // the server ended the shell that sat in the old directory
       toast(r.backup ? `Reset. Previous files saved to ${r.backup}` : "Reset to starter files");
@@ -502,7 +505,10 @@ class LessonView {
 
   private paintResults(r: CheckResponse) {
     const res = r.result;
-    const tests = res?.tests ?? [];
+    // Drill results go to their boxes in the lesson text; the Results tab
+    // is the task's.
+    const tests = this.routeDrillTests(res?.tests ?? []);
+    const drillsFailing = [...this.drillBoxes.values()].filter((b) => b.el.classList.contains("bad")).length;
     const failed = tests.filter((t) => !t.passed).length;
     if (!res) return;
     const secs = (res.duration_ms / 1000).toFixed(1);
@@ -515,7 +521,10 @@ class LessonView {
         cls = "passed";
         break;
       case "failed":
-        headline = `${failed} of ${tests.length} tests failing`;
+        headline =
+          failed || !drillsFailing
+            ? `${failed} of ${tests.length} tests failing`
+            : `The task passes; ${drillsFailing} drill${drillsFailing === 1 ? "" : "s"} in the lesson still failing`;
         cls = "failed";
         break;
       case "timeout":
@@ -524,7 +533,7 @@ class LessonView {
         break;
       default:
         headline = tests.length
-          ? "The task does not compile yet; the drills below ran on their own"
+          ? "The task does not compile yet; the drills in the lesson ran on their own"
           : this.lesson.lang === "rust" ? "Did not compile" : "Tests could not run";
         cls = "failed";
     }
@@ -559,17 +568,95 @@ class LessonView {
     }
   }
 
-  // Tests named drill_NN_* are the lesson's practice drills: they fill the
-  // Practice list, one row per drill, above the main task's tests.
   private testRows(tests: TestResult[]): HTMLElement[] {
-    const row = (t: TestResult) =>
+    return tests.map((t) =>
       h(
         "div",
         { class: t.passed ? "test ok" : "test bad" },
         h("span", { class: "mk" }, t.passed ? "✓" : "✗"),
         h("div", { style: "min-width:0" }, t.name, ...(!t.passed && t.message ? [h("pre", null, t.message)] : [])),
-      );
-    if (!this.hasDrills()) return tests.map(row);
+      ),
+    );
+  }
+
+  // ---------- practice drills ----------
+
+  private hasDrills(): boolean {
+    return (this.lesson.drills?.length ?? 0) > 0;
+  }
+
+  private isDrills(name: string): boolean {
+    return name === DRILLS && this.hasDrills();
+  }
+
+  /** Put a box in each "::drill" slot the server rendered into the text. */
+  private mountDrills(article: HTMLElement) {
+    const drills = new Map((this.lesson.drills ?? []).map((d) => [d.n, d]));
+    for (const slot of article.querySelectorAll<HTMLElement>(".drill-slot")) {
+      for (const n of (slot.dataset.drills ?? "").split(" ").map(Number)) {
+        const d = drills.get(n);
+        if (!d || this.drillBoxes.has(n)) continue;
+        const box = new DrillBox(d, {
+          onChange: () => {
+            this.markDirty(DRILLS);
+            this.paintDrillLines();
+          },
+          onSave: () => void this.flush(),
+          onRunDrill: (k) => void this.runDrill(k),
+          onCheck: () => void this.check(),
+        });
+        this.drillBoxes.set(n, box);
+        slot.append(box.el);
+      }
+    }
+  }
+
+  /** Load a file's text into the side editor, or, for src/drills.rs, into the boxes. */
+  private setText(name: string, text: string, replace: boolean) {
+    if (!this.isDrills(name)) {
+      this.editor.setFile(name, text, { replace });
+      return;
+    }
+    this.drillDoc = splitDrills(text);
+    for (const [n, box] of this.drillBoxes) {
+      const piece = this.drillDoc.pieces.find((p) => p.n === n);
+      box.setMissing(!piece);
+      if (!piece) continue;
+      const trail = /\s*$/.exec(piece.body)?.[0] ?? "";
+      this.drillTrail.set(n, trail);
+      box.setBody(piece.body.slice(0, piece.body.length - trail.length));
+    }
+    this.paintDrillLines();
+  }
+
+  /** src/drills.rs as it is now: the loaded file with each box's text in its piece. */
+  private drillsDoc(): DrillDoc | null {
+    if (!this.drillDoc) return null;
+    return {
+      head: this.drillDoc.head,
+      pieces: this.drillDoc.pieces.map((p) => {
+        const box = this.drillBoxes.get(p.n);
+        return box ? { ...p, body: box.body() + (this.drillTrail.get(p.n) ?? "") } : p;
+      }),
+    };
+  }
+
+  private textOf(name: string): string {
+    if (!this.isDrills(name)) return this.editor.text(name);
+    const doc = this.drillsDoc();
+    return doc ? joinDrills(doc) : "";
+  }
+
+  /** Each box's gutter counts from where its piece starts in the file. */
+  private paintDrillLines() {
+    const doc = this.drillsDoc();
+    if (!doc) return;
+    for (const [n, box] of this.drillBoxes) box.setFirstLine(firstLine(doc, n));
+  }
+
+  /** Hand drill tests (named "drill N ...") to their boxes; return the rest. */
+  private routeDrillTests(tests: TestResult[]): TestResult[] {
+    if (!this.hasDrills()) return tests;
     const byDrill = new Map<number, TestResult[]>();
     const task: TestResult[] = [];
     for (const t of tests) {
@@ -581,60 +668,20 @@ class LessonView {
       const n = Number(m[1]);
       byDrill.set(n, [...(byDrill.get(n) ?? []), t]);
     }
-    for (const [n, ts] of byDrill) this.drillRuns.set(n, ts);
-    this.paintPractice();
-    const out = [this.practiceBox];
-    if (task.length) {
-      out.push(h("div", { class: "lbl", style: "margin:12px 16px 4px" }, "Your turn"));
-      out.push(...task.map(row));
-    }
-    return out;
-  }
-
-  private hasDrills(): boolean {
-    return (this.lesson.drills?.length ?? 0) > 0;
-  }
-
-  private paintPractice() {
-    const drills = this.lesson.drills ?? [];
-    const passed = (n: number) => {
-      const r = this.drillRuns.get(n);
-      return Array.isArray(r) && r.length > 0 && r.every((t) => t.passed);
-    };
-    clear(this.practiceBox);
-    this.practiceBox.append(h("div", { class: "lbl", style: "margin:12px 16px 4px" }, `Practice · ${drills.filter((d) => passed(d.n)).length}/${drills.length} drills`));
-    for (const d of drills) {
-      const run = this.drillRuns.get(d.n);
-      const running = run === "running";
-      const tests = Array.isArray(run) ? run : [];
-      const bad = tests.filter((t) => !t.passed);
-      const state = !tests.length ? "" : bad.length ? "bad" : "ok";
-      const msg = bad.map((t) => t.message ?? "").find(Boolean);
-      this.practiceBox.append(
-        h(
-          "div",
-          { class: `test drill ${state}` },
-          h("span", { class: "mk" }, running ? "…" : state === "ok" ? "✓" : state === "bad" ? "✗" : "·"),
-          h("div", { style: "min-width:0" }, `Drill ${d.n} · ${d.name}`, ...(msg ? [h("pre", null, msg)] : [])),
-          h(
-            "button",
-            { class: "btn", title: "Build and test just this drill", disabled: running, onclick: () => void this.runDrill(d.n) },
-            running ? "Running" : "Run",
-          ),
-        ),
-      );
-    }
+    for (const [n, ts] of byDrill) this.drillBoxes.get(n)?.setResult(ts);
+    return task;
   }
 
   // runDrill builds and tests one drill. It is practice: it does not count as
-  // an attempt, and only that drill's row changes.
+  // an attempt, and only that drill's box changes.
   private async runDrill(n: number) {
-    if (this.drillRuns.get(n) === "running") return;
-    await this.flush();
-    this.drillRuns.set(n, "running");
-    this.paintPractice();
+    const box = this.drillBoxes.get(n);
+    if (!box || box.el.dataset.running) return;
+    box.el.dataset.running = "1";
+    box.setResult("running");
     let tests: TestResult[];
     try {
+      await this.flush();
       const res = (await api.drill(this.lesson.id, n)).result;
       tests = res.tests ?? [];
       if (res.status === "timeout") tests = [{ name: "", passed: false, message: "Timed out: look for a loop that never ends." }];
@@ -642,9 +689,9 @@ class LessonView {
     } catch (e) {
       tests = [{ name: "", passed: false, message: e instanceof Error ? e.message : String(e) }];
     }
+    delete box.el.dataset.running;
     if (this.disposed) return;
-    this.drillRuns.set(n, tests);
-    this.paintPractice();
+    box.setResult(tests);
   }
 
   private showBottom(which: "term" | "results") {
@@ -728,7 +775,10 @@ class LessonView {
     this.disposed = true;
     clearInterval(this.pollTimer);
     clearInterval(this.clockTimer);
-    void this.flush();
+    // The boxes hold src/drills.rs's text: destroy them once it is saved.
+    void this.flush().finally(() => {
+      for (const box of this.drillBoxes.values()) box.destroy();
+    });
     this.term.dispose();
     this.editor?.destroy();
   }

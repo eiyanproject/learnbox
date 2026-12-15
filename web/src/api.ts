@@ -56,7 +56,7 @@ export interface Lesson {
   run: string;
   has_tests: boolean;
   /** Practice drills, each of which can be run on its own. */
-  drills?: { n: number; name: string }[];
+  drills?: Drill[];
   hints_total: number;
   hints: string[];
   status: Status;
@@ -78,6 +78,16 @@ export interface FileBody {
   content: string;
   mtime: number;
   missing?: boolean;
+}
+
+/** A practice drill, placed in the lesson text by a "::drill N" line. */
+export interface Drill {
+  n: number;
+  name: string;
+  /** What to write, with `code` in backticks. */
+  task: string;
+  /** What it practises, if the lesson says. */
+  uses?: string;
 }
 
 export interface TestResult {
