@@ -2857,3 +2857,17 @@ a.secbar:hover .lbl {
   border-left: 2px solid var(--aml);
   padding: 7px 10px;
 }
+
+.drill-shared {
+  border-top: 1px solid var(--line);
+  padding: 4px 12px;
+}
+
+.drill-shared summary {
+  cursor: pointer;
+}
+
+.prose .drill-shared pre {
+  margin: 6px 0;
+  font-size: 12.5px;
+}

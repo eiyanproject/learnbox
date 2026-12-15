@@ -36,6 +36,7 @@ export class DrillBox {
   private result = h("div", { class: "drill-result" });
   private missing = h("p", { class: "drill-missing", hidden: true });
   private host = h("div", { class: "drill-editor" });
+  private shared = h("details", { class: "drill-shared", hidden: true });
 
   constructor(
     readonly drill: Drill,
@@ -67,6 +68,7 @@ export class DrillBox {
       ),
       drill.uses ? h("div", { class: "drill-uses" }, "uses ", ...withCode(drill.uses)) : null,
       this.missing,
+      this.shared,
       this.host,
       this.result,
     );
@@ -101,6 +103,16 @@ export class DrillBox {
     } finally {
       this.silent = false;
     }
+  }
+
+  /**
+   * The code above the first drill in src/drills.rs (types the drills use),
+   * shown read-only; open shows it unfolded.
+   */
+  setShared(code: string, open: boolean) {
+    this.shared.hidden = !code;
+    this.shared.open = open;
+    this.shared.replaceChildren(h("summary", { class: "lbl" }, "Already written in src/drills.rs"), h("pre", null, h("code", null, code)));
   }
 
   body(): string {

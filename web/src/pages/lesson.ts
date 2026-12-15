@@ -618,6 +618,14 @@ class LessonView {
       return;
     }
     this.drillDoc = splitDrills(text);
+    // Shared code (types, use lines) after the file's opening comment: shown
+    // read-only in each box, unfolded in the first.
+    const shared = this.drillDoc.head.replace(/^(\/\/.*\r?\n)*/, "").trim();
+    let first = true;
+    for (const box of this.drillBoxes.values()) {
+      box.setShared(shared, first);
+      first = false;
+    }
     for (const [n, box] of this.drillBoxes) {
       const piece = this.drillDoc.pieces.find((p) => p.n === n);
       box.setMissing(!piece);
