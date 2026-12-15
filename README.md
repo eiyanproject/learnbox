@@ -195,7 +195,7 @@ the language.
 
 ### Rust
 
-**Beginner** (12) — Hello, cargo; Variables and types; Control flow; Ownership; Borrowing and slices; Structs and methods; Enums and match; Option and Result; Vec, String and HashMap; Traits; Iterators and closures; Generics and lifetimes
+**Beginner** (12, each with practice drills in the text) — Hello, cargo; Variables and types; Control flow; Ownership; Borrowing and slices; Structs and methods; Enums and match; Option and Result; Vec, String and HashMap; Traits; Iterators and closures; Generics and lifetimes
 
 **Intermediate** (10) — Modules and visibility; Designing errors; Traits in depth; Implementing iterators; Smart pointers; Patterns in depth; Strings and text; Closures in depth; Collections in depth; Lifetimes in depth
 
@@ -579,6 +579,28 @@ hints:
 A section in `track.yaml` takes `xp:` (what each of its lessons pays, default
 100) and `beginner: true` on the track's entry-level section; the track itself
 takes `badge:`, the name of the badge for finishing every guided lesson in it.
+
+#### Practice drills (Rust Beginner)
+
+A lesson may have small practice drills next to its main task. Each one sits
+in the lesson text under the section it practises, as a small editor with its
+own **Run**: just that drill is built and tested (by rustc, not cargo), so a
+drill that does not compile never hides the others. A drill Run earns nothing
+and counts no attempt; **Check** runs every drill, then the task.
+
+- `starter/src/drills.rs` (and `solution/src/drills.rs`): each drill starts at
+  a `/// Drill N: <task>` line, optionally followed by `/// Uses: <what it
+  practises>`; the page shows both above the drill's editor. Code before the
+  first drill (types, `use` lines) is shared and shown read-only.
+- `tests/drills.rs`: hidden tests named `drill_NN_<name>`, which
+  `include!("../src/drills.rs")`.
+- `lesson.md`: a line `::drill N` (or `::drill 3 4 5`) after a section places
+  those drills there. Every drill must be placed exactly once, or the service
+  refuses to start. Number drills in the order the text places them.
+- `src/drills.rs` stays in `files:` but gets no editor tab. When a lesson's
+  drills change (renumbered, added, removed), a learner's old copy is moved to
+  `src/drills.rs.old` the next time the lesson opens and the new starter is
+  copied in.
 
 #### Writing a challenge
 
