@@ -95,11 +95,15 @@ func drillTexts(src string) map[int][2]string {
 }
 
 // drillMarkers lists the drill numbers placed by "::drill" lines in body,
-// in order, skipping fenced code blocks.
-func drillMarkers(body string) []int {
+// in order, skipping fenced code blocks. A marker needs a blank line on each
+// side: glued to a paragraph, Markdown folds it into that paragraph and no
+// slot is rendered.
+func drillMarkers(body string) ([]int, error) {
 	var out []int
 	fence := ""
-	for _, line := range strings.Split(body, "\n") {
+	lines := strings.Split(body, "\n")
+	blank := func(i int) bool { return i < 0 || i >= len(lines) || strings.TrimSpace(lines[i]) == "" }
+	for i, line := range lines {
 		trim := strings.TrimSpace(line)
 		if fence != "" {
 			if strings.HasPrefix(trim, fence) {
@@ -115,20 +119,27 @@ func drillMarkers(body string) []int {
 		if m == nil {
 			continue
 		}
+		if !blank(i-1) || !blank(i+1) {
+			return nil, fmt.Errorf("lesson.md: %q needs a blank line before and after it", strings.TrimSpace(line))
+		}
 		for _, f := range strings.Fields(m[1]) {
 			n, _ := strconv.Atoi(f)
 			out = append(out, n)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // checkPlacement requires every drill to be placed exactly once, and only
 // drills that exist.
 func checkPlacement(body string, drills []Drill) error {
+	markers, err := drillMarkers(body)
+	if err != nil {
+		return fmt.Errorf("drills: %w", err)
+	}
 	placed := map[int]int{}
 	var errs []error
-	for _, n := range drillMarkers(body) {
+	for _, n := range markers {
 		placed[n]++
 		if !slices.ContainsFunc(drills, func(d Drill) bool { return d.N == n }) {
 			errs = append(errs, fmt.Errorf("lesson.md places drill %d, which the lesson does not have", n))

@@ -1,7 +1,7 @@
 import { api, ApiError, quizHref, type CheckResponse, type Lesson, type TestResult } from "../api";
 import { CodeEditor } from "../components/editor";
 import { DrillBox } from "../components/drillbox";
-import { firstLine, joinDrills, splitDrills, type DrillDoc } from "../drillsplit";
+import { drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
 import { TermView } from "../components/terminal";
 import { clear, h, html, icon, toast } from "../dom";
@@ -293,6 +293,7 @@ class LessonView {
         if (!st.dirty) return;
         st.dirty = false;
         const text = this.textOf(name);
+        if (text === null) return; // src/drills.rs has not loaded: nothing to save
         st.saving = api
           .writeFile(this.lesson.id, name, text)
           .then((r) => {
@@ -637,28 +638,22 @@ class LessonView {
     this.paintDrillLines();
   }
 
-  /** src/drills.rs as it is now: the loaded file with each box's text in its piece. */
-  private drillsDoc(): DrillDoc | null {
-    if (!this.drillDoc) return null;
-    return {
-      head: this.drillDoc.head,
-      pieces: this.drillDoc.pieces.map((p) => {
-        const box = this.drillBoxes.get(p.n);
-        return box ? { ...p, body: box.body() + (this.drillTrail.get(p.n) ?? "") } : p;
-      }),
-    };
+  /** Each box's text with its piece's trailing blank lines put back. */
+  private drillBodies(): Map<number, string> {
+    return new Map([...this.drillBoxes].map(([n, box]) => [n, box.body() + (this.drillTrail.get(n) ?? "")]));
   }
 
-  private textOf(name: string): string {
+  /** A file's text to save; null for src/drills.rs before it has loaded. */
+  private textOf(name: string): string | null {
     if (!this.isDrills(name)) return this.editor.text(name);
-    const doc = this.drillsDoc();
-    return doc ? joinDrills(doc) : "";
+    return drillsText(this.drillDoc, this.drillBodies());
   }
 
   /** Each box's gutter counts from where its piece starts in the file. */
   private paintDrillLines() {
-    const doc = this.drillsDoc();
-    if (!doc) return;
+    const text = drillsText(this.drillDoc, this.drillBodies());
+    if (text === null) return;
+    const doc = splitDrills(text);
     for (const [n, box] of this.drillBoxes) box.setFirstLine(firstLine(doc, n));
   }
 

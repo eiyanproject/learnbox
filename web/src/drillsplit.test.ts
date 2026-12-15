@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitDrills, joinDrills, firstLine } from "./drillsplit.ts";
+import { splitDrills, joinDrills, firstLine, drillsText } from "./drillsplit.ts";
 
 const fixture = [
   "// Practice drills.",
@@ -66,4 +66,15 @@ test("edited body joins back", () => {
   const doc = splitDrills(fixture);
   doc.pieces[0].body = "pub fn one() -> i32 {\n    1\n}\n\n";
   assert.equal(joinDrills(doc), fixture.replace("    todo!()", "    1"));
+});
+
+test("drillsText: nothing to save before the file has loaded", () => {
+  // Saving "" here would wipe the learner's drills.rs.
+  assert.equal(drillsText(null, new Map([[1, "x"]])), null);
+});
+
+test("drillsText: box bodies replace their pieces", () => {
+  const doc = splitDrills(fixture);
+  const out = drillsText(doc, new Map([[2, "pub fn two() -> i32 {\n    2\n}\n\n"]]));
+  assert.equal(out, fixture.replace("pub fn two() -> i32 {\n    todo!()", "pub fn two() -> i32 {\n    2"));
 });

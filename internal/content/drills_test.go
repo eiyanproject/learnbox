@@ -126,3 +126,13 @@ func TestDrillsStale(t *testing.T) {
 		})
 	}
 }
+
+func TestDrillMarkerNeedsBlankLines(t *testing.T) {
+	// Glued to the paragraph above, goldmark folds the marker into it and
+	// no slot is rendered: the drill would silently vanish from the page.
+	dir := drillLesson(t, "## One\nSome text.\n::drill 1\n\n::drill 2 3\n")
+	_, err := loadLesson(dir)
+	if err == nil || !strings.Contains(err.Error(), "blank line") {
+		t.Fatalf("err = %v, want a blank-line error", err)
+	}
+}

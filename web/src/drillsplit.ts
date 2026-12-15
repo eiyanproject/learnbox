@@ -63,3 +63,13 @@ export function firstLine(doc: DrillDoc, n: number): number {
   }
   return 0;
 }
+
+/**
+ * The file to save: doc with each piece in bodies replaced by that body.
+ * null when the file has not loaded (doc is null): there is nothing to save,
+ * and saving "" would wipe it.
+ */
+export function drillsText(doc: DrillDoc | null, bodies: Map<number, string>): string | null {
+  if (!doc) return null;
+  return joinDrills({ head: doc.head, pieces: doc.pieces.map((p) => ({ ...p, body: bodies.get(p.n) ?? p.body })) });
+}
