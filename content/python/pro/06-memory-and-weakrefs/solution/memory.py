@@ -6,9 +6,12 @@ class ImageCache:
     def __init__(self, loader):
         self.loader = loader
         self.loads = 0
+        # Values held weakly: an entry vanishes once nobody else uses it.
         self._items = weakref.WeakValueDictionary()
 
     def get(self, key):
+        # One .get into a local, not `in` then [key]: the entry could vanish
+        # between the two. The local name also keeps the object alive.
         item = self._items.get(key)
         if item is None:
             item = self.loader(key)
@@ -21,11 +24,12 @@ class Node:
     def __init__(self, name, parent=None):
         self.name = name
         self._parent = None
-        self.parent = parent
+        self.parent = parent  # goes through the setter, so it is weak too
         self.children = []
 
     @property
     def parent(self):
+        # Calling a weak reference gives the object, or None once it is freed.
         return self._parent() if self._parent is not None else None
 
     @parent.setter
@@ -39,6 +43,7 @@ class Node:
 
 
 def track_cleanup(obj, log, label):
+    # The callback mentions log and label, never obj, so obj can still die.
     weakref.finalize(obj, log.append, label)
 
 
@@ -48,5 +53,5 @@ def peak_allocation(func):
         func()
         _, peak = tracemalloc.get_traced_memory()
     finally:
-        tracemalloc.stop()
+        tracemalloc.stop()  # stop tracing even if func raises
     return peak

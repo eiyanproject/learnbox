@@ -9,8 +9,9 @@ class KVStore:
         self.path = os.fspath(path)
         self._lock = threading.Lock()
         self._data = {}
-        open(self.path, "a").close()
+        open(self.path, "a").close()  # create the file if it is missing
         self._replay()
+        # Keep one append handle open: every write goes to the end of the log.
         self._file = open(self.path, "a", encoding="utf-8")
 
     def _replay(self):
@@ -19,7 +20,7 @@ class KVStore:
                 try:
                     entry = json.loads(line)
                 except json.JSONDecodeError:
-                    break  # a torn final write
+                    break  # a torn final write: everything before it is intact
                 if entry["op"] == "set":
                     self._data[entry["key"]] = entry["value"]
                 elif entry["op"] == "del":
@@ -27,9 +28,10 @@ class KVStore:
 
     def _append(self, entry):
         self._file.write(json.dumps(entry) + "\n")
-        self._file.flush()
+        self._file.flush()  # out of Python's buffer, so a crash cannot lose it
 
     def set(self, key, value):
+        # Log first, then memory, under one lock: the two never disagree.
         with self._lock:
             self._append({"op": "set", "key": key, "value": value})
             self._data[key] = value
@@ -41,7 +43,7 @@ class KVStore:
     def delete(self, key):
         with self._lock:
             if key not in self._data:
-                return False
+                return False  # nothing to delete, so nothing to log
             self._append({"op": "del", "key": key})
             del self._data[key]
             return True
@@ -66,14 +68,14 @@ class KVStore:
 
     def compact(self):
         with self._lock:
-            tmp = self.path + ".tmp"
+            tmp = self.path + ".tmp"  # same folder, so os.replace is atomic
             with open(tmp, "w", encoding="utf-8") as f:
                 for key, value in self._data.items():
                     f.write(json.dumps({"op": "set", "key": key, "value": value}) + "\n")
                 f.flush()
-                os.fsync(f.fileno())
+                os.fsync(f.fileno())  # fully on disk before it replaces the log
             self._file.close()
-            os.replace(tmp, self.path)
+            os.replace(tmp, self.path)  # old file or new file, never a mix
             self._file = open(self.path, "a", encoding="utf-8")
 
     def close(self):
@@ -86,7 +88,7 @@ class KVStore:
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
-        return False
+        return False  # let any exception from the block carry on
 
 
 def main(argv):
@@ -94,9 +96,10 @@ def main(argv):
         print("usage: kvstore.py DB (set KEY VALUE | get KEY | del KEY | keys | compact)", file=sys.stderr)
         return 2
     db, command, *args = argv
+    # The with block closes the store on every return path.
     with KVStore(db) as store:
         if command == "set" and len(args) == 2:
-            store.set(args[0], args[1])
+            store.set(args[0], args[1])  # command-line values are strings
             print("OK")
         elif command == "get" and len(args) == 1:
             if args[0] not in store:
