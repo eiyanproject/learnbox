@@ -252,6 +252,47 @@ def test_idle_watch_stops_the_server():
     assert stopped.wait(2)
 
 
+def test_a_render_that_leaves_memory_high_asks_for_a_restart(svc, monkeypatch):
+    c, state, _ = svc
+    state.rss_max = 800 << 20
+    monkeypatch.setattr(t, "rss", lambda: 700 << 20)
+    assert c.req("POST", "/render", {"text": "hello", "voice": "af_heart", "lang": "en-gb"})[0] == 200
+    assert not state.recycle
+    monkeypatch.setattr(t, "rss", lambda: 900 << 20)
+    status, _, body = c.req("POST", "/render", {"text": "hello", "voice": "af_heart", "lang": "en-gb"})
+    assert status == 200 and body.startswith(b"OggS")  # this one is still answered
+    assert state.recycle
+
+
+def test_rss_max_zero_never_recycles(svc, monkeypatch):
+    c, state, _ = svc
+    state.rss_max = 0
+    monkeypatch.setattr(t, "rss", lambda: 1 << 40)
+    c.req("POST", "/render", {"text": "hello", "voice": "af_heart", "lang": "en-gb"})
+    assert not state.recycle
+
+
+def test_rss_reads_this_process():
+    assert t.rss() > 1 << 20 or not os.path.exists("/proc/self/statm")
+
+
+def test_idle_watch_exits_for_a_recycle_once_nothing_is_in_flight():
+    state = t.State(version="x", commit="y")
+    stopped = threading.Event()
+
+    class S:
+        def shutdown(self):
+            stopped.set()
+
+    state.recycle = True
+    state.busy = 1
+    threading.Thread(target=t.idle_watch, args=(S(), state, 0, 0.01), daemon=True).start()
+    assert not stopped.wait(0.1)  # a request is still being answered
+    with state.mu:
+        state.busy = 0
+    assert stopped.wait(2)
+
+
 def test_log_is_one_json_line(capsys):
     t.log("info", "hello", n=1)
     line = capsys.readouterr().out

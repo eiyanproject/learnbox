@@ -215,6 +215,31 @@ func TestAudioReturnsWhenTheClientGoesButKeepsRendering(t *testing.T) {
 	waitFor(t, func() bool { _, ok := s.cache.get(it.Key); return ok })
 }
 
+func TestCacheBytesFollowsWritesAndACrossedCapPrunesAtOnce(t *testing.T) {
+	f := &fakeRenderer{}
+	s := newSvc(t, f, 40) // each fake chunk is "OggS:" + 10 bytes = 15
+	for i, text := range []string{"0123456789", "abcdefghij"} {
+		if _, err := s.Audio(context.Background(), Item{Key: s.Key(text), Text: text}, nil); err != nil {
+			t.Fatal(err)
+		}
+		if v := gaugeValue(t, s.bytes); v != float64(15*(i+1)) {
+			t.Fatalf("after %d writes cache_bytes = %v", i+1, v)
+		} // Played an hour ago, so the next write's prune has an order to go by.
+		mt := time.Now().Add(time.Duration(i-60) * time.Minute)
+		_ = os.Chtimes(s.cache.path(s.Key(text)), mt, mt)
+	}
+	// The third crosses 40: the oldest goes now, not at the hourly prune.
+	if _, err := s.Audio(context.Background(), Item{Key: s.Key("klmnopqrst"), Text: "klmnopqrst"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if v := gaugeValue(t, s.bytes); v > 36 {
+		t.Errorf("cache_bytes = %v past the cap's 90%%", v)
+	}
+	if _, ok := s.cache.get(s.Key("klmnopqrst")); !ok {
+		t.Error("the newest chunk was pruned")
+	}
+}
+
 func TestPruneRemovesTheOldestPastTheCap(t *testing.T) {
 	dir := t.TempDir()
 	c := &cache{dir: dir, max: 250}

@@ -73,6 +73,7 @@ type Service struct {
 	urgent   []*job          // someone is waiting for these
 	prefetch []Item          // the rest of the lesson being listened to
 	wake     chan struct{}
+	size     int64 // bytes in the cache; the worker goroutine's alone
 
 	renders   *prometheus.CounterVec
 	renderDur prometheus.Histogram
@@ -231,6 +232,15 @@ func (s *Service) render(ctx context.Context, j *job) {
 	if err == nil {
 		err = s.cache.put(j.Key, audio)
 	}
+	if err == nil {
+		// Counted as written; a crossed cap is pruned now rather than at the
+		// hourly pass, so the cache never runs far past it.
+		s.size += int64(len(audio))
+		s.bytes.Set(float64(s.size))
+		if s.cfg.MaxBytes > 0 && s.size > s.cfg.MaxBytes {
+			s.prune()
+		}
+	}
 	s.renderDur.Observe(time.Since(start).Seconds())
 	if err != nil {
 		s.renders.WithLabelValues("error").Inc()
@@ -248,6 +258,7 @@ func (s *Service) render(ctx context.Context, j *job) {
 
 func (s *Service) prune() {
 	if total, err := s.cache.prune(); err == nil {
+		s.size = total
 		s.bytes.Set(float64(total))
 	}
 }

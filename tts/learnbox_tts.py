@@ -11,8 +11,11 @@ plus the homelab service contract: /healthz, /readyz (the model is loaded),
 /metrics, and one-line JSON logs to stdout.
 
 systemd starts it on the first connection (learnbox-tts.socket) and it exits
-after LEARNBOX_TTS_IDLE seconds without a request, so its memory (~650 MB with
-the model loaded) is held only while someone is listening.
+after LEARNBOX_TTS_IDLE seconds without a request, so its memory (~550 MB with
+the model loaded) is held only while someone is listening. It also exits after
+a render that leaves it above LEARNBOX_TTS_RSS_MAX_MB (880): onnxruntime keeps
+what a long input needed, and the unit's MemoryMax would otherwise kill it in
+the middle of a render. The socket starts a fresh one on the next request.
 
 The voice is Kokoro-82M through kokoro-onnx. Each chunk is then cleaned up with
 ffmpeg, a separate program: band-pass, de-esser, compressor, and a two-pass
@@ -111,6 +114,11 @@ class KokoroEngine:
         opts.intra_op_num_threads = threads
         opts.inter_op_num_threads = 1
         opts.log_severity_level = 3
+        # Memory patterns are planned and kept per input shape, and every
+        # chunk is a new length. Measured over 20 renders: up to 200
+        # characters peaked at 924 MB with them and 707 MB without; up to 300,
+        # 839 MB without (the unit's cap is 1000 MB). Same speed either way.
+        opts.enable_mem_pattern = False
         sess = ort.InferenceSession(model, opts, providers=["CPUExecutionProvider"])
         self.k = Kokoro.from_session(sess, voices)
         self.voices = list(self.k.get_voices())
@@ -204,6 +212,8 @@ class State:
         self.renderer: Renderer | None = None
         self.last = time.monotonic()
         self.busy = 0
+        self.rss_max = 0  # bytes; above it after a render, exit when quiet. 0: never
+        self.recycle = False
         self.mu = threading.Lock()
         self.reg = CollectorRegistry()
         Gauge("learnbox_tts_build_info", "Running version.", ["version", "commit"], registry=self.reg).labels(version, commit).set(1)
@@ -308,6 +318,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             log("error", "render failed", err=str(e)[:400])
             return self._json(500, {"error": "render failed"})
         st.audio.inc(seconds)
+        if st.rss_max and (used := rss()) > st.rss_max:
+            with st.mu:
+                st.recycle = True
+            log("info", "memory high, restarting when idle", rss_mb=used >> 20, max_mb=st.rss_max >> 20)
         return self._send(200, audio, "audio/ogg", {"X-Audio-Seconds": f"{seconds:.3f}"})
 
 
@@ -340,14 +354,27 @@ def listen_socket(fd: int, path: str) -> socket.socket:
     return s
 
 
+def rss() -> int:
+    """This process's resident memory in bytes; 0 where /proc is missing."""
+    try:
+        with open("/proc/self/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, IndexError):
+        return 0
+
+
 def idle_watch(server: Any, state: State, idle: float, every: float = 5.0) -> None:
-    """Stops the server after idle seconds with no request in flight."""
+    """Stops the server, with no request in flight, after idle seconds
+    without one (0: never), or once a render asked for a restart."""
     while True:
         time.sleep(every)
         with state.mu:
-            quiet = state.busy == 0 and time.monotonic() - state.last > idle
-        if quiet:
-            log("info", "idle, exiting", idle_s=idle)
+            if state.busy:
+                continue
+            recycle = state.recycle
+            quiet = idle > 0 and time.monotonic() - state.last > idle
+        if recycle or quiet:
+            log("info", "memory high, exiting" if recycle else "idle, exiting", idle_s=idle)
             server.shutdown()
             return
 
@@ -380,10 +407,10 @@ def main() -> None:  # pragma: no cover - wiring, exercised end to end
         ),
         daemon=True,
     ).start()
+    state.rss_max = int(env("LEARNBOX_TTS_RSS_MAX_MB", "880")) << 20
     srv = make_server(sock, state)
     idle = float(env("LEARNBOX_TTS_IDLE", "600"))
-    if idle > 0:
-        threading.Thread(target=idle_watch, args=(srv, state, idle), daemon=True).start()
+    threading.Thread(target=idle_watch, args=(srv, state, idle), daemon=True).start()
     log("info", "listening", idle_s=idle)
     srv.serve_forever()
     sys.exit(0)

@@ -422,10 +422,15 @@ Environment=LEARNBOX_TTS_VERSION=$VERSION
 Environment=LEARNBOX_TTS_COMMIT=$COMMIT
 Environment=LEARNBOX_TTS_IDLE=600
 Environment=LEARNBOX_TTS_THREADS=1
+# After a render that leaves it above this, it exits once quiet and the socket
+# starts a fresh one: onnxruntime keeps what the longest input needed.
+Environment=LEARNBOX_TTS_RSS_MAX_MB=880
 Environment=PYTHONUNBUFFERED=1
-# Measured in a dev container: ~540 MB once the model is loaded, 825 MB at
-# peak on a long chunk. No swap, so going over the cap ends the render
-# (learnbox reports it) instead of slowing the whole box.
+# Measured on a dev box under this unit: ~545 MB with the model loaded, and
+# ~840 MB at peak over 20 renders of up to 300 characters, plus ffmpeg's
+# ~50 MB while it encodes. No swap, so
+# going over the cap ends the render (learnbox reports it and the player
+# offers a retry) instead of slowing the whole box.
 MemoryAccounting=yes
 MemoryMax=1000M
 MemorySwapMax=0
