@@ -26,12 +26,16 @@ interface Entry extends GlossTerm {
   meaning: Element;
 }
 
-/** The Chapter 0 heading and every block after it up to the next h2. */
+/**
+ * The Chapter 0 heading and every block after it up to the next h2, or up to
+ * a rule: lessons end Chapter 0 with "---" and go on with their introduction,
+ * which must stay outside the fold.
+ */
 function chapterZero(root: HTMLElement): Element[] {
   const head = [...root.querySelectorAll("h2")].find((el) => /^\s*Chapter 0\b/i.test(el.textContent ?? ""));
   if (!head) return [];
   const out: Element[] = [head];
-  for (let el = head.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) out.push(el);
+  for (let el = head.nextElementSibling; el && el.tagName !== "H2" && el.tagName !== "HR"; el = el.nextElementSibling) out.push(el);
   return out;
 }
 

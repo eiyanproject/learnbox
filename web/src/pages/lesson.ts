@@ -4,6 +4,7 @@ import { DrillBox } from "../components/drillbox";
 import { addGlossary } from "../components/glossary";
 import { drillSyntax, drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
+import { Listener } from "../components/listen";
 import { TermView } from "../components/terminal";
 import { clear, h, html, icon, toast } from "../dom";
 import { showReward, xpText } from "../game";
@@ -92,6 +93,7 @@ class LessonView {
   private clockBadge = h("span", { class: "badge clock num", hidden: true });
   private clockTimer = 0;
   private skew = 0;
+  private listener: Listener | null = null;
 
   constructor(
     private shell: Shell,
@@ -178,6 +180,10 @@ class LessonView {
     this.paintHints(l.hints);
     if (this.hasDrills()) this.mountDrills(article);
     addGlossary(article);
+    // Listen: the button sits beside the title, the bar above the phone's
+    // pane switcher so it stays in reach whichever pane is showing.
+    this.listener = new Listener({ lessonId: l.id, title: l.title, trackTitle: l.track_title, article, scroller: left.querySelector(".pane-scroll") });
+    head.querySelector(".crumbs")?.after(this.listener.button);
 
     // ---- right: editor over terminal/results
     const fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" });
@@ -226,7 +232,7 @@ class LessonView {
     const split = h("div", { class: "split", style: `--left:${stored("split.left", 42)}%` }, left, this.gutter("v"), work);
     this.split = split;
     split.dataset.mview = stored("mview", "lesson") as string;
-    root.append(head, split, this.viewBar());
+    root.append(head, split, this.listener.bar, this.viewBar());
 
     this.editor = new CodeEditor(editorHost, {
       onChange: () => this.markDirty(),
@@ -796,5 +802,6 @@ class LessonView {
     });
     this.term.dispose();
     this.editor?.destroy();
+    this.listener?.dispose();
   }
 }

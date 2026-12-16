@@ -24,5 +24,11 @@ export const icons = {
   key: svg(`<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 6.5l2.5 2.5M13.5 9l2 2"/>`),
   bolt: svg(`<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>`),
   up: svg(`<path d="M12 20V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/>`),
+  headphones: svg(`<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1"/><rect x="16.5" y="14" width="4" height="6.5" rx="1"/>`, 15, 1.9),
+  pause: svg(`<path d="M8 5v14M16 5v14"/>`, 15, 2.4),
+  skipBack: svg(`<path d="M6 5v14"/><path d="M18 5 9 12l9 7z"/>`, 15, 2),
+  skipFwd: svg(`<path d="M18 5v14"/><path d="M6 5l9 7-9 7z"/>`, 15, 2),
+  music: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>`, 15, 1.8),
+  close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`, 14, 2),
   misc: svg(`<circle cx="7" cy="7" r="3"/><rect x="14" y="4" width="6" height="6"/><path d="M7 14l3.5 6h-7z"/><path d="M14 14l6 6M20 14l-6 6"/>`),
 };

@@ -1,3 +1,5 @@
+import type { Narration } from "./listenplan";
+
 export type Status = "" | "started" | "passed";
 
 export interface LessonSummary {
@@ -421,6 +423,7 @@ export const api = {
   startChallenge: (id: string) => call<ChallengeResponse>("POST", `${L(id)}/challenge/start`),
   forfeitChallenge: (id: string) => call<ChallengeResponse>("POST", `${L(id)}/challenge/forfeit`),
   lesson: (id: string) => call<Lesson>("GET", L(id)),
+  narration: (id: string) => call<Narration>("GET", `${L(id)}/narration`),
   readFile: (id: string, name: string) => call<FileBody>("GET", F(id, name)),
   writeFile: (id: string, name: string, content: string) => call<{ mtime: number }>("PUT", F(id, name), { content }),
   mtimes: (id: string) => call<Record<string, number>>("GET", `${L(id)}/mtimes`),

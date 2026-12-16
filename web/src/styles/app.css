@@ -2999,3 +2999,166 @@ a.secbar:hover .lbl {
     padding-left: 12px;
   }
 }
+
+/* ---------- Listen (components/listen.ts) ----------
+   The button beside the lesson title, and the player bar under the panes
+   (above the phone's pane switcher, so it is in reach in every pane). */
+
+.listen-btn {
+  flex: none;
+  border-color: var(--line);
+}
+
+.listen-btn.on {
+  border-color: var(--cyl);
+  color: var(--cy);
+  background: var(--cyw);
+}
+
+.listen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--cyl);
+  background: var(--surf2);
+}
+
+.listen[hidden] {
+  display: none;
+}
+
+.listen:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: -2px;
+}
+
+.ls-ctrl,
+.ls-opts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lsbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.lsbtn:hover:not(:disabled) {
+  color: var(--cy);
+  border-color: var(--cyl);
+}
+
+.lsbtn:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: 1px;
+}
+
+.lsbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lsbtn.main {
+  min-width: 48px;
+  min-height: 48px;
+  background: var(--cy);
+  border-color: var(--cy);
+  color: var(--bg);
+}
+
+.lsbtn.main:hover:not(:disabled) {
+  color: var(--bg);
+  filter: brightness(1.08);
+}
+
+.lsbtn.rate {
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+}
+
+.lsbtn.beat.on {
+  color: var(--cy);
+  background: var(--cyw);
+}
+
+.ls-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ls-sec {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ls-status {
+  min-height: 1.3em;
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.ls-status.err {
+  color: var(--am);
+}
+
+/* The section being read: a cyan rule down its left edge. */
+.prose > .listen-on {
+  box-shadow: -10px 0 0 -7px var(--cy);
+}
+
+/* On the quiz study page the bar stays at the bottom of the screen. */
+.content > .listen:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+@media (max-width: 860px) {
+  .listen {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "ctrl opts"
+      "info info";
+    gap: 6px 8px;
+    padding: 6px 8px;
+  }
+
+  .ls-ctrl {
+    grid-area: ctrl;
+  }
+
+  .ls-opts {
+    grid-area: opts;
+    justify-content: flex-end;
+  }
+
+  .ls-info {
+    grid-area: info;
+  }
+
+  .lsbtn.beat span {
+    display: none;
+  }
+}

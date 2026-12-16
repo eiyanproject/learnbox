@@ -8,6 +8,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"mime"
 	"net/http"
 	"os"
 	"strconv"
@@ -21,6 +22,11 @@ const (
 	listenOff       = "Listening is turned off on this server."
 	listenBilingual = "Listening is English only for now. This track's text is in Japanese too, so it isn't read aloud."
 )
+
+// The Listen background loop is web/public/listen/lofi-bed.opus. Go's own
+// table has no .opus, and Safari will not play audio served as
+// application/octet-stream.
+func init() { _ = mime.AddExtensionType(".opus", "audio/ogg") }
 
 type narrationChunk struct {
 	Key   string `json:"key"`

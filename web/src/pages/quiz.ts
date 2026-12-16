@@ -13,6 +13,7 @@ import {
   type Track,
 } from "../api";
 import { addGlossary } from "../components/glossary";
+import { Listener } from "../components/listen";
 import { sceneFigure } from "../components/scene";
 import { append, clear, h, html, toast } from "../dom";
 import { navigate, type Page } from "../router";
@@ -435,6 +436,7 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
 
   const reviewing = section === null;
   let title: string, notesHTML = "", questions: QuizQuestion[];
+  let topicId = "", trackTitle = "";
   let next: { id: string; title: string } | null = null;
   try {
     if (reviewing) {
@@ -447,6 +449,8 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
       shell.setActive(railFor(track, t.group));
       title = t.title;
       notesHTML = t.notes_html;
+      topicId = t.id;
+      trackTitle = t.track_title;
       questions = t.questions;
       next = t.next;
     }
@@ -529,25 +533,38 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
   };
 
   clear(root);
+  // Listen reads the study notes aloud; it opens them first so the section
+  // being read can be followed.
+  const notesBody = notesHTML ? addGlossary(html("div", "prose pbody", notesHTML)) : null;
+  const notes = notesBody
+    ? h("details", { class: "panel notes", open: window.matchMedia("(min-width: 1180px)").matches }, h("summary", { class: "phead" }, h("h2", null, "Study notes")), notesBody)
+    : null;
+  const listener = notesBody && topicId ? new Listener({ lessonId: topicId, title, trackTitle, article: notesBody, scroller: null }) : null;
+  listener?.button.addEventListener("click", () => notes && (notes.open = true));
   append(root, [
     h(
       "div",
       { class: "headrow" },
       h("div", null, h("a", { class: "lbl", href: back, onclick: go(back) }, "← overview"), h("h1", null, title)),
+      listener?.button ?? null,
     ),
     h(
       "div",
       { class: notesHTML ? "quiz-split" : "quiz-solo" },
       // Beside the question the notes stay open; stacked above it (a phone, a
       // narrow window) they start folded so the question is on screen.
-      notesHTML
-        ? h("details", { class: "panel notes", open: window.matchMedia("(min-width: 1180px)").matches }, h("summary", { class: "phead" }, h("h2", null, "Study notes")), addGlossary(html("div", "prose pbody", notesHTML)))
-        : null,
+      notes,
       questions.length ? stage : h("div", { class: "empty" }, h("h2", null, reviewing ? "Nothing to review" : "No questions yet"), h("p", null, reviewing ? "Every mistake has been cleared." : "")),
     ),
   ]);
+  if (listener) root.append(listener.bar);
   if (questions.length) show();
-  return { dispose: () => card?.dispose() };
+  return {
+    dispose: () => {
+      card?.dispose();
+      listener?.dispose();
+    },
+  };
 }
 
 // ---------- a timed mock exam ----------
