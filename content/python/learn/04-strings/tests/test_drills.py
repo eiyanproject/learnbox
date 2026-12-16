@@ -28,13 +28,13 @@ def test_drill_03_tidy():
     assert got == "", 'tidy("   ") returned ' + repr(got) + ', expected ""'
 
 
-def test_drill_04_word_count():
-    got = drills.word_count("to be or not")
-    assert got == 4, 'word_count("to be or not") returned ' + repr(got) + ', expected 4'
-    got = drills.word_count("  one   two ")
-    assert got == 2, 'word_count("  one   two ") returned ' + repr(got) + ', expected 2'
-    got = drills.word_count("")
-    assert got == 0, 'word_count("") returned ' + repr(got) + ', expected 0'
+def test_drill_04_dashed():
+    got = drills.dashed("to be or not")
+    assert got == "to-be-or-not", 'dashed("to be or not") returned ' + repr(got) + ', expected "to-be-or-not"'
+    got = drills.dashed("  one   two ")
+    assert got == "one-two", 'dashed("  one   two ") returned ' + repr(got) + ', expected "one-two": split() with no argument drops the extra spaces'
+    got = drills.dashed("solo")
+    assert got == "solo", 'dashed("solo") returned ' + repr(got) + ', expected "solo": one word needs no dash'
 
 
 def test_drill_05_has_at():
@@ -44,11 +44,13 @@ def test_drill_05_has_at():
     assert got == False, 'has_at("ana.example.com") returned ' + repr(got) + ', expected False'
 
 
-def test_drill_06_underline():
-    got = drills.underline("Box")
-    assert got == "Box\n---", 'underline("Box") returned ' + repr(got) + ', expected "Box\\n---"'
-    got = drills.underline("Python")
-    assert got == "Python\n------", 'underline("Python") returned ' + repr(got) + ', expected "Python\\n------"'
+def test_drill_06_banner():
+    got = drills.banner("Box")
+    assert got == "===Box===", 'banner("Box") returned ' + repr(got) + ', expected "===Box==="'
+    got = drills.banner("Python")
+    assert got == "======Python======", 'banner("Python") returned ' + repr(got) + ', expected "======Python======": each row is as long as the word'
+    got = drills.banner("")
+    assert got == "", 'banner("") returned ' + repr(got) + ', expected "": an empty word has empty rows'
 
 
 def test_drill_07_count_vowels():

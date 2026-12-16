@@ -24,11 +24,12 @@ def tidy(name):
     return name.strip().lower()
 
 
-# Drill 4: Return how many words `sentence` has, where words are separated by spaces. Example: `word_count("to be or not")` returns `4`.
-# Uses: `split()`, `len()`
-def word_count(sentence):
-    # split() with no argument also ignores extra spaces.
-    return len(sentence.split())
+# Drill 4: Return the words of `sentence` joined with `-` between them, with no spaces left. Example: `dashed("to be or not")` returns `"to-be-or-not"`.
+# Uses: `split()`, `join()`
+def dashed(sentence):
+    # split() with no argument also drops extra spaces;
+    # join() then puts "-" between the pieces.
+    return "-".join(sentence.split())
 
 
 # Drill 5: Return `True` if `email` contains an `@`, and `False` if not. Example: `has_at("ana@example.com")` returns `True`.
@@ -38,11 +39,12 @@ def has_at(email):
     return "@" in email
 
 
-# Drill 6: Return `word`, a line break, then a row of `-` exactly as long as `word`. Example: `underline("Box")` returns `"Box\n---"`.
+# Drill 6: Return `word` with a row of `=` on each side, each row as long as `word`. Example: `banner("Box")` returns `"===Box==="`.
 # Uses: `+`, `*`, `len()`
-def underline(word):
-    # "-" * 3 is "---"; \n is the line break.
-    return word + "\n" + "-" * len(word)
+def banner(word):
+    # "=" * 3 is "===", so the row matches the word's length.
+    row = "=" * len(word)
+    return row + word + row
 
 
 # Drill 7: Return how many of the characters in `text` are vowels: a, e, i, o or u, in lower case. Example: `count_vowels("banana")` returns `3`.

@@ -14,6 +14,7 @@ def sum_list(items):
 # Drill 2: Return how many ways there are to climb `n` stairs taking 1 or 2 at a time, fast even for `n` = 80. Example: `stairs(4)` returns `5`.
 # Uses: recursion, `@cache`
 @cache
+def stairs(n):
     pass
 
 

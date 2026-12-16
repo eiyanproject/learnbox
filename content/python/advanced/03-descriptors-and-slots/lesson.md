@@ -289,6 +289,8 @@ feature in itself. A typo like `p.xx = 1` then becomes an error instead of
 silently creating a new attribute. Slots are themselves descriptors on the
 class, one per name.
 
+::drill 4
+
 ### Slots and descriptors together
 
 Because a slot *is* a class attribute (a descriptor named after the slot),
@@ -314,8 +316,6 @@ class Product:
 
 `p.name = "tea"` then runs `String.__set__`, which validates and stores
 into the slot `_name`. No `__dict__` is ever needed.
-
-::drill 4
 
 ## Your turn
 

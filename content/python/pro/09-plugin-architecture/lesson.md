@@ -228,11 +228,11 @@ True
 False
 ```
 
-## Failure isolation
-
 > Try it: predict `isinstance(Upper, TextPlugin)`, passing the class
 > instead of an instance. Then define a class with a `transform` method but
 > no `name`, and predict whether its instance passes.
+
+## Failure isolation
 
 Loading a plugin runs someone else's code. It can have syntax errors, raise
 at import, or provide the wrong thing. None of that should stop the

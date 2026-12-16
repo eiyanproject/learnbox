@@ -15,7 +15,7 @@ def make_toggle():
     pass
 
 
-# Drill 3: Return a function that returns `True` for its first `max_calls` calls and `False` after that. Example: with `max_calls` 2, three calls give `True`, `True`, `False`.
-# Uses: `nonlocal`, a counter in the enclosing scope
-def make_limit(max_calls):
+# Drill 3: Return a list of `n` functions, where the function at position `i` adds `i` to its argument. Example: `make_adders(3)[2](10)` returns `12`.
+# Uses: `lambda`, a default argument to capture the loop value
+def make_adders(n):
     pass

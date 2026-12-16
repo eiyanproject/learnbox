@@ -155,6 +155,8 @@ are filled first, and the starred ones collect whatever is left over:
 (1, (2, 3), {'colour': 'red'})
 ```
 
+::drill 2
+
 ## Keyword-only parameters
 
 Parameters after `*args`, or after a bare `*`, can **only** be passed by name.
@@ -186,7 +188,7 @@ The error says "takes 2 positional arguments" because only `host` and
 > Try it: predict the result of `connect("db", 5432, retries=1)` and of
 > `connect(port=1, host="x")`. Run both and check.
 
-::drill 2 3
+::drill 3
 
 ## Optional: positional-only parameters and the full order
 
@@ -227,6 +229,8 @@ arguments, one per key:
 >>> connect("db", 5432, **settings)    # connect("db", 5432, timeout=2, retries=5)
 'db:5432 timeout=2 retries=5'
 ```
+
+::drill 4
 
 ## Functions are values
 
@@ -306,7 +310,7 @@ the key at once.
 > sort `[("x", 2), ("y", 1), ("z", 2)]` by number, largest first, with ties
 > in letter order. Check both at the `>>>` prompt.
 
-::drill 4 5
+::drill 5
 
 ## The mutable default trap
 

@@ -15,4 +15,5 @@ class Recorder:
 # Drill 2: Write a `@contextmanager` that appends `"<name>"` to the list `log` before the block and `"</name>"` after it, even when the block raises. Example: `with tagged(log, "p"):` leaves `log` as `["<p>", "</p>"]`.
 # Uses: `@contextmanager`, `try`/`finally` around `yield`
 @contextmanager
+def tagged(log, name):
     pass

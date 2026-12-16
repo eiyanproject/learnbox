@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 # Drill 1: Return the first line of the file at `path`, without its line break. Example: for a file holding `"hi\nthere\n"`, `first_line(path)` returns `"hi"`.
-# Uses: `with open(...)`, `readline` or a `for` loop, `rstrip`
+# Uses: `with open(...)`, a `for` loop, `rstrip`
 def first_line(path):
     pass
 

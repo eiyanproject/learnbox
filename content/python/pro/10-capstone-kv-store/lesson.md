@@ -185,8 +185,6 @@ Without `fsync`, it may sit in the operating system for a few seconds, and
 be lost if the whole machine loses power. Real databases fsync on commit.
 Here, flushing each write is enough, and compaction fsyncs.
 
-::drill 2
-
 ## Compaction
 
 A key set a million times leaves a million lines, though only the last
@@ -222,6 +220,8 @@ file is only clutter. If it crashes after, the new log is complete.
 >>> open(path).read(), os.path.exists(path + ".tmp")
 ('new\n', False)
 ```
+
+::drill 2
 
 ## Concurrency
 

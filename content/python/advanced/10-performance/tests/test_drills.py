@@ -1,16 +1,14 @@
 import drills
 
 
-def test_drill_01_unique_in_order():
-    got = drills.unique_in_order([3, 1, 3, 2, 1])
-    assert got == [3, 1, 2], "unique_in_order([3, 1, 3, 2, 1]) returned " + repr(got)
-    import time
-    big = list(range(50000)) * 2
-    start = time.perf_counter()
-    got = drills.unique_in_order(big)
-    took = time.perf_counter() - start
-    assert got == list(range(50000)), "the 100,000-item list gave the wrong result"
-    assert took < 1, f"100,000 items took {took:.1f} s: check membership with a set, not the result list"
+SETUP = "items = list(range(10_000)); s = set(items); x = 9_999"
+
+
+def test_drill_01_faster():
+    got = drills.faster("x in s", "x in items", SETUP)
+    assert got == "a", "faster('x in s', 'x in items', SETUP) returned " + repr(got) + ", expected 'a': the set lookup is faster"
+    got = drills.faster("x in items", "x in s", SETUP)
+    assert got == "b", "faster('x in items', 'x in s', SETUP) returned " + repr(got) + ", expected 'b': time both statements and compare"
 
 
 def test_drill_02_count_wanted():

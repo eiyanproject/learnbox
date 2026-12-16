@@ -2,17 +2,16 @@
 # the part that teaches it; this file is where they are saved. Keep the
 # `# Drill N:` lines: they mark where each drill starts.
 
+import timeit
 
-# Drill 1: Return the items of `items` without repeats, in first-seen order, in one pass with a set. Example: `unique_in_order([3, 1, 3, 2, 1])` returns `[3, 1, 2]`.
-# Uses: a set of seen items
-def unique_in_order(items):
-    seen = set()
-    result = []
-    for x in items:
-        if x not in seen:  # O(1), where `x in result` would be O(n)
-            seen.add(x)
-            result.append(x)
-    return result
+
+# Drill 1: Return `"a"` when the statement `a` runs faster than the statement `b`, and `"b"` otherwise. Time each 1,000 times with `timeit`, running `setup` first. Example: `faster("x in s", "x in items", "items = list(range(10_000)); s = set(items); x = 9_999")` returns `"a"`.
+# Uses: `timeit.timeit` with `setup` and `number`
+def faster(a, b, setup):
+    # setup runs before each timing starts, so building the data is not counted.
+    time_a = timeit.timeit(a, setup=setup, number=1_000)
+    time_b = timeit.timeit(b, setup=setup, number=1_000)
+    return "a" if time_a < time_b else "b"
 
 
 # Drill 2: Return how many words in `words` are in the list `wanted`, turning `wanted` into a set first so each check is fast. Example: `count_wanted(["a", "b", "a"], ["a"])` returns `2`.

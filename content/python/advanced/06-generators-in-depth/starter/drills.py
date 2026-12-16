@@ -15,7 +15,7 @@ def numbers_with_cleanup(log):
     pass
 
 
-# Drill 3: Write a generator that yields every item of `items` and then returns how many there were. Example: `yield from each_and_count("ab")` produces `"a"`, `"b"` and evaluates to `2`.
+# Drill 3: Write a generator that yields every item of `items` and then returns how many there were. Example: for `"ab"`, it yields `"a"` and `"b"`, then the `StopIteration` that ends it carries `2` as `.value`.
 # Uses: `return` in a generator
 def each_and_count(items):
     pass

@@ -22,12 +22,15 @@ def test_drill_02_numbers_with_cleanup():
 
 
 def test_drill_03_each_and_count():
-    seen = []
-    def outer():
-        count = yield from drills.each_and_count("ab")
-        seen.append(count)
-    assert list(outer()) == ["a", "b"], "the generator should yield 'a' then 'b'"
-    assert seen == [2], "yield from evaluated to " + repr(seen) + ", expected [2]: return the count"
+    g = drills.each_and_count("ab")
+    got = [next(g), next(g)]
+    assert got == ["a", "b"], "the first two next() calls gave " + repr(got) + ", expected ['a', 'b']: yield each item"
+    try:
+        next(g)
+    except StopIteration as stop:
+        assert stop.value == 2, "the StopIteration carried " + repr(stop.value) + ", expected 2: return the count after the loop"
+    else:
+        raise AssertionError("a third next() gave a value, expected StopIteration: yield only the items of items")
 
 
 def test_drill_04_chain_all():

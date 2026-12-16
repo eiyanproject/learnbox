@@ -2,10 +2,12 @@
 # the part that teaches it; this file is where they are saved. Keep the
 # `# Drill N:` lines: they mark where each drill starts.
 
+import timeit
 
-# Drill 1: Return the items of `items` without repeats, in first-seen order, in one pass with a set. Example: `unique_in_order([3, 1, 3, 2, 1])` returns `[3, 1, 2]`.
-# Uses: a set of seen items
-def unique_in_order(items):
+
+# Drill 1: Return `"a"` when the statement `a` runs faster than the statement `b`, and `"b"` otherwise. Time each 1,000 times with `timeit`, running `setup` first. Example: `faster("x in s", "x in items", "items = list(range(10_000)); s = set(items); x = 9_999")` returns `"a"`.
+# Uses: `timeit.timeit` with `setup` and `number`
+def faster(a, b, setup):
     pass
 
 

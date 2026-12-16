@@ -8,11 +8,13 @@ from pathlib import Path
 
 
 # Drill 1: Return the first line of the file at `path`, without its line break. Example: for a file holding `"hi\nthere\n"`, `first_line(path)` returns `"hi"`.
-# Uses: `with open(...)`, `readline` or a `for` loop, `rstrip`
+# Uses: `with open(...)`, a `for` loop, `rstrip`
 def first_line(path):
     with open(path) as f:
-        # readline() reads one line, its \n included.
-        return f.readline().rstrip("\n")
+        for line in f:
+            # The first time round is the first line, its \n included;
+            # return ends the loop there.
+            return line.rstrip("\n")
 
 
 # Drill 2: Write each string in `lines` to the file at `path`, one per line, replacing what was there. Example: `save_lines(path, ["a", "b"])` leaves the file holding `"a\nb\n"`.

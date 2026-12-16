@@ -21,9 +21,9 @@ def tidy(name):
     pass
 
 
-# Drill 4: Return how many words `sentence` has, where words are separated by spaces. Example: `word_count("to be or not")` returns `4`.
-# Uses: `split()`, `len()`
-def word_count(sentence):
+# Drill 4: Return the words of `sentence` joined with `-` between them, with no spaces left. Example: `dashed("to be or not")` returns `"to-be-or-not"`.
+# Uses: `split()`, `join()`
+def dashed(sentence):
     pass
 
 
@@ -33,9 +33,9 @@ def has_at(email):
     pass
 
 
-# Drill 6: Return `word`, a line break, then a row of `-` exactly as long as `word`. Example: `underline("Box")` returns `"Box\n---"`.
+# Drill 6: Return `word` with a row of `=` on each side, each row as long as `word`. Example: `banner("Box")` returns `"===Box==="`.
 # Uses: `+`, `*`, `len()`
-def underline(word):
+def banner(word):
     pass
 
 

@@ -303,6 +303,8 @@ smallest priority number is always popped first:
 (1, 'fix outage')
 ```
 
+::drill 4
+
 ## bisect: searching sorted lists
 
 Finding where a value belongs in a sorted list does not need a loop over
@@ -341,7 +343,7 @@ more": a score of exactly 70 must land past the 70 mark.
 > Try it: with `marks = [60, 70, 80, 90]`, predict `bisect.bisect(marks, s)`
 > for `s` = 59, 60 and 95. Then predict `"FDCBA"[2]`.
 
-::drill 4 5
+::drill 5
 
 ## Your turn
 
