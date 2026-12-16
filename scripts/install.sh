@@ -9,6 +9,7 @@
 #   /opt/learnbox/scripts/install.sh --no-octave     # skip Octave, the MATLAB engine (620MB)
 #   /opt/learnbox/scripts/install.sh --no-aws        # skip the AWS CLI and its emulator (450MB)
 #   /opt/learnbox/scripts/install.sh --no-exercism   # skip the practice import
+#   /opt/learnbox/scripts/install.sh --no-tts        # skip Listen, the voice service (ffmpeg + ~200MB model)
 #
 # Idempotent: safe to re-run. update.sh re-runs it after every pull, so
 # anything added here reaches existing installs on their next update.
@@ -24,6 +25,7 @@ WITH_DOTNET=1
 WITH_OCTAVE=1
 WITH_AWS=1
 WITH_EXERCISM=1
+WITH_TTS=1
 for a in "$@"; do
   case "$a" in
     --no-rust) WITH_RUST=0 ;;
@@ -32,7 +34,8 @@ for a in "$@"; do
     --no-octave) WITH_OCTAVE=0 ;;
     --no-aws) WITH_AWS=0 ;;
     --no-exercism) WITH_EXERCISM=0 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    --no-tts) WITH_TTS=0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -314,6 +317,140 @@ if [ "$WITH_EXERCISM" -eq 1 ]; then
   done
 fi
 
+# ---------------------------------------------------------------- listen
+# learnbox-tts reads lessons aloud for the Listen player: Kokoro-82M through
+# kokoro-onnx, then ffmpeg (band-pass, de-esser, compressor, loudness). It is
+# its own program, run by systemd as its own unprivileged user in its own
+# cgroup, started on demand through a Unix socket that only root (learnbox)
+# can open, and gone again after 10 idle minutes. Nothing here is pinned:
+# the packages are the newest on each install, and the model files are the
+# newest kokoro-onnx release's, checked against the SHA-256 digests the
+# publisher's release lists.
+TTS_HOME=/opt/learnbox-tts
+TTS_REPO=thewh1teagle/kokoro-onnx
+if [ "$WITH_TTS" -eq 1 ]; then
+  say "Listen: the learnbox-tts voice service"
+  apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+  id learnbox-tts >/dev/null 2>&1 ||
+    useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin learnbox-tts
+  install -d -m 0755 "$TTS_HOME" "$TTS_HOME/models"
+  [ -x "$TTS_HOME/venv/bin/python" ] || python3 -m venv "$TTS_HOME/venv"
+  "$TTS_HOME/venv/bin/pip" install -q --upgrade pip
+  "$TTS_HOME/venv/bin/pip" install -q --upgrade -r "$ROOT/tts/requirements.txt"
+
+  # The newest release with an English fp16 model and a voices file. fp16:
+  # measured fastest per CPU second on this kind of box (int8 is slowest).
+  # Each line: name url sha256, as the release's asset digests give them.
+  picked=$(curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$TTS_REPO/releases?per_page=20" |
+    python3 -I -c '
+import json, re, sys
+want = {"model": re.compile(r"^kokoro-v[0-9.]+\.fp16\.onnx$"), "voices": re.compile(r"^voices-v[0-9.]+\.bin$")}
+for rel in sorted(json.load(sys.stdin), key=lambda r: r.get("published_at") or "", reverse=True):
+    if rel.get("draft") or rel.get("prerelease"):
+        continue
+    got = {}
+    for a in rel.get("assets", []):
+        d = a.get("digest") or ""
+        for k, rx in want.items():
+            if k not in got and rx.match(a["name"]) and d.startswith("sha256:"):
+                got[k] = (a["name"], a["browser_download_url"], d[7:])
+    if len(got) == 2:
+        print(rel["tag_name"])
+        for k in ("model", "voices"):
+            print(*got[k])
+        break
+') || die "could not read the kokoro-onnx releases from GitHub"
+  [ "$(printf '%s\n' "$picked" | wc -l)" -eq 3 ] || die "no kokoro-onnx release has an English fp16 model and a voices file with published SHA-256 digests"
+  tag=$(printf '%s\n' "$picked" | sed -n 1p)
+  fetch_model() { # name url sha256 dest
+    local dest="$TTS_HOME/models/$4"
+    if [ -f "$dest" ] && [ "$(cat "$dest.sha256" 2>/dev/null)" = "$3" ]; then
+      echo "  $1: current ($tag)"
+      return
+    fi
+    echo "  $1: downloading ($tag)"
+    curl -fsSL -o "$dest.part" "$2" || die "download failed: $2"
+    echo "$3  $dest.part" | sha256sum -c --quiet - || { rm -f "$dest.part"; die "$1 does not match the publisher's SHA-256"; }
+    mv "$dest.part" "$dest"
+    echo "$3" > "$dest.sha256"
+  }
+  # shellcheck disable=SC2046 # name url sha256: three words by design
+  fetch_model $(printf '%s\n' "$picked" | sed -n 2p) kokoro.onnx
+  # shellcheck disable=SC2046
+  fetch_model $(printf '%s\n' "$picked" | sed -n 3p) voices.bin
+  chmod 0644 "$TTS_HOME"/models/*
+
+  # Everything that decides how a chunk sounds. learnbox keys its audio cache
+  # on this, so a new model, voice file, package or filter chain re-renders
+  # rather than mixing old audio with new.
+  {
+    cat "$TTS_HOME/models/kokoro.onnx.sha256" "$TTS_HOME/models/voices.bin.sha256"
+    sha256sum "$ROOT/tts/learnbox_tts.py" | cut -d' ' -f1
+    "$TTS_HOME/venv/bin/pip" show kokoro-onnx onnxruntime | grep -E '^(Name|Version):'
+    ffmpeg -hide_banner -version | head -1
+  } | sha256sum | cut -d' ' -f1 > "$TTS_HOME/render.id.new"
+  mv "$TTS_HOME/render.id.new" "$TTS_HOME/render.id"
+
+  cat > /etc/systemd/system/learnbox-tts.socket <<EOF
+[Unit]
+Description=learnbox-tts voice service socket (Listen)
+
+[Socket]
+ListenStream=/run/learnbox-tts/tts.sock
+# Only root - the learnbox service - may connect; never the learner.
+SocketUser=root
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
+EOF
+
+  cat > /etc/systemd/system/learnbox-tts.service <<EOF
+[Unit]
+Description=learnbox-tts voice service (Listen)
+Requires=learnbox-tts.socket
+
+[Service]
+Type=simple
+User=learnbox-tts
+Group=learnbox-tts
+ExecStart=$TTS_HOME/venv/bin/python $ROOT/tts/learnbox_tts.py
+Environment=LEARNBOX_TTS_HOME=$TTS_HOME
+Environment=LEARNBOX_TTS_VERSION=$VERSION
+Environment=LEARNBOX_TTS_COMMIT=$COMMIT
+Environment=LEARNBOX_TTS_IDLE=600
+Environment=LEARNBOX_TTS_THREADS=1
+Environment=PYTHONUNBUFFERED=1
+# Measured in a dev container: ~540 MB once the model is loaded, 825 MB at
+# peak on a long chunk. No swap, so going over the cap ends the render
+# (learnbox reports it) instead of slowing the whole box.
+MemoryAccounting=yes
+MemoryMax=1000M
+MemorySwapMax=0
+# One of the CT's two cores at most, and behind learner checks for the rest.
+CPUAccounting=yes
+CPUQuota=100%
+CPUWeight=20
+Nice=10
+IOWeight=20
+TasksMax=64
+# It reads its model and writes nothing: no network, no home, no devices.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=yes
+Restart=on-failure
+RestartSec=5
+EOF
+fi
+
 # ---------------------------------------------------------------- service
 say "Service"
 if [ ! -f /etc/learnbox.env ]; then
@@ -354,6 +491,24 @@ LEARNBOX_IDLE_TIMEOUT=4h
 # fails with a message instead of breaking every write at once.
 LEARNBOX_MIN_FREE_MB=512
 EOF
+fi
+
+# Listen: added to every install that lacks it. With --no-tts the socket is
+# left empty, which turns Listen off (the player says so).
+if ! grep -q "^LEARNBOX_TTS_SOCKET=" /etc/learnbox.env; then
+  if [ "$WITH_TTS" -eq 1 ]; then tts_socket=/run/learnbox-tts/tts.sock; else tts_socket=; fi
+  cat >> /etc/learnbox.env <<ENVEOF
+
+# Listen: lessons read aloud by the learnbox-tts service. An empty socket
+# turns it off. VOICE is a Kokoro voice or a blend (name:weight,...); LANG is
+# en-gb or en-us. Audio is cached in /var/lib/learnbox/audio, the least
+# recently played removed past CACHE_MB.
+LEARNBOX_TTS_SOCKET=$tts_socket
+LEARNBOX_TTS_VOICE=af_heart:50,bf_emma:50
+LEARNBOX_TTS_LANG=en-gb
+LEARNBOX_TTS_CACHE_MB=500
+ENVEOF
+  echo "  added Listen settings to /etc/learnbox.env"
 fi
 
 # Existing installs keep their settings; add newly introduced keys they lack.
@@ -476,6 +631,29 @@ EOF
 
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload
+  if [ "$WITH_TTS" -eq 1 ]; then
+    systemctl enable -q learnbox-tts.socket
+    # A running voice service keeps its old code and model until it idles
+    # out; stop it so the next Listen starts the new one.
+    systemctl stop learnbox-tts.service 2>/dev/null || true
+    systemctl restart learnbox-tts.socket
+    # Start it once through the socket, so a sandbox or model problem shows
+    # now rather than on the first Listen. It exits again after 10 idle minutes.
+    if curl -fsS -m 30 --unix-socket /run/learnbox-tts/tts.sock http://learnbox-tts/healthz >/dev/null; then
+      ready=""
+      for _ in $(seq 1 30); do
+        ready=$(curl -s -m 5 --unix-socket /run/learnbox-tts/tts.sock http://learnbox-tts/readyz || true)
+        case "$ready" in *'"ready": true'*) break ;; *'"error": "'*) break ;; esac
+        sleep 1
+      done
+      case "$ready" in
+        *'"ready": true'*) echo "  learnbox-tts: model loaded" ;;
+        *) echo "  WARNING: learnbox-tts did not load its model: ${ready:-no answer}. Listen will not play: journalctl -u learnbox-tts -n 50" ;;
+      esac
+    else
+      echo "  WARNING: learnbox-tts did not start. Listen will not play: journalctl -u learnbox-tts -n 50"
+    fi
+  fi
   systemctl enable -q learnbox
   systemctl restart learnbox
   port=$(sed -n 's/^LEARNBOX_ADDR=.*:\([0-9]*\)$/\1/p' /etc/learnbox.env | tail -1)

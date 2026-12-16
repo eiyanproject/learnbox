@@ -90,6 +90,7 @@ cat <<PLAN
   snapshot      $( [[ "$SNAPSHOT" == "yes" ]] && echo "$SNAPNAME" || echo "none (pass --snapshot for a rollback point)" )
   access        $( [[ -n "$ACCESS_HOST" ]] && echo "$ACCESS_HOST via $ACCESS_TEAM (aud ${ACCESS_AUD:0:6}...)" || echo "left as configured on the container" )
 $( [[ "$MODE" == "migrate" ]] && echo "  note          first full install: several minutes (Rust toolchain, build tools, Exercism)" )
+$( in_ct "test -f /opt/learnbox-tts/render.id" 2>/dev/null && echo "  listen        voice service updated in place" || echo "  listen        first install of the voice service: ffmpeg and the Kokoro model (~200 MB download)" )
 $NESTING_WARN
 
 PLAN

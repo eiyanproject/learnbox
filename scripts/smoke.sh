@@ -67,6 +67,14 @@ if ((FAILED == 0)); then
   else
     check tracks "$BASE/api/tracks" '"tracks":[{'
   fi
+  # Listen: the narration route answers. It never renders (that needs the
+  # voice service and takes seconds); whether Listen is on is reported.
+  body=$(get "$BASE/api/lessons/python/learn/01-hello-python/narration") || body=""
+  case "$body" in
+    *'"available":true'*) pass "listen (on)" ;;
+    *'"available":false'*) pass "listen (off: $(grep -o '"reason":"[^"]*"' <<<"$body" | cut -d'"' -f4))" ;;
+    *) fail listen "$BASE/api/lessons/python/learn/01-hello-python/narration did not answer with a narration" ;;
+  esac
 fi
 
 echo "smoke: $OK ok, $FAILED failed"
