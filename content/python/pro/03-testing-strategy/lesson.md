@@ -5,11 +5,36 @@ order: 3
 files: [test_inventory.py, inventory.py]
 run: python -m pytest -q test_inventory.py
 hints:
-  - "Test every rule in the docstrings, including the edges: removing exactly the stock on hand, removing one more than that, and quantities of zero or less."
-  - "Check error cases with `with pytest.raises(ValueError):`, and check that a failed operation left the stock unchanged."
-  - "`low_stock(threshold)` has a boundary: is an item with exactly `threshold` units low? Read the docstring and test both sides of it."
-  - "Use `@pytest.fixture` for an `Inventory` pre-filled with a few items, and `@pytest.mark.parametrize` for tables of inputs and expected results."
+  - "Go through the docstrings in `inventory.py` one sentence at a time. Each sentence is a rule that some mutant breaks, so each needs a test that checks an exact value."
+  - "Test the edges: removing exactly the stock on hand, removing one more than that, and quantities of zero or less."
+  - "Check error cases with `with pytest.raises(ValueError):`, and then check that the failed operation left the stock unchanged."
+  - "`low_stock(threshold)` has a boundary: an item with exactly `threshold` units is low. With apple at 5 and pear at 1, `assert inv.low_stock(1) == [\"pear\"]` fails if `<=` becomes `<`."
+  - "Use a `@pytest.fixture` that returns an `Inventory` pre-filled with a few items added out of alphabetical order, and `@pytest.mark.parametrize(\"qty\", [0, -1])` for the bad quantities."
 ---
+
+## What you'll learn
+
+A test suite that runs every line can still miss every bug. This lesson
+grades your tests by whether they catch deliberately broken code, which is
+the only proof that they check anything.
+
+After this lesson you can:
+
+- write pytest tests with plain `assert`, in the arrange, act, assert
+  shape;
+- test that bad input is rejected with `pytest.raises`, and that nothing
+  changed;
+- share setup with fixtures, and run one test over many inputs with
+  `parametrize`;
+- choose boundary values and exact checks that catch off-by-one and
+  missing-check bugs.
+
+Builds on: Beginner lesson 10, *Errors and exceptions*, Intermediate
+lesson 3, *Decorators*, and Intermediate lesson 7, *Context managers*.
+
+This lesson covers writing tests that catch bugs. It does not cover
+tools that measure coverage or make mutants for you, such as
+`coverage.py` or `mutmut`; here the mutants are written for you.
 
 ## Chapter 0: the words in this lesson
 
@@ -34,7 +59,7 @@ again, with examples, where the lesson uses it.
 | **boundary value** | the exact edge of a rule, such as exactly the threshold; where off-by-one bugs hide |
 | **off-by-one** | a bug that is wrong by one at an edge: `<` instead of `<=` |
 | **specification** | the rules the code must follow; here, the docstrings |
-| **stock** / **threshold** | how many units are on hand / the limit at or below which an item counts as low |
+| **stock** / **threshold** | how many units are on hand / the limit: an item with that many units or fewer counts as low |
 
 ### Python and pytest names
 
@@ -66,17 +91,17 @@ again, with examples, where the lesson uses it.
 
 Every lesson so far has had hidden tests that checked your code. This
 lesson turns things around. The code is written and correct. **You write
-the tests**, and **Check** grades them by running your tests against several
-subtly broken versions of `inventory.py`, called **mutants**. Each mutant has
-one small, deliberate bug, such as `<` where the real code has `<=`. A good
+the tests**. **Check** grades them by running them against several subtly
+broken versions of `inventory.py`, called **mutants**. Each mutant has one
+small, deliberate bug, such as `<` where the real code has `<=`. A good
 test suite fails on every mutant and passes on the real code.
 
-This is **mutation testing**, and it answers a question that code coverage
-cannot. Coverage tells you which lines your tests *ran*. It does not tell
-you whether the tests *checked* anything about them. A test that calls every
-function and asserts nothing has 100% coverage and catches no bugs at all.
-Mutation testing asks the real question: "if this line were wrong, would any
-test notice?"
+This is **mutation testing**, and it answers a question that code
+coverage cannot. Coverage tells you which lines your tests *ran*. It does
+not tell you whether the tests *checked* anything about them. A test that
+calls every function and asserts nothing has 100% coverage and catches no
+bugs. Mutation testing asks the real question: "if this line were wrong,
+would any test notice?"
 
 ## pytest essentials
 
@@ -96,7 +121,7 @@ def test_add_increases_stock():
 
 A test passes if it finishes, and fails if an `assert` is false or an
 exception escapes. pytest rewrites the `assert` statements as it loads the
-file, so that a failure shows both sides of the comparison, not only
+file. A failure then shows both sides of the comparison, not only
 "AssertionError":
 
 ```text
@@ -108,19 +133,23 @@ E       AssertionError: assert 3 == 4
 E        +  where 3 = stock('apple')
 ```
 
-Run the tests in the terminal with `python -m pytest -q test_inventory.py`
-(this lesson's **Run** button). `-q` makes the output quieter: one dot per
-passing test, an `F` per failure, and the details of each failure.
+Run the tests in the terminal with `python -m pytest -q test_inventory.py`,
+which is what this lesson's **Run** button does. `-q` makes the output
+quieter: one dot per passing test, an `F` per failure, and the details of
+each failure.
 
 Most tests follow the same three-part shape, sometimes called
-**arrange, act, assert**: set up the situation (`inv = Inventory()`), do the
-one thing being tested (`inv.add("apple", 3)`), and check the result.
+**arrange, act, assert**:
+
+1. set up the situation: `inv = Inventory()`;
+2. do the one thing being tested: `inv.add("apple", 3)`;
+3. check the result.
 
 ## Expecting errors
 
-Code that should reject bad input needs a test that the rejection actually
-happens. `pytest.raises` is a context manager that fails the test unless the
-block inside it raises the given exception:
+Code that should reject bad input needs a test that the rejection
+happens. `pytest.raises` is a context manager that fails the test unless
+the block inside it raises the given exception:
 
 ```python
 def test_cannot_remove_more_than_stock():
@@ -132,18 +161,23 @@ def test_cannot_remove_more_than_stock():
 ```
 
 `match=` is a regular expression that must be found in the exception's
-message, which checks that the error raised is the one you meant and not
-some other `ValueError`. The last line matters as much as the `raises`: a
-mutant that subtracts the stock *before* checking would still raise, but
-would leave the stock wrong. Only a test that looks at the state afterwards
+message. It checks that the error raised is the one you meant, not some
+other `ValueError`. The last line matters as much as the `raises`. A mutant
+that subtracts the stock *before* checking would still raise, but would
+leave the stock wrong. Only a test that looks at the state afterwards
 catches it.
+
+> Try it: in your copy of `inventory.py`, change `if qty <= 0:` in `add`
+> to `if qty < 0:`, and press **Run**. Which of your tests fail? Put the
+> line back afterwards: the grader uses its own copy, but **Run** uses
+> yours.
 
 ## Fixtures
 
 Many tests need the same starting point, such as an inventory with a few
-items in it. A **fixture** is a function marked `@pytest.fixture` that builds
-that starting point. A test asks for it by having a parameter with the
-fixture's name, and pytest calls the fixture and passes in the result:
+items in it. A **fixture** is a function marked `@pytest.fixture` that
+builds that starting point. A test asks for it by having a parameter with
+the fixture's name. pytest calls the fixture and passes in the result:
 
 ```python
 @pytest.fixture
@@ -157,21 +191,23 @@ def test_low_stock(stocked):
     assert stocked.low_stock(2) == ["pear"]
 ```
 
-The fixture runs again for each test that uses it, so every test gets a
-fresh inventory, and one test changing it cannot affect another.
+The fixture runs again for each test that uses it. Every test gets a fresh
+inventory, so one test changing it cannot affect another.
 
 pytest also has built-in fixtures, which you request the same way, by
-parameter name: `tmp_path` (a fresh empty directory, as a `Path`), `capsys`
-(captures what the code prints, so you can check it) and `monkeypatch`
-(temporarily replaces attributes and environment variables, and puts them
-back after the test).
+parameter name:
+
+- `tmp_path`: a fresh empty directory, as a `Path`;
+- `capsys`: captures what the code prints, so you can check it;
+- `monkeypatch`: temporarily replaces attributes and environment
+  variables, and puts them back after the test.
 
 ## Parametrize
 
 When the same check applies to many inputs, writing one test per input is
-repetitive. `@pytest.mark.parametrize` runs one test body once for each value
-in a list, and reports each case separately, so you can see exactly which
-input failed:
+repetitive. `@pytest.mark.parametrize` runs one test body once for each
+value in a list. It reports each case separately, so you can see exactly
+which input failed:
 
 ```python
 @pytest.mark.parametrize("qty", [0, -1, -100])
@@ -180,9 +216,9 @@ def test_add_rejects_non_positive(qty):
         Inventory().add("apple", qty)
 ```
 
-The first argument names the parameter, and the list gives its values; this
-produces three tests. Several parameters at once are written as one string
-and a list of tuples, which makes a neat table of inputs and expected
+The first argument names the parameter, and the list gives its values;
+this produces three tests. Several parameters at once are written as one
+string and a list of tuples. That makes a neat table of inputs and expected
 results:
 
 ```python
@@ -199,44 +235,66 @@ def test_remove_leaves_the_difference(added, removed, left):
 The starter `test_inventory.py` has one test, and it shows the main
 weakness to avoid: it checks `inv.stock("apple") > 0` after adding 3. A
 mutant that added 1 instead of 3, or added the quantity twice, would still
-pass it. These are the habits that catch mutants:
+pass it. These habits catch mutants:
 
-- **Boundaries.** Off-by-one mutants (`<` instead of `<=`) survive unless a
-  test uses exactly the boundary value. If the rule is "less than or equal to
-  the threshold", test an item with *exactly* the threshold, and one with one
-  more.
+- **Boundaries.** Off-by-one mutants (`<` instead of `<=`) survive unless
+  a test uses exactly the boundary value. If the rule is "less than or
+  equal to the threshold", test an item with *exactly* the threshold, and
+  one with one more.
 - **Both outcomes.** Test that valid input works *and* that invalid input is
   rejected. A mutant that removes a check entirely only fails a test that
   tries the invalid case.
-- **State after failure.** An operation that raises halfway through can leave
-  data corrupted; assert that it did not, as in the `remove` example above.
+- **State after failure.** An operation that raises halfway through can
+  leave data corrupted; assert that it did not, as the `remove` example in
+  *Expecting errors* does.
 - **Exact values**, not merely "truthy" or "not None": `== 3`, not `> 0`. A
   vague assertion accepts many wrong answers.
 - **Order, when order is promised.** If a docstring says "sorted
   alphabetically", test with items added in a different order, or a mutant
   that forgets to sort will pass.
 - **One behaviour per test**, named after the behaviour
-  (`test_remove_exact_stock_forgets_item`), so a failure tells you what broke
-  before you even read the test.
+  (`test_remove_exact_stock_forgets_item`). A failure then tells you what
+  broke before you even read the test.
 
-To see the idea in action, imagine a mutant of `low_stock` with `<=` changed
-to `<`. With apple at 5 and pear at 1, `low_stock(2)` is `["pear"]` for both
-versions, so that test cannot tell them apart. `low_stock(1)` can: the real
-code returns `["pear"]` (1 is less than or equal to 1), the mutant returns
-`[]`. One test at exactly the boundary kills the mutant.
+To see the idea in action, imagine a mutant of `low_stock` with `<=`
+changed to `<`. With apple at 5 and pear at 1, `low_stock(2)` is
+`["pear"]` for both versions, so that test cannot tell them apart.
+`low_stock(1)` can. The real code returns `["pear"]`, because 1 is less
+than or equal to 1; the mutant returns `[]`. One test at exactly the
+boundary kills the mutant.
+
+> Try it: before writing anything, list every rule in the `remove`
+> docstring. For each one, write down the input that would show it is
+> broken.
 
 ## Your turn
 
-Read the docstrings in `inventory.py` carefully: they are the specification,
-and every sentence in them is a rule some mutant breaks. Write tests in
-`test_inventory.py` so that:
+Read the docstrings in `inventory.py` carefully. They are the
+specification, and every sentence in them is a rule some mutant breaks.
+Write tests in `test_inventory.py` so that:
 
 1. they all pass against the real `inventory.py`, and
 2. every hidden mutant makes at least one of them fail.
 
-Write at least five test functions (a check counts the `def test_` lines).
-You can, and should, replace the weak starter test. Do not change
-`inventory.py`: the grader runs your tests against its own copy, so changes
-there have no effect. Use **Run** to run your tests against the real code;
-**Check** reports which mutants survived, with a one-line description of each
-one's bug, so you know which rule you have not tested yet.
+Write at least five test functions; a check counts the `def test_` lines.
+Replace the weak starter test. Do not change `inventory.py`: the grader
+runs your tests against its own copy, so changes there have no effect.
+
+Press **Run** to run your tests against the real code; they must all
+pass. Then press **Check**. It reports each mutant that survived, with a
+one-line description of its bug, so you know which rule you have not
+tested yet. You pass when every mutant is caught.
+
+## Key points
+
+- A pytest test is a `test_` function with plain `assert`s: arrange, act,
+  then assert an exact value.
+- `with pytest.raises(Error):` checks a rejection; then assert the state
+  did not change.
+- A fixture builds a fresh starting point for each test; `parametrize`
+  runs one test over a table of inputs.
+- Mutants survive vague checks: test both sides of every boundary, both
+  outcomes of every check, and promised order.
+
+Next: lesson 4, *Multiprocessing*, runs Python on several CPU cores at
+once.
