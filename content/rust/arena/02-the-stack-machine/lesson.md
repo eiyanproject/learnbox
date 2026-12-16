@@ -88,7 +88,7 @@ What can go wrong, and the error for each:
 - an operation needs more values than the stack has: `StackUnderflow`. So is
   a program that leaves the stack empty, including the empty program.
 - dividing by zero: `DivisionByZero`
-- a token that is none of the above: `UnknownToken` holding the token
+- a token that is not a number or a known word: `UnknownToken` holding the token
 - the program ends with more than one value on the stack: `LeftOver`
   holding how many values there are
 
