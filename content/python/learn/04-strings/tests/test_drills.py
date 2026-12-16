@@ -28,13 +28,13 @@ def test_drill_03_tidy():
     assert got == "", 'tidy("   ") returned ' + repr(got) + ', expected ""'
 
 
-def test_drill_04_dashed():
-    got = drills.dashed("to be or not")
-    assert got == "to-be-or-not", 'dashed("to be or not") returned ' + repr(got) + ', expected "to-be-or-not"'
-    got = drills.dashed("  one   two ")
-    assert got == "one-two", 'dashed("  one   two ") returned ' + repr(got) + ', expected "one-two": split() with no argument drops the extra spaces'
-    got = drills.dashed("solo")
-    assert got == "solo", 'dashed("solo") returned ' + repr(got) + ', expected "solo": one word needs no dash'
+def test_drill_04_breadcrumb():
+    got = drills.breadcrumb("home/ana/notes")
+    assert got == "home > ana > notes", 'breadcrumb("home/ana/notes") returned ' + repr(got) + ', expected "home > ana > notes"'
+    got = drills.breadcrumb("my docs/old")
+    assert got == "my docs > old", 'breadcrumb("my docs/old") returned ' + repr(got) + ', expected "my docs > old": split at "/" only, not at spaces'
+    got = drills.breadcrumb("home")
+    assert got == "home", 'breadcrumb("home") returned ' + repr(got) + ', expected "home": one part needs no " > "'
 
 
 def test_drill_05_has_at():

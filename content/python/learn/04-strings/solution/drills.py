@@ -24,12 +24,11 @@ def tidy(name):
     return name.strip().lower()
 
 
-# Drill 4: Return the words of `sentence` joined with `-` between them, with no spaces left. Example: `dashed("to be or not")` returns `"to-be-or-not"`.
-# Uses: `split()`, `join()`
-def dashed(sentence):
-    # split() with no argument also drops extra spaces;
-    # join() then puts "-" between the pieces.
-    return "-".join(sentence.split())
+# Drill 4: Return the parts of `path`, which are separated by `/`, joined with `" > "` instead. Example: `breadcrumb("home/ana/notes")` returns `"home > ana > notes"`.
+# Uses: `split("/")`, `join()`
+def breadcrumb(path):
+    # split("/") cuts at every slash; join() puts " > " between the pieces.
+    return " > ".join(path.split("/"))
 
 
 # Drill 5: Return `True` if `email` contains an `@`, and `False` if not. Example: `has_at("ana@example.com")` returns `True`.

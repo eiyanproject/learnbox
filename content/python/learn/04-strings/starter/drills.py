@@ -21,9 +21,9 @@ def tidy(name):
     pass
 
 
-# Drill 4: Return the words of `sentence` joined with `-` between them, with no spaces left. Example: `dashed("to be or not")` returns `"to-be-or-not"`.
-# Uses: `split()`, `join()`
-def dashed(sentence):
+# Drill 4: Return the parts of `path`, which are separated by `/`, joined with `" > "` instead. Example: `breadcrumb("home/ana/notes")` returns `"home > ana > notes"`.
+# Uses: `split("/")`, `join()`
+def breadcrumb(path):
     pass
 
 

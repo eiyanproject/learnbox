@@ -25,9 +25,9 @@ def make_toggle():
     return toggle
 
 
-# Drill 3: Return a list of `n` functions, where the function at position `i` adds `i` to its argument. Example: `make_adders(3)[2](10)` returns `12`.
+# Drill 3: Return a list of functions, one per name in `names`, each taking no argument and returning `"Hi, <name>"` for its own name. Example: `hello_functions(["Ana", "Bo"])[0]()` returns `"Hi, Ana"`.
 # Uses: `lambda`, a default argument to capture the loop value
-def make_adders(n):
-    # i=i stores the current i in each lambda. Without it, every
-    # lambda would look up i when called, and see its last value.
-    return [lambda x, i=i: x + i for i in range(n)]
+def hello_functions(names):
+    # name=name stores the current name in each lambda. Without it, every
+    # lambda would look up name when called, and see the last one.
+    return [lambda name=name: f"Hi, {name}" for name in names]
