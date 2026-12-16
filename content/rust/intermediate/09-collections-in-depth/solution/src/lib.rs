@@ -8,7 +8,7 @@ pub fn leaderboard(scores: &[(&str, u32)]) -> Vec<String> {
     }
     by_score
         .iter_mut()
-        .rev()
+        .rev() // BTreeMap iterates by key; rev gives the highest score first
         .map(|(score, names)| {
             names.sort();
             format!("{score}: {}", names.join(", "))
@@ -37,6 +37,7 @@ pub fn top_k_frequent(words: &[&str], k: usize) -> Vec<String> {
     for w in words {
         *counts.entry(w).or_insert(0) += 1;
     }
+    // Highest count first; on a tie, Reverse makes the alphabetically first word largest.
     let mut heap: BinaryHeap<(usize, Reverse<&str>)> = counts.into_iter().map(|(w, c)| (c, Reverse(w))).collect();
     let mut out = Vec::new();
     while out.len() < k {
@@ -52,7 +53,7 @@ pub fn shortest_path(edges: &[(&str, &str)], start: &str, goal: &str) -> Option<
     let mut graph: HashMap<&str, Vec<&str>> = HashMap::new();
     for &(a, b) in edges {
         graph.entry(a).or_default().push(b);
-        graph.entry(b).or_default().push(a);
+        graph.entry(b).or_default().push(a); // undirected: both ways
     }
     let mut visited = HashSet::from([start]);
     let mut queue = VecDeque::from([(start, 0)]);
@@ -61,7 +62,7 @@ pub fn shortest_path(edges: &[(&str, &str)], start: &str, goal: &str) -> Option<
             return Some(dist);
         }
         for &next in graph.get(node).into_iter().flatten() {
-            if visited.insert(next) {
+            if visited.insert(next) { // insert returns false if already seen
                 queue.push_back((next, dist + 1));
             }
         }

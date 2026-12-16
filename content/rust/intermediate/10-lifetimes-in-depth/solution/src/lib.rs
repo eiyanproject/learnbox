@@ -10,10 +10,11 @@ impl<'a> Tokenizer<'a> {
 }
 
 impl<'a> Iterator for Tokenizer<'a> {
-    type Item = &'a str;
+    type Item = &'a str; // borrowed from the input, not from the tokenizer
 
     fn next(&mut self) -> Option<&'a str> {
         let rest = &self.input[self.pos..];
+        // char_indices gives byte positions on character boundaries.
         let start = self.pos + rest.char_indices().find(|(_, c)| !c.is_whitespace())?.0;
         let token_rest = &self.input[start..];
         let end = start
@@ -29,13 +30,14 @@ impl<'a> Iterator for Tokenizer<'a> {
 pub fn longest_line(text: &str) -> &str {
     let mut best = "";
     for line in text.lines() {
-        if line.len() > best.len() {
+        if line.len() > best.len() { // > keeps the first on a tie
             best = line;
         }
     }
     best
 }
 
+// 'b is unrelated to the result, so callers may drop b early.
 pub fn pick_first<'a, 'b>(a: &'a str, _b: &'b str) -> &'a str {
     a
 }

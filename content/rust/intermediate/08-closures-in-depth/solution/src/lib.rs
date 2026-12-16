@@ -9,6 +9,7 @@ impl EventBus {
         EventBus { handlers: HashMap::new() }
     }
 
+    // 'static: a stored closure may only own its data, never borrow a local.
     pub fn on(&mut self, event: &str, handler: impl Fn(&str) -> String + 'static) {
         self.handlers.entry(event.to_string()).or_default().push(Box::new(handler));
     }
@@ -27,6 +28,7 @@ impl EventBus {
 
 pub fn make_counter() -> impl FnMut() -> u32 {
     let mut count = 0;
+    // move: each counter owns its own count, which lives on after we return.
     move || {
         count += 1;
         count
@@ -34,7 +36,7 @@ pub fn make_counter() -> impl FnMut() -> u32 {
 }
 
 pub fn apply_twice<F: FnMut(i32) -> i32>(mut f: F, x: i32) -> i32 {
-    let y = f(x);
+    let y = f(x); // two statements: each &mut borrow of f ends before the next
     f(y)
 }
 

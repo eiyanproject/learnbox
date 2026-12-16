@@ -11,6 +11,26 @@ hints:
   - "`run_once<F: FnOnce() -> String>(f: F) -> String { f() }`. `compose` returns `impl Fn(i32) -> i32` with `move |x| g(f(x))`, requiring `F: Fn(i32) -> i32` and `G: Fn(i32) -> i32`."
 ---
 
+## What you'll learn
+
+Callbacks, event handlers and plug-in hooks are closures that a program
+accepts, stores and calls later. Doing that well means knowing what a
+closure holds and which trait to ask for.
+
+After this lesson you can:
+
+- explain what a closure is in memory, and why each has its own type;
+- pick the weakest bound a function needs: `FnOnce`, `FnMut` or `Fn`;
+- return closures with `impl Fn` or `impl FnMut`, including ones that keep
+  state;
+- store different closures as `Box<dyn Fn(...) + 'static>`.
+
+Builds on: Beginner lesson 11, *Iterators and closures*, and Beginner
+lesson 10, *Traits* (`dyn Trait`).
+
+This lesson covers closures in one thread. It does not cover sending
+closures to other threads (Advanced lesson 1, *Threads*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,11 +92,14 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Beginner lesson 11 introduced closures and the three traits `Fn`, `FnMut`
-and `FnOnce`. This lesson goes underneath: what a closure *is* in memory,
-why the three traits exist, how to choose the right one when you **accept**
-a closure, and how to **store** closures in a struct, which is how callbacks,
-event handlers and plug-in hooks are written in Rust.
+Beginner lesson 11, *Iterators and closures*, introduced closures and the
+three traits `Fn`, `FnMut` and `FnOnce`. This lesson goes underneath:
+
+- what a closure *is* in memory;
+- why the three traits exist;
+- how to choose the right one when you **accept** a closure;
+- how to **store** closures in a struct, which is how callbacks, event
+  handlers and plug-in hooks are written in Rust.
 
 ## What a closure is
 
@@ -128,7 +151,7 @@ let consume = move || drop(data);         // takes ownership of data
 ```
 
 (A fragment.) The ordinary borrow rules then apply to the closure as if it
-were a reference: while `inc` exists and will be used again, nothing else
+were a reference. While `inc` exists and will be used again, nothing else
 may touch `count`, because `inc` holds `&mut count`.
 
 ## The three traits
@@ -148,17 +171,17 @@ called through `&mut self`, and something you may call many times you may
 call once.)
 
 That hierarchy tells you how to choose a bound when a function **accepts** a
-closure: ask for the *least* you need, because a weaker requirement accepts
+closure. Ask for the *least* you need, because a weaker requirement accepts
 more closures.
 
 | Your function calls it... | Bound | Accepts |
 |---|---|---|
 | exactly once | `FnOnce` | every closure |
 | repeatedly, one call at a time | `FnMut` | everything except closures that move captures out |
-| repeatedly, possibly while shared | `Fn` | only closures that just read |
+| repeatedly, possibly while shared | `Fn` | only closures that only read |
 
-Asking for too much rejects reasonable closures. This exercise's starter
-asks `apply_twice` for `Fn`, and the tests pass it a closure that counts its
+Asking for too much rejects reasonable closures. This task's starter asks
+`apply_twice` for `Fn`, and the tests pass it a closure that counts its
 calls. Here is the same situation in one file:
 
 ```text
@@ -175,11 +198,14 @@ error[E0594]: cannot assign to `calls`, as it is a captured variable in a `Fn` c
   |     expects `Fn` instead of `FnMut`
 ```
 
-Read the labels: the closure changes `calls`, `apply_twice` expects an `Fn`, and the
-first label suggests the fix, in the function rather than in the closure.
-`run_once` has the same problem with `FnOnce`: a closure that moves a
-`String` out (`move || owned`) is rejected with
+Read the labels: the closure changes `calls`, and `apply_twice` expects an
+`Fn`. The first label suggests the fix, in the function rather than in the
+closure. `run_once` has the same problem with `FnOnce`. A closure that moves
+a `String` out (`move || owned`) is rejected with
 ``error[E0507]: cannot move out of `owned`, a captured variable in an `Fn` closure``.
+
+> Try it: for each closure, predict the strongest trait it implements:
+> `|| println!("hi")`, `|| v.push(1)`, and `move || v`.
 
 ### Calling an FnMut
 
@@ -195,9 +221,9 @@ fn call_n<F: FnMut()>(mut f: F, n: usize) {
 }
 ```
 
-One more trap, which the exercise starter contains: `f(f(x))` calls `f`
-while an outer call of `f` is being set up, which is two `&mut` borrows of
-`f` at the same time:
+One more trap, which the task's starter contains. `f(f(x))` calls `f` while
+an outer call of `f` is being set up. That is two `&mut` borrows of `f` at
+the same time:
 
 ```text
 error[E0499]: cannot borrow `f` as mutable more than once at a time
@@ -216,9 +242,9 @@ may overlap.
 
 `move` makes a closure take **ownership** of everything it captures, instead
 of borrowing. You need it whenever the closure outlives the scope where its
-captures live: when it is returned, stored in a struct that lives longer, or
-sent to another thread (Advanced track). Beginner lesson 11 showed the E0373
-error you get without it.
+captures live. That happens when it is returned, stored in a struct that
+lives longer, or sent to another thread (Advanced lesson 1, *Threads*).
+Beginner lesson 11 showed the E0373 error you get without it.
 
 `move` changes **how** things are captured, not what the body does with
 them, so it does not change the traits. A `move` closure that only reads its
@@ -265,9 +291,12 @@ fn make_counter() -> impl FnMut() -> u32 {
 with a new `count`, starting at 0. The caller must store it with `let mut`,
 since calling an `FnMut` changes it.
 
-`impl Trait` in return position names exactly one type, so a function cannot
-return one closure in one branch and a different one in another; for that,
-return `Box<dyn Fn(i32) -> i32>`.
+`impl Trait` in return position names exactly one type. So a function
+cannot return one closure in one branch and a different one in another; for
+that, return `Box<dyn Fn(i32) -> i32>`.
+
+> Try it: predict what `c()` returns after `let mut c = make_counter();
+> c(); c();`, and what a fresh `make_counter()` returns on its first call.
 
 ## Storing closures
 
@@ -294,11 +323,12 @@ struct Button {
 ```
 
 There is one more requirement. A `Box<dyn Fn() -> String>` stored in a
-struct, without a lifetime written, means `Box<dyn Fn() -> String + 'static>`:
-the closure must not hold references to anything that might be dropped
-before it is. A closure that captures **only owned data**, which a `move`
-closure over `String`s or numbers does, satisfies `'static`. A method that
-accepts any `impl Fn` and boxes it must therefore say so:
+struct, without a lifetime written, means
+`Box<dyn Fn() -> String + 'static>`. The closure must not hold references to
+anything that might be dropped before it is. A closure that captures **only
+owned data**, as a `move` closure over `String`s or numbers does, satisfies
+`'static`. So a method that accepts any `impl Fn` and boxes it must say
+so:
 
 ```rust
 pub fn on(&mut self, handler: impl Fn(&str) -> String) {
@@ -321,10 +351,11 @@ help: consider adding an explicit lifetime bound
 ```
 
 The `help:` is the fix: `+ 'static` on the parameter. Callers can then pass
-closures over owned data, and the compiler rejects ones that borrow local
-variables, which would dangle once the function that created them returned.
+closures over owned data. The compiler rejects ones that borrow local
+variables, which would dangle once the function that created them
+returned.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn call_n<F: FnMut()>(mut f: F, n: usize) {
@@ -378,31 +409,50 @@ hi Ana Ana
 ```
 
 `give_back` returns `data` itself, moving it out of the closure, so it is
-`FnOnce` and only `run_once` could accept it. In the `Button`, the second
-handler owns `label` (`move`) and returns a clone each time, because handing
-out `label` itself would move it and make the closure `FnOnce`. That is a
-common shape for stored callbacks: own the data, clone on each call.
+`FnOnce`, and only `run_once` could accept it. In the `Button`, the second
+handler owns `label` (`move`) and returns a clone each time. Handing out
+`label` itself would move it and make the closure `FnOnce`. That is a common
+shape for stored callbacks: own the data, clone on each call.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
 - `EventBus`, a registry of handlers per event name:
-  - `new()`, with no handlers
-  - `on(&mut self, event: &str, handler)`: registers a `Fn(&str) -> String`
+  - `new()` returns a bus with no handlers;
+  - `on(&mut self, event: &str, handler)` registers a `Fn(&str) -> String`
     handler for `event`; several handlers per event are allowed. The tests
     register a `move` closure that owns a `String`, so the parameter needs
-    `+ 'static`, as above.
-  - `emit(&self, event: &str, payload: &str) -> Vec<String>`: calls every
-    handler for `event` with `payload`, in the order they were registered,
-    and returns their results; an empty `Vec` for an event with no handlers
-  - `handler_count(&self, event: &str) -> usize`, 0 for unknown events
-- `make_counter()`: returns a closure that returns 1, 2, 3, ... on
-  successive calls; two counters count independently
-- `apply_twice(f, x)`: `f(f(x))`, but accepting `FnMut` closures. Change the
-  bound, make the parameter `mut`, and split the nested call, as described
-  above.
-- `run_once(f)`: change the bound to `FnOnce`, so a closure that moves a
-  `String` out is accepted
-- `compose(f, g)`: returns a closure computing `g(f(x))`: `f` first, then `g`.
-  `compose(|x| x + 1, |x| x * 2)` applied to 3 is 8.
+    `+ 'static`, as in the section *Storing closures*;
+  - `emit(&self, event: &str, payload: &str) -> Vec<String>` calls every
+    handler for `event` with `payload`, in the order they were registered.
+    It returns their results, or an empty `Vec` for an event with no
+    handlers;
+  - `handler_count(&self, event: &str) -> usize` returns how many handlers
+    `event` has, and 0 for unknown events.
+- `make_counter()` returns a closure that returns 1, 2, 3, ... on
+  successive calls; two counters count independently.
+- `apply_twice(f, x)` returns `f(f(x))`, but accepts `FnMut` closures.
+  Change the bound, make the parameter `mut`, and split the nested call, as
+  in *Calling an FnMut*.
+- `run_once(f)` returns what `f` returns. Change the bound to `FnOnce`, so a
+  closure that moves a `String` out is accepted.
+- `compose(f, g)` returns a closure computing `g(f(x))`: `f` first, then
+  `g`. `compose(|x| x + 1, |x| x * 2)` applied to 3 gives 8.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A closure is an unnamed struct of its captures plus its code; every
+  closure has its own type, so you name closures through traits.
+- `Fn` is also `FnMut`, which is also `FnOnce`. Accept the weakest you need:
+  `FnOnce` if you call once, `FnMut` (with `mut f`) if it may change state.
+- `move` makes a closure own its captures; returned closures need it, and
+  `impl FnMut` keeps state between calls.
+- Different closures in one collection need `Box<dyn Fn(...)>`, and a
+  stored closure must be `'static`: it may only own its data.
+
+Next: lesson 9, *Collections in depth*, compares `Vec`, `VecDeque`, the map
+and set types, and `BinaryHeap`.

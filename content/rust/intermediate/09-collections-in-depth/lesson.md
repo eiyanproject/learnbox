@@ -11,6 +11,26 @@ hints:
   - "`shortest_path` is breadth-first search: `VecDeque` of `(node, distance)`, a `HashSet` of visited nodes, `pop_front`, and push unvisited neighbours with `distance + 1`."
 ---
 
+## What you'll learn
+
+`Vec`, `String` and `HashMap` handle most needs, but some jobs fit them
+badly: sorted keys, set operations, "the most important next", a queue.
+The right collection turns a slow, fiddly function into a few lines.
+
+After this lesson you can:
+
+- keep keys sorted with `BTreeMap`, and walk them in order or by range;
+- combine sets with `intersection`, `difference` and `union`;
+- take the largest (or, with `Reverse`, smallest) item next from a
+  `BinaryHeap`;
+- run a breadth-first search with a `VecDeque` queue.
+
+Builds on: Beginner lesson 9, *Vec, String and HashMap*, and lesson 3,
+*Traits in depth* (`From`, `Ord`).
+
+This lesson covers the standard library's collections. It does not cover
+writing your own collection type, or crates such as `indexmap`.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,11 +92,11 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Beginner lesson 9 covered `Vec`, `String` and `HashMap`, which handle most
-needs. The standard library's `std::collections` has a few more, each built
-for one job that the big three do badly. Choosing the right one often turns
-a slow, fiddly function into a few lines, and this lesson's exercise is four
-problems, each with the collection that fits it.
+Beginner lesson 9, *Vec, String and HashMap*, covered the three collections
+that handle most needs. The standard library's `std::collections` has a few
+more, each built for one job that the big three do badly. Choosing the
+right one often turns a slow, fiddly function into a few lines. This
+lesson's task is four problems, each with the collection that fits it.
 
 ## The standard collections at a glance
 
@@ -94,9 +114,9 @@ The two families of maps and sets make different demands on the key type:
 - `HashMap` and `HashSet` need keys that are `Hash + Eq`: they work out a
   number from each key, its **hash**, and use it to jump straight to the
   key's slot. They are usually the fastest, and have no order.
-- `BTreeMap` and `BTreeSet` need keys that are `Ord`: they keep keys in a
-  sorted tree, so lookups are a little slower (about one comparison per
-  level of the tree), but iteration is always in key order and you can ask
+- `BTreeMap` and `BTreeSet` need keys that are `Ord`. They keep keys in a
+  sorted tree, so lookups are a little slower: about one comparison per
+  level of the tree. But iteration is always in key order, and you can ask
   for a range of keys.
 
 Strings, integers, `char`, `bool`, and tuples of those, satisfy both. For your
@@ -119,9 +139,13 @@ by_date.first_key_value()                   // Some((smallest key, its value))
 (A fragment.) Dates written as `YYYY-MM-DD` sort correctly as plain strings,
 which is why that format is popular. `range` takes the same ranges as
 slicing: `a..b`, `a..`, `..=b`. Iterating backwards, `.iter().rev()`,
-gives the largest key first, which is how you get "highest score first" in
-the exercise. The API otherwise matches `HashMap`: `insert`, `get`,
-`entry`, `remove`.
+gives the largest key first, which is how the task gets "highest score
+first". The API otherwise matches `HashMap`: `insert`, `get`, `entry`,
+`remove`.
+
+> Try it: add `by_date.insert("2026-06-30", "review");`. Predict the order
+> the `for` loop visits the three dates in, and what
+> `by_date.range("2026-06-01"..)` yields.
 
 ## Set algebra
 
@@ -152,19 +176,19 @@ a.is_subset(&b)              // is every item of a also in b? false
 
 `[1, 2, 3].into()` builds a set from an array, through the `From` trait
 (lesson 3). Building one from a slice with duplicates, such as
-`["rust", "web", "rust"]`, silently keeps one `"rust"`: that de-duplication
-is half of the exercise's tag functions. The operations return **iterators
-of references** into the sets, in no particular order; add `.copied()` (for
-`Copy` items) or `.cloned()` to get owned values, then `collect` and `sort`
-for a stable order.
+`["rust", "web", "rust"]`, silently keeps one `"rust"`. That
+de-duplication is half of the task's tag functions. The operations return
+**iterators of references** into the sets, in no particular order. Add
+`.copied()` (for `Copy` items) or `.cloned()` to get owned values, then
+`collect` and `sort` for a stable order.
 
 ## BinaryHeap: a priority queue
 
 A **priority queue** is a collection where you can always take out the most
-important item next, however many you add in between: the next job to run,
-the closest unexplored location, the most frequent word. `BinaryHeap` is a
-**max**-heap: `pop` always returns the largest item. Both `push` and `pop`
-are fast, much faster than sorting everything each time.
+important item next, however many you add in between. Think of the next job
+to run, the closest unexplored location, or the most frequent word.
+`BinaryHeap` is a **max**-heap: `pop` always returns the largest item. Both
+`push` and `pop` are fast, much faster than sorting everything each time.
 
 ```rust
 use std::collections::BinaryHeap;
@@ -185,11 +209,14 @@ opposite of what it wraps: `Reverse(1) > Reverse(5)`. The heap still takes
 the "largest", which is now the smallest number.
 
 Priorities with several parts use **tuples**, which compare field by field,
-left to right: the first fields decide, and only on a tie does the second
+left to right. The first fields decide, and only on a tie does the second
 field matter. So a heap of `(count, Reverse(word))` gives the highest count
-first, and among equal counts the alphabetically **first** word, because
-`Reverse` flips `"a" < "b"` into `Reverse("a") > Reverse("b")`. That is
-exactly what `top_k_frequent` needs.
+first. Among equal counts it gives the alphabetically **first** word,
+because `Reverse` flips `"a" < "b"` into `Reverse("a") > Reverse("b")`.
+That is exactly what `top_k_frequent` needs.
+
+> Try it: predict the order `pop` returns `(2, Reverse("b"))`,
+> `(3, Reverse("z"))` and `(2, Reverse("a"))` in.
 
 ## VecDeque and breadth-first search
 
@@ -199,12 +226,12 @@ Used with `push_back` and `pop_front` only, it is a **queue**: first in,
 first out, like a line at a counter.
 
 The classic use is **breadth-first search** (BFS): exploring a graph of
-connected nodes, nearest first. Start from one node; visit all its
-neighbours (distance 1); then all of *their* unvisited neighbours (distance
-2); and so on, like ripples spreading on water. Because nodes are taken out
-in the order they were found, every node is first reached by a shortest
-route, so BFS finds shortest paths in graphs where every edge counts the
-same:
+connected nodes, nearest first. Start from one node, and visit all its
+neighbours (distance 1). Then visit all of *their* unvisited neighbours
+(distance 2), and so on, like ripples spreading on water. Nodes are taken
+out in the order they were found, so every node is first reached by a
+shortest route. That is why BFS finds shortest paths in graphs where every
+edge counts the same:
 
 ```rust
 use std::collections::VecDeque;
@@ -223,7 +250,7 @@ while let Some(node) = queue.pop_front() {
 `HashSet` or an array, and only queue unseen ones. Otherwise two nodes that
 point at each other send the search round in circles forever.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::cmp::Reverse;
@@ -288,8 +315,8 @@ from a closure, calling it until it returns `None`: a short way to pop
 everything.)
 
 The BFS used `usize::MAX` as "not seen yet". Node 3 is reachable both via 1
-and via 2; it was first found from node 1, with distance 2, and the second
-route was ignored because `dist[3]` was already set:
+and via 2. It was first found from node 1, with distance 2. The second route
+was ignored, because `dist[3]` was already set:
 
 | Queue before | Take | New neighbours | `dist` after |
 |---|---|---|---|
@@ -300,23 +327,45 @@ route was ignored because `dist[3]` was already set:
 
 ## Your turn
 
-In `src/lib.rs`, each function with the collection named:
+In `src/lib.rs`, write these, each with the collection it names:
 
-- `leaderboard(scores: &[(&str, u32)])`, with `BTreeMap`: one line per
-  score, formatted `"90: ana, budi"`, highest score first, the names for each
-  score sorted alphabetically and joined by `", "`. An empty list gives an
-  empty `Vec`.
-- `common_tags(a, b)` and `unique_to_first(a, b)`, with `HashSet`: the tags in
-  both lists, and the tags in `a` but not in `b`. Each tag appears once even if
-  a list repeats it, and the result is sorted: with `a = ["rust", "web",
-  "cli", "rust"]` and `b = ["cli", "python", "rust"]`, they are
-  `["cli", "rust"]` and `["web"]`.
-- `top_k_frequent(words, k)`, with `BinaryHeap`: the `k` most frequent words,
-  most frequent first; among words with the same count, alphabetical order.
-  If there are fewer than `k` different words, return them all.
-- `shortest_path(edges, start, goal)`, with `VecDeque`: the number of edges
-  on the shortest path from `start` to `goal`, or `None` if there is none.
-  The graph is given as pairs and is **undirected**: `("a", "b")` lets you go
-  from `a` to `b` and from `b` to `a`, so build a map of neighbours with
-  both directions first. `start == goal` is `Some(0)`, and a node that does
-  not appear in any edge cannot be reached.
+- `leaderboard(scores: &[(&str, u32)])`, with `BTreeMap`. It returns one
+  line per score, formatted `"90: ana, budi"`, highest score first. The
+  names for each score are sorted alphabetically and joined by `", "`. An
+  empty list gives an empty `Vec`.
+- `common_tags(a, b)` and `unique_to_first(a, b)`, with `HashSet`. They
+  return the tags in both lists, and the tags in `a` but not in `b`. Each
+  tag appears once even if a list repeats it, and the result is sorted.
+  With `a = ["rust", "web", "cli", "rust"]` and
+  `b = ["cli", "python", "rust"]`, they return `["cli", "rust"]` and
+  `["web"]`.
+- `top_k_frequent(words, k)`, with `BinaryHeap`. It returns the `k` most
+  frequent words, most frequent first; among words with the same count,
+  alphabetical order. If there are fewer than `k` different words, it
+  returns them all.
+- `shortest_path(edges, start, goal)`, with `VecDeque`. It returns the
+  number of edges on the shortest path from `start` to `goal`, or `None` if
+  there is none.
+  - The graph is given as pairs and is **undirected**: `("a", "b")` lets you
+    go from `a` to `b` and from `b` to `a`. So build a map of neighbours
+    with both directions first.
+  - `start == goal` gives `Some(0)`, and a node that does not appear in any
+    edge cannot be reached.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `HashMap`/`HashSet` need `Hash + Eq` keys and have no order;
+  `BTreeMap`/`BTreeSet` need `Ord` keys and iterate in sorted order, with
+  `range` and `rev`.
+- Sets de-duplicate on the way in, and `intersection`, `difference` and
+  `union` return iterators of references.
+- `BinaryHeap::pop` returns the largest item; `Reverse` flips the order, and
+  tuples compare field by field.
+- A `VecDeque` used with `push_back` and `pop_front` is a queue; with a
+  "seen" set it runs a breadth-first search that finds shortest paths.
+
+Next: lesson 10, *Lifetimes in depth*, covers the lifetime cases that
+elision does not handle.
