@@ -2,7 +2,7 @@
 title: Lists and tuples
 summary: Ordered collections you can grow, sort and slice, and the fixed-size tuple.
 order: 7
-files: [lists.py]
+files: [drills.py, lists.py]
 run: python -i lists.py
 hints:
   - "None of these functions may change the list they are given. Build a new list and return it: `sorted()`, slices and `append` on a new list are all safe; `.sort()`, `.remove()` and `.pop()` on the input are not."
@@ -137,6 +137,8 @@ first item instead of the last.
 Indexing and slicing work exactly as they do on strings: `scores[0]`,
 `scores[-1]`, `scores[1:3]`, `scores[::-1]`. A slice of a list is a new list.
 
+::drill 1
+
 ## Useful built-ins
 
 ```pycon
@@ -180,6 +182,8 @@ applied to each item to decide its place. `key=len` sorts by length instead of
 alphabetically. Note that the function is passed by its name, `len`, without
 brackets: you are handing `sorted` the function itself to use, not calling it.
 
+::drill 2 3
+
 ## Two names, one list
 
 Assignment does not copy a list. A variable is a name pointing at a value,
@@ -214,6 +218,8 @@ and leave the original as you found it.
 
 > Try it: predict `a` at the end of `a = [1, 2]`, `b = a[:]`,
 > `b.append(3)`. Then predict it again with `b = a` in place of `b = a[:]`.
+
+::drill 4
 
 ## Tuples
 
@@ -267,6 +273,8 @@ When should you use which? A list is for a varying number of the same kind
 of thing (all the scores, all the users). A tuple is for a fixed number of
 values that form one thing together (a point, a date, an RGB colour).
 
+::drill 5
+
 ## Lists of lists
 
 A list can hold other lists, which is a common way to store a table or a
@@ -288,6 +296,8 @@ within that row:
 `[4, 5, 6]`, and `[2]` of that row is `6`.
 
 > Try it: predict `grid[0][-1]`, `grid[-1][0]` and `len(grid)`, then check.
+
+::drill 6
 
 ## Optional: zip
 

@@ -2,7 +2,7 @@
 title: Classes
 summary: Bundle data with the functions that work on it, and control how objects print and compare.
 order: 12
-files: [classes.py]
+files: [drills.py, classes.py]
 run: python -i classes.py
 hints:
   - "Every method takes `self` first and works through it: data lives in `self.owner`, `self.balance` and `self.history`. In each method that can fail, check first and raise before you change anything."
@@ -155,6 +155,8 @@ itself is the point.
 > Try it: predict `box.area()` after one more `box.scale(2)`, then run the
 > example and check. Which attributes did `scale` change?
 
+::drill 1
+
 ## Each object has its own data
 
 Each instance has its own attributes. Changing one object does not affect
@@ -169,6 +171,8 @@ print(a.width, b.width)   # 10 5
 
 `self` is what makes this work. When you call `a.scale(10)`, `self` is `a`,
 so only `a`'s attributes change.
+
+::drill 2
 
 ## Printing and comparing: dunder methods
 
@@ -220,6 +224,8 @@ lesson's exercise.
 > Try it: predict what `print(Point(3, 4))` shows with `__repr__` and
 > without it, and whether `Point(3, 4) == Point(3, 4)` is `True` without
 > `__eq__`. Delete each method in turn to check.
+
+::drill 3
 
 ## Optional: class attributes
 

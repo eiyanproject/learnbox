@@ -2,7 +2,7 @@
 title: Strings
 summary: Index, slice, search and reshape text with Python's string methods.
 order: 4
-files: [strings.py]
+files: [drills.py, strings.py]
 run: python -i strings.py
 hints:
   - "Each function builds a new string and returns it; the string you were given never changes. Start a result as `\"\"` and add to it, or use a method that returns a new string."
@@ -161,6 +161,8 @@ instead, for example `"L" + word[1:]`, and point a variable at that.
 > Try it: with `word = "learnbox"` at the `>>>` prompt, predict
 > `word[2:5]`, `word[-3:]` and `word[::2]`, then check each one.
 
+::drill 1 2
+
 ## Common methods
 
 A **method** is a function that belongs to a value. You call it by writing
@@ -207,6 +209,8 @@ the string before the dot is the glue that is placed between the pieces.
 > `"_".join("a b c".split())`. Each method works on the result of the one
 > before it.
 
+::drill 3 4
+
 Some methods answer a yes-or-no question about what a string contains. They
 return `True` only if **every** character in the string passes, and `False`
 for an empty string:
@@ -235,6 +239,8 @@ True
 `True` or `False`. `len()` gives the number of characters. Since positions
 start at 0, the last valid index is always `len(word) - 1`.
 
+::drill 5
+
 ## Joining and repeating
 
 `+` sticks strings together end to end, and `*` repeats a string a number of
@@ -260,6 +266,8 @@ TypeError: can only concatenate str (not "int") to str
 >>> "Level " + str(3)
 'Level 3'
 ```
+
+::drill 6
 
 ## Looping over characters
 
@@ -298,6 +306,8 @@ print(digits)
 
 `digits` starts as an empty string, `""`, and `+=` adds one character to it
 each time a digit turns up. The original string is not changed.
+
+::drill 7
 
 ## Optional: formatting numbers inside f-strings
 

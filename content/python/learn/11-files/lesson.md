@@ -2,7 +2,7 @@
 title: Files and data
 summary: Read and write text files safely using with, work with paths through pathlib, and handle CSV and JSON.
 order: 11
-files: [files.py]
+files: [drills.py, files.py]
 run: python -i files.py
 hints:
   - "Open every file with `with open(path) as f:` (add `\"w\"` to write), so it is closed for you. Each function receives the path; the tests create the files in a temporary folder."
@@ -191,6 +191,8 @@ each pair. `.rstrip("\n")` removes the line break from the right-hand end;
 > Try it: predict what `"  call Ana\n".rstrip("\n")` and
 > `"  call Ana\n".strip()` give, then check them at the `>>>` prompt.
 
+::drill 1
+
 ## Writing
 
 ```python
@@ -217,6 +219,8 @@ after the file's own.)
 
 The first `with` had to end, closing the file, before reading it back. Until
 then, what you wrote may still be waiting in memory.
+
+::drill 2
 
 ## Using code from elsewhere
 
@@ -306,6 +310,8 @@ in your folder. In this lesson's folder you would see `files.py` among them.
 Functions that take a path, including `open()`, accept either a string or a
 `Path`.
 
+::drill 3
+
 ## CSV
 
 CSV (comma-separated values) is the plain-text format spreadsheets export:
@@ -358,6 +364,8 @@ handle line endings itself.
 > Try it: predict `rows[1]["name"]` and `float(rows[1]["score"]) / 2`, then
 > check them at the prompt.
 
+::drill 4
+
 ## JSON
 
 JSON (JavaScript Object Notation) is a text format for structured data, used
@@ -395,6 +403,8 @@ booleans and `None` do; a set, for example, does not, and `json.dumps` raises
 
 > Try it: predict what `json.loads('{"on": true, "n": null}')` gives, then
 > check it. Which Python values do `true` and `null` become?
+
+::drill 5
 
 ## Try it
 

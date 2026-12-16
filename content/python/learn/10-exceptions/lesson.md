@@ -2,7 +2,7 @@
 title: Errors and exceptions
 summary: Read a traceback, catch what you expect, raise your own errors with useful messages.
 order: 10
-files: [errors.py]
+files: [drills.py, errors.py]
 run: python -i errors.py
 hints:
   - "Wrap only the line that can fail in `try:`, and name the exact error in `except`. Find the name by running the failing call at the `>>>` prompt and reading the last line of the traceback."
@@ -248,6 +248,8 @@ hides instead of being reported. It even catches Ctrl+C, so you
 cannot stop the program. Name the error you expect, and let the rest show
 up.
 
+::drill 1 2
+
 ## Raising your own
 
 Your own functions can raise exceptions too, with the `raise` statement.
@@ -279,6 +281,8 @@ fix without opening your code.
 > the function at the prompt and check. Which line of the traceback carries
 > your message?
 
+::drill 3
+
 ## Custom exception types
 
 Sometimes no built-in type says exactly what went wrong, or a caller needs
@@ -302,6 +306,8 @@ holding a message, comes from `Exception`. Callers can now catch it by name
 with `except OutOfStock:`, and a reader of the traceback sees exactly what
 went wrong. Exception names conventionally use capitals for each word, like
 the built-in ones.
+
+::drill 4
 
 ## Optional: checking before, or asking forgiveness
 

@@ -2,7 +2,7 @@
 title: Functions
 summary: Package a calculation under a name, give it inputs, and return a result.
 order: 3
-files: [functions.py]
+files: [drills.py, functions.py]
 run: python -i functions.py
 hints:
   - "Every function here must hand its answer back with `return`. A function that only calls `print()` gives the test `None`."
@@ -46,6 +46,7 @@ again, with examples, where the lesson uses it.
 | **function** | a named block of code you define once and call as often as you like |
 | **define** | create a function with `def`; this does not run it yet |
 | **call** | run a function: its name and brackets, `area(3, 4)` |
+| **drill** | a small function to write in a box in the lesson text, with its own **Run** button |
 | **parameter** | a name in the definition for an input the function will be given: `width` |
 | **argument** | the actual value given in a call: the `3` in `area(3, 4)` |
 | **colon** (`:`) | ends the line before a block; means "a block follows" |
@@ -133,6 +134,13 @@ outside the function cannot see them; it only gets what is returned.
 > Try it: add `area` to `functions.py` for a moment, press Run, and at the
 > `>>>` prompt predict `area(2, 5) + area(1, 1)` before you press Enter.
 
+From this lesson on, small practice **drills** sit in the lesson text, each
+under the part it practises. Write the function in the box, then press the
+box's own **Run** to test that drill alone. **Check** runs every drill too:
+the lesson passes when the drills and the task all pass.
+
+::drill 1 2
+
 ## print is not return
 
 This trips up almost everyone at least once. Both of the functions below seem
@@ -171,6 +179,8 @@ reaching a `return` gives back `None` automatically. That is why `x` above is
 anything. The prompt does not display `None` on its own line, which is why
 `x` had to be printed to see it.
 
+::drill 3
+
 ## Default values and keyword arguments
 
 ```pycon
@@ -199,6 +209,8 @@ function takes several values.
 > Try it: predict what `greet("Bo", greeting="Hey")` returns, then type
 > the `greet` definition at the prompt and call it.
 
+::drill 4
+
 The `f"..."` is an **f-string** (f for formatted). Anything inside `{}` in
 it is worked out as Python code, and the result is put into the text at that
 point. Without the `f` in front, the braces are ordinary characters and
@@ -211,6 +223,8 @@ the name inside them is not replaced:
 >>> "Hi, {name}!"
 'Hi, {name}!'
 ```
+
+::drill 5
 
 ## Returning more than one value
 
@@ -240,6 +254,8 @@ value each. You can see the tuple if you do not unpack it:
 
 Tuples get a lesson of their own later. For now, "return several values with
 commas, unpack them with commas" is all you need.
+
+::drill 6
 
 ## Optional: docstrings
 
@@ -288,7 +304,7 @@ body cannot be empty. Replace it with your code.
   divides exactly, nothing is left: `split_bill(90, 3)` returns `(30.0, 0.0)`.
 
 Press **Run** and try each function at the `>>>` prompt, then **Check**. You
-pass when every test passes.
+pass when every test passes, the drills' tests included.
 
 ## Key points
 

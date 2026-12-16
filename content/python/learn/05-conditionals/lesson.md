@@ -2,7 +2,7 @@
 title: Making decisions
 summary: if, elif and else; comparisons; and, or, not; and what Python treats as true.
 order: 5
-files: [decisions.py]
+files: [drills.py, decisions.py]
 run: python -i decisions.py
 hints:
   - "Python runs the first branch whose condition is true and skips the rest, so the order of your checks decides the answer. Deal with the special cases first and `return` straight away."
@@ -121,6 +121,8 @@ order of the checks matters.
 > Try it: predict what the chain prints when `temperature` is `25`, and
 > when it is `20`. Then try both in a file or at the `>>>` prompt.
 
+::drill 1
+
 `elif` and `else` are both optional. An `if` on its own runs its block or
 skips it:
 
@@ -190,6 +192,8 @@ True
 False
 ```
 
+::drill 2 3
+
 ## and, or, not
 
 These three words combine or flip conditions:
@@ -251,6 +255,8 @@ When `and` and `or` are mixed, `and` is worked out first, the way `*` is
 worked out before `+`. So `a or b and c` means `a or (b and c)`. Rather than
 expect the reader to remember that, add the brackets yourself.
 
+::drill 4 5
+
 ## Truthiness
 
 `if` accepts any value, not only `True` and `False`. A value that counts as
@@ -293,6 +299,8 @@ Name:
 Hello, stranger
 ```
 
+::drill 6
+
 ## Returning early
 
 Inside a function, `return` ends it immediately, wherever it is. You can use
@@ -326,6 +334,8 @@ last line needs no `if` of its own.
 > Try it: predict `shipping(1)` and `shipping(-2)` before you work them
 > out at the prompt. Which line returns each answer?
 
+::drill 7
+
 ## The conditional expression
 
 Sometimes all an `if` does is choose between two values. Python has a
@@ -352,6 +362,8 @@ else:
 
 Use the one-line form for short choices between two values. When either side needs real
 work, the full `if` statement is clearer.
+
+::drill 8
 
 ## Your turn
 

@@ -2,7 +2,7 @@
 title: Comprehensions
 summary: Build lists, dicts and sets in one readable line, and know when a loop is clearer.
 order: 9
-files: [comprehensions.py]
+files: [drills.py, comprehensions.py]
 run: python -i comprehensions.py
 hints:
   - "Write each function as the loop you know first: an empty result, a `for`, an `append`. Then fold it up: the appended value goes first, then the `for` header without its colon, then any `if`."
@@ -114,6 +114,8 @@ line has run, there is no `n` left over.
 > at the `>>>` prompt: start with `doubled = []`, loop `for w in ["a",
 > "bc"]:` and `doubled.append(w * 2)`.
 
+::drill 1
+
 ## Filtering
 
 Add an `if` at the end to keep only some items. Items for which the
@@ -148,6 +150,8 @@ mixed up:
 > Try it: predict `[n for n in range(6) if n > 2]` and
 > `[n if n > 2 else 0 for n in range(6)]`. How long is each list?
 
+::drill 2 3
+
 ## Dict and set comprehensions
 
 The same idea works with curly braces. With a `key: value` pair before the
@@ -163,6 +167,8 @@ True
 
 (The set is compared rather than shown, because a set's printed order can
 change between runs.)
+
+::drill 4 5
 
 ## Optional: generator expressions
 
@@ -238,6 +244,8 @@ first, get it right, and then fold it up.
 
 > Try it: predict `[[row * col for col in range(3)] for row in range(3)]`
 > row by row before you run it.
+
+::drill 6
 
 ## When not to
 

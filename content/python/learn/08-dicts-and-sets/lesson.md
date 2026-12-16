@@ -2,7 +2,7 @@
 title: Dictionaries and sets
 summary: Look things up by key, count occurrences, and ask set questions like "what do these share?"
 order: 8
-files: [lookup.py]
+files: [drills.py, lookup.py]
 run: python -i lookup.py
 hints:
   - "Each function builds a new dict (or list) in a loop and returns it after the loop. Start with `{}`, then add one key or one count each time round."
@@ -139,6 +139,8 @@ all when a result is `None`.)
 > Try it: with `ages = {"Ana": 31}` at the `>>>` prompt, predict
 > `ages.get("Ana", 0)`, `ages.get("Bo", 0)` and `"Bo" in ages`, then check.
 
+::drill 1
+
 ## Looping over a dict
 
 Looping over a dict directly gives you its keys. `.items()` gives you each
@@ -170,6 +172,8 @@ Citra is 45
 Dicts remember the order keys were added, so a loop always visits them in
 that order.
 
+::drill 2
+
 ## Counting: the most common dict pattern
 
 To count how many times each thing appears, use the things as keys and the
@@ -190,6 +194,8 @@ print(counts)
 
 > Try it: predict `counts` for the list `["a", "b", "a", "a"]` before you
 > run the loop on it. What does `counts.get("z", 0)` give afterwards?
+
+::drill 3
 
 ## Grouping
 
@@ -220,6 +226,8 @@ Keys must be values that cannot change: strings, numbers and tuples work,
 lists do not. The dict files each pair according to its key. If a key
 could change after it was stored, the dict could no longer find it. Using a list as a key is a `TypeError`. Values have no such rule;
 anything can be a value, including lists and other dicts.
+
+::drill 4
 
 ## Sets
 
@@ -268,6 +276,8 @@ error. To go through a set, loop over it with `for`, or sort it first.
 
 `{}` is an empty **dict**, not an empty set; dicts came first, so they got the
 short form. An empty set is written `set()`.
+
+::drill 5 6
 
 ## Your turn
 

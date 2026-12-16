@@ -2,7 +2,7 @@
 title: Loops
 summary: Repeat work with for and while, count with range, and steer with break and continue.
 order: 6
-files: [loops.py]
+files: [drills.py, loops.py]
 run: python -i loops.py
 hints:
   - "Each function follows the same pattern: set up a result before the loop, change it inside the loop, and `return` it after the loop. Check what your result starts as, and that the `return` is not indented into the loop."
@@ -117,6 +117,8 @@ says what a single item is.
 Each run of the body is called an **iteration**, and going through a
 collection item by item is called **iterating** over it.
 
+::drill 1
+
 ## range
 
 `range` produces a run of whole numbers to loop over, which is how you
@@ -174,6 +176,8 @@ would see every intermediate total instead.
 > numbers 1 to 5. What must `total` start at now? Predict the result, then
 > run it.
 
+::drill 2 3
+
 ## Building a list
 
 The same pattern builds a list: start with an empty list, `[]`, and `append`
@@ -189,6 +193,8 @@ print(squares)
 ```output
 [0, 1, 4, 9, 16]
 ```
+
+::drill 4
 
 ## Optional: enumerate
 
@@ -234,6 +240,8 @@ is false from the start, the body never runs at all.
 
 > Try it: if `n` started at 3 instead of 1, how many times would the body
 > run, and what would be printed? Work it out round by round, then run it.
+
+::drill 5
 
 Something in the body must eventually make the condition false. If nothing
 does, the loop never ends: an **infinite loop**. Forgetting the line that
@@ -281,6 +289,8 @@ is only reached if the loop ran to the end without returning.
 > Try it: predict what the first loop prints if you change `range(2, 100)`
 > to `range(8, 100)`, and what the second prints if `% 2 == 0` becomes
 > `% 3 == 0`.
+
+::drill 6 7
 
 ## Your turn
 
