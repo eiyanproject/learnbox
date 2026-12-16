@@ -34,6 +34,7 @@ import (
 	"github.com/eiyanproject/learnbox/internal/runner"
 	"github.com/eiyanproject/learnbox/internal/sandbox"
 	"github.com/eiyanproject/learnbox/internal/term"
+	"github.com/eiyanproject/learnbox/internal/tts"
 	"github.com/eiyanproject/learnbox/internal/workspace"
 )
 
@@ -65,6 +66,17 @@ type cfg struct {
 	AccessTeam   string
 	AccessAUD    string
 	TZ           string
+	TTS          ttsCfg
+}
+
+// ttsCfg is the Listen player's: an empty Socket turns it off.
+type ttsCfg struct {
+	Socket       string
+	Voice        string
+	Lang         string
+	CacheDir     string
+	CacheMB      int
+	RenderIDFile string
 }
 
 // intEnv and durEnv fall back to the default on anything unparseable. Unlike
@@ -131,6 +143,14 @@ func config() cfg {
 		AccessTeam:   env("LEARNBOX_ACCESS_TEAM_DOMAIN", ""),
 		AccessAUD:    env("LEARNBOX_ACCESS_AUD", ""),
 		TZ:           env("LEARNBOX_TZ", ""),
+		TTS: ttsCfg{
+			Socket:       env("LEARNBOX_TTS_SOCKET", ""),
+			Voice:        env("LEARNBOX_TTS_VOICE", "af_heart:50,bf_emma:50"),
+			Lang:         env("LEARNBOX_TTS_LANG", "en-gb"),
+			CacheDir:     env("LEARNBOX_TTS_CACHE", data+"/audio"),
+			CacheMB:      intEnv("LEARNBOX_TTS_CACHE_MB", 500),
+			RenderIDFile: env("LEARNBOX_TTS_RENDER_ID", "/opt/learnbox-tts/render.id"),
+		},
 	}
 }
 
@@ -251,6 +271,19 @@ func serve(log *slog.Logger, c cfg) error {
 		}
 	}
 
+	var voice *tts.Service
+	if c.TTS.Socket != "" {
+		voice, err = tts.New(tts.Config{
+			Dir: c.TTS.CacheDir, Voice: c.TTS.Voice, Lang: c.TTS.Lang,
+			RenderID: tts.ReadRenderID(c.TTS.RenderIDFile), MaxBytes: int64(c.TTS.CacheMB) << 20,
+		}, tts.NewClient(c.TTS.Socket, 150*time.Second))
+		if err != nil {
+			return fmt.Errorf("listen cache: %w", err)
+		}
+		go voice.Run(ctx)
+		log.Info("listen on", "socket", c.TTS.Socket, "voice", c.TTS.Voice, "lang", c.TTS.Lang)
+	}
+
 	api := httpapi.New(httpapi.Deps{
 		Version: version, Commit: commit, Log: log, Lib: lib,
 		Sandbox: sb, Workspace: ws, Runner: newRunner(sb, ws, c),
@@ -258,6 +291,7 @@ func serve(log *slog.Logger, c cfg) error {
 		MinFreeDisk: c.MinFreeDisk,
 		AccessHosts: c.AccessHosts, Access: verifier,
 		Location: loc,
+		TTS:      voice,
 	})
 	srv := &http.Server{Addr: c.Addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
 

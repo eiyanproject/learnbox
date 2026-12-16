@@ -31,6 +31,7 @@ import (
 	"github.com/eiyanproject/learnbox/internal/runner"
 	"github.com/eiyanproject/learnbox/internal/sandbox"
 	"github.com/eiyanproject/learnbox/internal/term"
+	"github.com/eiyanproject/learnbox/internal/tts"
 	"github.com/eiyanproject/learnbox/internal/workspace"
 )
 
@@ -60,6 +61,9 @@ type Deps struct {
 	// Location is the timezone a learner's day is counted in; nil means the
 	// machine's own.
 	Location *time.Location
+
+	// TTS reads lessons aloud (the Listen player); nil turns Listen off.
+	TTS *tts.Service
 }
 
 type Server struct {
@@ -130,6 +134,9 @@ func New(d Deps) *Server {
 			return float64(free)
 		})
 	s.reg.MustRegister(buildInfo, s.reqs, s.dur, s.errs, s.checks, s.challenges, sessions, cpuCapped, diskFree)
+	if d.TTS != nil {
+		s.reg.MustRegister(d.TTS.Collectors()...)
+	}
 
 	s.routes()
 	return s
@@ -161,6 +168,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST "+L+"/reset", s.reset)
 	m.HandleFunc("POST "+L+"/challenge/start", s.startChallenge)
 	m.HandleFunc("POST "+L+"/challenge/forfeit", s.forfeitChallenge)
+	s.listenRoutes(m, L)
 	m.HandleFunc("GET /api/term", s.terminal)
 	s.quizRoutes(m)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
