@@ -1,0 +1,5 @@
+# The sidecar's runtime packages, latest at each install (never pinned).
+# install.sh installs these into /opt/learnbox-tts/venv.
+kokoro-onnx
+numpy
+prometheus_client

@@ -31,6 +31,11 @@ import (
 // Short chunks start playing sooner, and rendering memory grows with length.
 const MaxChunk = 300
 
+// FirstChunk is the most a section's first chunk holds. It is short so play
+// starts within seconds: rendering runs at about real time on one core, so
+// the wait for the first sound is about as long as the chunk itself.
+const FirstChunk = 120
+
 // NarrationVersion changes whenever the rules above change what is read, so
 // cached audio made under the old rules is not reused.
 const NarrationVersion = "1"
@@ -278,16 +283,23 @@ func endSentence(s string) string {
 	return s + "."
 }
 
-// chunk groups units into chunks of at most MaxChunk characters, splitting a
-// long unit at sentence ends, then at commas, then at spaces.
+// chunk groups units into chunks of at most MaxChunk characters (FirstChunk
+// for the first), splitting a long unit at sentence ends, then at commas,
+// then at spaces.
 func chunk(units []string) []string {
 	var out []string
 	cur := ""
+	limit := func() int {
+		if len(out) == 0 {
+			return FirstChunk
+		}
+		return MaxChunk
+	}
 	add := func(s string) {
 		switch {
 		case cur == "":
 			cur = s
-		case len(cur)+1+len(s) <= MaxChunk:
+		case len(cur)+1+len(s) <= limit():
 			cur += " " + s
 		default:
 			out = append(out, cur)
@@ -295,7 +307,11 @@ func chunk(units []string) []string {
 		}
 	}
 	for _, u := range units {
-		for _, piece := range split(u) {
+		first := MaxChunk
+		if len(out) == 0 && cur == "" {
+			first = FirstChunk
+		}
+		for _, piece := range split(u, first) {
 			add(piece)
 		}
 	}
@@ -307,22 +323,36 @@ func chunk(units []string) []string {
 
 var sentenceEnd = regexp.MustCompile(`[.!?]\s+`)
 
-// split cuts a unit into pieces no longer than MaxChunk.
-func split(u string) []string {
-	if len(u) <= MaxChunk {
+var clauseEnd = regexp.MustCompile(`[,;:]\s+`)
+
+// split cuts a unit into pieces no longer than first. Only the first piece
+// needs to fit first: later ones go into later chunks, up to MaxChunk.
+func split(u string, first int) []string {
+	if len(u) <= first {
 		return []string{u}
 	}
 	var out []string
 	for _, s := range cutAfter(u, sentenceEnd) {
-		if len(s) <= MaxChunk {
+		lim := MaxChunk
+		if len(out) == 0 {
+			lim = first
+		}
+		if len(s) <= lim {
 			out = append(out, s)
 			continue
 		}
-		for _, p := range cutAfter(s, regexp.MustCompile(`[,;:]\s+`)) {
-			for len(p) > MaxChunk {
-				i := strings.LastIndexByte(p[:MaxChunk], ' ')
+		for _, p := range cutAfter(s, clauseEnd) {
+			for {
+				lim := MaxChunk
+				if len(out) == 0 {
+					lim = first
+				}
+				if len(p) <= lim {
+					break
+				}
+				i := strings.LastIndexByte(p[:lim], ' ')
 				if i <= 0 {
-					i = MaxChunk
+					i = lim
 				}
 				out = append(out, strings.TrimSpace(p[:i]))
 				p = strings.TrimSpace(p[i:])

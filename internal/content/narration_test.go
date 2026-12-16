@@ -156,9 +156,9 @@ func TestNarrationChunksStayShortAndInsideASection(t *testing.T) {
 		t.Errorf("a %d-char paragraph made %d chunks", len(long), len(n.Sections[0].Chunks))
 	}
 	for _, s := range n.Sections {
-		for _, c := range s.Chunks {
-			if len(c) > MaxChunk || strings.TrimSpace(c) == "" {
-				t.Errorf("chunk of %d chars: %q", len(c), c)
+		for i, c := range s.Chunks {
+			if len(c) > MaxChunk || strings.TrimSpace(c) == "" || i == 0 && len(c) > FirstChunk {
+				t.Errorf("chunk %d of %d chars: %q", i, len(c), c)
 			}
 		}
 	}
@@ -187,9 +187,9 @@ func TestNarrationCoversAllContent(t *testing.T) {
 					if len(sec.Chunks) == 0 {
 						t.Errorf("%s: section %q has no chunks", l.ID(), sec.Title)
 					}
-					for _, c := range sec.Chunks {
+					for i, c := range sec.Chunks {
 						chunks++
-						if len(c) > MaxChunk || strings.TrimSpace(c) == "" {
+						if len(c) > MaxChunk || strings.TrimSpace(c) == "" || i == 0 && len(c) > FirstChunk {
 							t.Errorf("%s: bad chunk (%d chars) %q", l.ID(), len(c), c)
 						}
 					}

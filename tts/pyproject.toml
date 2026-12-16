@@ -1,0 +1,14 @@
+# Tool settings for tts/, the learnbox-tts sidecar (the shared homelab Python
+# checks run here). Not a package: install.sh copies nothing, systemd runs
+# learnbox_tts.py from the checkout with the /opt/learnbox-tts venv.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 140
+
+[tool.mypy]
+[[tool.mypy.overrides]]
+module = ["kokoro_onnx", "kokoro_onnx.*", "onnxruntime", "onnxruntime.*", "prometheus_client", "prometheus_client.*"]
+ignore_missing_imports = true
