@@ -25,11 +25,11 @@ After this lesson you can:
 - repeat until something changes with `while`;
 - stop a loop early with `break` or `return`.
 
-Builds on: lesson 5, *Conditionals* (`if` and `%`), lesson 3, *Functions*
+Builds on: lesson 5, *Making decisions* (`if` and `%`), lesson 3, *Functions*
 (`return`), and the `for` preview in lesson 4, *Strings*.
 
 This lesson covers loops. It does not cover building a list in one line
-(lesson 9, *Comprehensions*) or sets (lesson 8, *Dicts and sets*).
+(lesson 9, *Comprehensions*) or sets (lesson 8, *Dictionaries and sets*).
 
 ## Chapter 0: the words in this lesson
 

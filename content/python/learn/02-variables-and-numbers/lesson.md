@@ -29,7 +29,7 @@ reading a traceback.
 
 This lesson covers numbers and variables. It does not cover working with
 text (lesson 4, *Strings*) or comparing values with `==` (lesson 5,
-*Conditionals*).
+*Making decisions*).
 
 ## Chapter 0: the words in this lesson
 

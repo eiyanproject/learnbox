@@ -5,11 +5,33 @@ order: 9
 files: [comprehensions.py]
 run: python -i comprehensions.py
 hints:
-  - "`evens_squared`: `[n * n for n in numbers if n % 2 == 0]`."
-  - "`lengths`: a dict comprehension, `{word: len(word) for word in words}`."
+  - "Write each function as the loop you know first: an empty result, a `for`, an `append`. Then fold it up: the appended value goes first, then the `for` header without its colon, then any `if`."
+  - "`evens_squared`: the `if` is a filter, so it goes at the end: `[n * n for n in numbers if n % 2 == 0]`."
+  - "`lengths`: a dict comprehension has `key: value` before the `for`: `{word: len(word) for word in words}`."
   - "`flatten`: two `for` clauses, in the same order you would nest the loops: `[x for row in grid for x in row]`."
-  - "`multiplication_table(n)`: a list comprehension inside a list comprehension; the outer one makes rows, the inner one makes the values in a row."
+  - "`multiplication_table(n)`: a list comprehension inside a list comprehension. The outer one makes one row per `i`; the inner one makes the values `(i + 1) * (j + 1)` in that row."
 ---
+
+## What you'll learn
+
+"Start with an empty list, loop, append" is the most common pattern you have
+written so far. A comprehension says the same thing in one line, and
+experienced Python code uses it everywhere.
+
+After this lesson you can:
+
+- rewrite an append loop as a list comprehension;
+- keep only some items with an `if` at the end, and choose each value with
+  `if ... else` at the front;
+- build a dict with a dict comprehension;
+- write a nested comprehension that makes a flat list or a grid.
+
+Builds on: lessons 5 to 8. You need the append loop (lesson 6), the `x if
+condition else y` form (lesson 5), lists of lists (lesson 7) and dicts
+(lesson 8).
+
+This lesson covers comprehensions. It does not cover generators in depth;
+those are in Intermediate lesson 4, *Iterators and generators*.
 
 ## Chapter 0: the words in this lesson
 
@@ -51,11 +73,11 @@ again, with examples, where the lesson uses it.
 
 ---
 
-In the loops lesson you built lists by starting with `[]` and appending
-inside a `for` loop. That pattern is so common that Python has a shorter way
-to write it. A **comprehension** builds a whole collection from a loop in one
-expression: one piece of code that produces a value, which you can assign,
-return or pass straight to a function. This loop:
+In lesson 6 you built lists by starting with `[]` and appending inside a
+`for` loop. That pattern is so common that Python has a shorter way to write
+it. A **comprehension** builds a whole collection from a loop in one
+expression. An expression is one piece of code that produces a value, so you
+can assign it, return it or pass it straight to a function. This loop:
 
 ```python
 squares = []
@@ -81,12 +103,16 @@ print(squares)
 
 Read it left to right as "`n * n`, for each `n` in `range(10)`". The square
 brackets say "make a list". Inside them, the part before `for` is what goes
-into the list for each item, and the `for ... in ...` part is the same loop
-header you would write in an ordinary loop, without the colon. There is no
-`append` and no empty list to start from; the comprehension does both.
+into the list for each item. The `for ... in ...` part is the loop header
+you would write in an ordinary loop, without the colon. There is no `append`
+and no empty list to start from; the comprehension does both.
 
 The loop variable, `n` here, only exists inside the comprehension. After the
 line has run, there is no `n` left over.
+
+> Try it: predict what this loop builds, then write it as a comprehension
+> at the `>>>` prompt: start with `doubled = []`, loop `for w in ["a",
+> "bc"]:` and `doubled.append(w * 2)`.
 
 ## Filtering
 
@@ -103,8 +129,8 @@ input:
 ```
 
 To choose between two values for every item, the condition goes at the
-front instead, as a conditional expression (the `x if condition else y`
-form from the lesson on decisions):
+front instead. It is a conditional expression, the `x if condition else y`
+form from lesson 5:
 
 ```pycon
 >>> ["even" if n % 2 == 0 else "odd" for n in range(4)]
@@ -118,6 +144,9 @@ mixed up:
   at all, and has no `else`.
 - An `if ... else` **at the front** is part of the value. Every item goes in,
   and the condition decides *what* goes in for it. The `else` is required.
+
+> Try it: predict `[n for n in range(6) if n > 2]` and
+> `[n if n > 2 else 0 for n in range(6)]`. How long is each list?
 
 ## Dict and set comprehensions
 
@@ -135,10 +164,10 @@ True
 (The set is compared rather than shown, because a set's printed order can
 change between runs.)
 
-## Without brackets: generator expressions
+## Optional: generator expressions
 
-If you only want to feed the values into a function such as `sum()`,
-`max()` or `any()`, you can leave out the square brackets and write the
+Sometimes you only want to feed the values into a function such as `sum()`,
+`max()` or `any()`. Then you can leave out the square brackets and write the
 comprehension directly inside the function's brackets. This is called a
 **generator expression**. It produces the values one at a time as the
 function asks for them, without building a whole list first:
@@ -189,9 +218,9 @@ one, which gives a list of lists, such as a grid:
 [[0, 0, 0], [0, 0, 0]]
 ```
 
-Read that from the outside in. The **outer** comprehension makes the rows -
-two of them, one per `row` - and the value it puts in for each row is the
-whole **inner** comprehension, which makes the three values inside that row.
+Read that from the outside in. The **outer** comprehension makes the rows,
+two of them, one per `row`. The value it puts in for each row is the whole
+**inner** comprehension, which makes the three values inside that row.
 (The loop variables `col` and `row` are not used in the values here; the
 loops are only there to repeat things the right number of times.)
 
@@ -207,13 +236,16 @@ Row 0 gives `0+0, 0+1, 0+2`; row 1 gives `1+0, 1+1, 1+2`. If you are unsure
 what a nested comprehension will do, write it as two ordinary `for` loops
 first, get it right, and then fold it up.
 
+> Try it: predict `[[row * col for col in range(3)] for row in range(3)]`
+> row by row before you run it.
+
 ## When not to
 
 A comprehension is for building a collection, and nothing else. Write an
 ordinary loop instead when:
 
 - each item needs several steps, or temporary variables, to work out;
-- you need `try`/`except` around part of the work (the next lesson);
+- you need `try`/`except` around part of the work (lesson 10);
 - the point of the loop is a **side effect**, something it does rather than
   something it builds, such as printing or writing to a file. A comprehension
   used only for its side effects builds a list of `None`s that nobody wants.
@@ -227,17 +259,34 @@ version is easier to follow, and being short is not worth being hard to read.
 In `comprehensions.py`, write each function body as a single `return`
 statement whose value is a comprehension:
 
-- `evens_squared(numbers)`: squares of the even numbers, in order:
-  `[1, 2, 3, 4]` gives `[4, 16]`
-- `lengths(words)`: a dict from each word to its length: `["hi", "there"]`
-  gives `{"hi": 2, "there": 5}`
-- `flatten(grid)`: turn a list of lists into one flat list holding all the
-  items, in order: `[[1, 2], [3]]` gives `[1, 2, 3]`. This is the two-`for`
+- `evens_squared(numbers)` returns the squares of the even numbers, in
+  order: `[1, 2, 3, 4]` gives `[4, 16]`.
+- `lengths(words)` returns a dict from each word to its length:
+  `["hi", "there"]` gives `{"hi": 2, "there": 5}`.
+- `flatten(grid)` returns one flat list holding all the items of a list of
+  lists, in order: `[[1, 2], [3]]` gives `[1, 2, 3]`. This is the two-`for`
   form from "Nested loops": an outer loop over the rows, then an inner loop
   over the items in each row.
-- `multiplication_table(n)`: the hardest one here, and a nested comprehension
-  like the `row + col` example above. It returns the times table as an n by n
-  grid: `multiplication_table(3)` gives `[[1, 2, 3], [2, 4, 6], [3, 6, 9]]`.
-  The first row is 1 to n, the second row is the same numbers doubled, the
-  third tripled. Counting rows and columns from 0, as `range` does, the
-  number at row `i`, column `j` is `(i + 1) * (j + 1)`.
+- `multiplication_table(n)` returns the times table as an n by n grid:
+  `multiplication_table(3)` gives `[[1, 2, 3], [2, 4, 6], [3, 6, 9]]`. It is
+  the hardest one here, a nested comprehension like the `row + col`
+  example. The first row is 1 to n, the second row is the same numbers
+  doubled, the third tripled. Counting rows and columns from 0, as `range`
+  does, the number at row `i`, column `j` is `(i + 1) * (j + 1)`.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `[value for item in items]` is the append loop in one line; the value
+  comes first, then the loop header.
+- An `if` at the end filters; `a if test else b` at the front chooses a
+  value for every item.
+- `{key: value for ...}` builds a dict; two `for` clauses nest like two
+  loops, outer first.
+- Use a plain loop when each item needs several steps, or when the loop is
+  for printing or writing rather than building.
+
+Next: lesson 10, *Errors and exceptions*, deals with what happens when a
+line fails.

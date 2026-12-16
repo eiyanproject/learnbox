@@ -5,11 +5,32 @@ order: 12
 files: [classes.py]
 run: python -i classes.py
 hints:
+  - "Every method takes `self` first and works through it: data lives in `self.owner`, `self.balance` and `self.history`. In each method that can fail, check first and raise before you change anything."
   - "`__init__(self, owner, balance=0)` stores the values: `self.owner = owner`, `self.balance = balance`, and an empty `self.history = []`."
   - "Methods change `self`: `self.balance += amount` and `self.history.append((\"deposit\", amount))`."
-  - "`__repr__` must return a string, for example `f\"Account({self.owner!r}, {self.balance})\"`."
+  - "`__repr__` must return a string, for example `f\"Account({self.owner!r}, {self.balance})\"`. `__eq__` compares `(self.owner, self.balance)` with the other account's, after checking `isinstance(other, Account)`."
   - "`transfer_to(self, other, amount)`: call `self.withdraw(amount)` first, so an error leaves both accounts unchanged, then `other.deposit(amount)`."
 ---
+
+## What you'll learn
+
+Some data belongs together and comes with its own rules: an account has an
+owner and a balance, and can never drop under zero. A class keeps that data
+and those rules in one place.
+
+After this lesson you can:
+
+- define a class with `__init__` and methods that read and change `self`;
+- create several objects that each keep their own data;
+- define `__repr__` and `__eq__`, so objects print and compare by value;
+- make a method check its input and raise before it changes anything.
+
+Builds on: lesson 3, *Functions*, lesson 7, *Lists and tuples*, and lesson
+10, *Errors and exceptions* (`raise ValueError`).
+
+This lesson covers writing your own classes. It does not cover inheritance
+in depth (Advanced lesson 1, *Inheritance, properties and ABCs*) or
+dataclasses in depth (Intermediate lesson 6, *Dataclasses and enums*).
 
 ## Chapter 0: the words in this lesson
 
@@ -36,7 +57,7 @@ again, with examples, where the lesson uses it.
 | **inheritance** | basing a class on another one, getting all its methods |
 | **subclass** / **base class** | the new class / the class it is based on: `class Square(Rectangle):` |
 | **override** | define a method with the same name as the base class's, replacing it |
-| **decorator** | a line starting with `@` above a definition that changes it: `@dataclass` |
+| **decorator** | a line starting with `@` before a definition that changes it: `@dataclass` |
 | **dataclass** | a class whose `__init__`, `__repr__` and `__eq__` are written for you from its fields |
 | **field** | one piece of a dataclass's data, with a type: `x: int` |
 | **type hint** | a note of the type a value should have; Python does not check it |
@@ -68,16 +89,16 @@ again, with examples, where the lesson uses it.
 
 Every value in Python is an **object**: a bundle of data together with the
 operations that make sense for that data. A list holds its items and knows how
-to `append`, `sort` and `pop` them; a string holds its characters and knows how
-to `upper` and `split` them. A **class** is the blueprint that says what data
+to `append`, `sort` and `pop` them. A string holds its characters and knows
+how to `upper` and `split` them. A **class** is the blueprint that says what data
 an object of that kind holds and what it can do. Each object made from a
 class is called an **instance** of it.
 
-You have used many classes already: `str`, `list` and `dict` are classes,
-`"hi"` is an instance of `str`, and `"hi".upper()` calls a method on that
-`str` object. In this lesson you write classes of your own, so that your
-programs can have types like `Rectangle` or `Account` that bundle their data
-with the functions that work on it.
+You have used many classes already. `str`, `list` and `dict` are classes;
+`"hi"` is an instance of `str`, and `"hi".upper()` calls a method on it. In
+this lesson you write classes of your own. Your programs can then have types
+like `Rectangle` or `Account` that bundle their data with the functions that
+work on it.
 
 ## Defining one
 
@@ -114,9 +135,9 @@ Piece by piece:
   belongs to the class.
 - The functions defined inside a class are its **methods**.
 - `__init__` (two underscores on each side, read "dunder init") sets up a
-  new object. You never call it by name: writing `Rectangle(3, 4)` creates a
-  fresh, empty object and Python calls `__init__` on it for you, passing the
-  `3` and `4` along. Its job is to store the starting data. It returns
+  new object. You never call it by name. Writing `Rectangle(3, 4)` creates a
+  fresh, empty object, and Python calls `__init__` on it for you with the
+  `3` and `4`. Its job is to store the starting data. It returns
   nothing; the call `Rectangle(3, 4)` itself gives you the new object.
 - `self` is the object the method was called on. It is always the first
   parameter, and Python fills it in: `box.area()` is really
@@ -130,6 +151,9 @@ Piece by piece:
 `scale` shows that a method can change the object it belongs to: after
 `box.scale(2)`, `box.width` is 6. It returns nothing, because the change
 itself is the point.
+
+> Try it: predict `box.area()` after one more `box.scale(2)`, then run the
+> example and check. Which attributes did `scale` change?
 
 ## Each object has its own data
 
@@ -183,20 +207,24 @@ print one.
 
 Without `__eq__`, `==` is only true when both sides are the very same object,
 so two separate points with equal coordinates would not be equal. The
-`__eq__` here first checks `isinstance(other, Point)`, "is the other value a
-`Point` at all?", so that comparing a point with something unrelated, like a
-string, gives `False` instead of crashing when it tries to read `other.x`. It
-then compares the coordinates as a tuple, which checks them all in one go.
+`__eq__` here first asks `isinstance(other, Point)`: is the other value a
+`Point` at all? Comparing a point with something unrelated, like a string,
+then gives `False` instead of crashing on `other.x`. Finally it compares the
+coordinates as a tuple, which checks them all in one go.
 
 Inside an f-string, `!r` after a value uses its `repr()` instead of its
 normal text. For a string that adds the quotes: `f"{'Ana'!r}"` gives `'Ana'`
 with the quote marks, which is how `Account('Ana', 5)` gets its quotes in this
 lesson's exercise.
 
-## Class attributes
+> Try it: predict what `print(Point(3, 4))` shows with `__repr__` and
+> without it, and whether `Point(3, 4) == Point(3, 4)` is `True` without
+> `__eq__`. Delete each method in turn to check.
+
+## Optional: class attributes
 
 A variable assigned in the class body itself, outside any method, belongs to
-the class rather than to any one object, and is shared by all of them:
+the class rather than to any one object. All the objects share it:
 
 ```pycon
 >>> class Account:
@@ -215,7 +243,7 @@ the object has no attribute of that name, on its class. Use class attributes
 for values that really are the same for every object, such as a rate or a
 limit. Data that differs per object belongs on `self`, set in `__init__`.
 
-## Inheritance, briefly
+## Optional: inheritance, briefly
 
 A class can be based on another class, written in brackets after its name.
 The new class, the **subclass**, **inherits** every method of the original,
@@ -236,18 +264,18 @@ print(sq.area())              # 9
 
 A square is a rectangle whose sides are equal, so `Square` only changes how
 the object is set up: it takes a single `side`. `super()` gives you the base
-class's version of a method, so `super().__init__(side, side)` runs
-`Rectangle`'s `__init__` with the side as both width and height, and that
+class's version of a method. So `super().__init__(side, side)` runs
+`Rectangle`'s `__init__` with the side as both width and height, which
 stores `self.width` and `self.height` exactly as before.
 
 `Square(3).area()` works, and gives 9, because `area` comes from `Rectangle`.
 `Square` never had to write it. This is the same mechanism you used in the
 last lesson: `class OutOfStock(Exception)` made a subclass of `Exception`.
 
-## dataclasses
+## Optional: dataclasses
 
 Many classes mostly hold data, and writing `__init__`, `__repr__` and
-`__eq__` for each of them is repetitive. The `@dataclass` line placed above a
+`__eq__` for each of them is repetitive. The `@dataclass` line placed before a
 class, called a **decorator**, writes those three methods for you from a list
 of the fields and their types:
 
@@ -276,7 +304,7 @@ see what it saves you.
 
 ## Your turn
 
-In `classes.py`, finish the `Account` class:
+In `classes.py`, finish the `Account` class, a bank account:
 
 - `Account("Ana")` starts with balance `0`; `Account("Ana", 100)` with `100`.
   `history` starts as an empty list. Store them as the attributes `owner`,
@@ -289,9 +317,28 @@ In `classes.py`, finish the `Account` class:
   `balance` or `history`.
 - Both raise `ValueError` for amounts that are zero or negative.
 - `transfer_to(other, amount)` moves money from this account to another
-  `Account`, `other`. If it fails, neither account changes. Reusing your own
-  `withdraw` and `deposit` methods (as `self.withdraw(...)` and
-  `other.deposit(...)`) means the checks and the history come for free.
+  `Account`, `other`. If it fails, neither account changes. Reuse your own
+  methods, `self.withdraw(...)` and `other.deposit(...)`: the checks and
+  the history then come for free.
 - `repr(Account("Ana", 5))` is `"Account('Ana', 5)"`.
 - Two accounts are `==` when owner and balance are both equal (their
   histories do not matter).
+
+Press **Run**, make two accounts at the `>>>` prompt and move money between
+them, then **Check**. You pass when every test passes.
+
+## Key points
+
+- `class Name:` defines a type; `__init__` stores each new object's starting
+  data on `self`, and `Name(...)` creates an object.
+- Every method takes `self` first, the object it was called on, so each
+  object keeps its own attributes.
+- `__repr__` returns the text an object shows as, and `__eq__` decides what
+  `==` means; without them, objects print as an address and compare by
+  identity.
+- A method that can fail checks first and raises before changing anything,
+  so a failed call leaves the object as it was.
+
+Next: that is the end of the Beginner section. Test yourself with the Exam -
+Review papers, which mix these twelve lessons, or go on to Intermediate
+lesson 1, *Functions in depth*.

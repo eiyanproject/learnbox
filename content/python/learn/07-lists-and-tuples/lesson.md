@@ -30,7 +30,7 @@ Builds on: lesson 6, *Loops* (building a list with `append`), and lesson 4,
 *Strings* (indexing and slicing).
 
 This lesson covers lists and tuples. It does not cover dictionaries or sets
-(lesson 8, *Dicts and sets*; `set()` appears once here as a preview) or
+(lesson 8, *Dictionaries and sets*; `set()` appears once here as a preview) or
 building a list in one line (lesson 9, *Comprehensions*).
 
 ## Chapter 0: the words in this lesson
@@ -348,5 +348,5 @@ pass when every test passes.
 - A tuple is a fixed group (`(x, y)`); `x, y = point` unpacks it, and a list
   of lists is indexed row first: `grid[row][col]`.
 
-Next: lesson 8, *Dicts and sets*, looks values up by a key instead of by
+Next: lesson 8, *Dictionaries and sets*, looks values up by a key instead of by
 position.

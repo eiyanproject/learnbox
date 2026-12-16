@@ -51,7 +51,7 @@ again, with examples, where the lesson uses it.
 | **hashable** (cannot change) | what a key must be: strings, numbers, tuples; never a list |
 | **set** | unique items with no order, in curly braces: `{"python", "web"}` |
 | **duplicate** | a value that appears more than once; a set keeps only one |
-| **set algebra** | the operations from Venn diagrams: intersection, union, difference |
+| **set operations** | the operations from Venn diagrams: intersection, union, difference |
 | **intersection** (`&`) | the items in both sets |
 | **union** (`\|`) | the items in either set |
 | **difference** (`-`) | the items in the first set but not the second |
@@ -239,7 +239,7 @@ duplicate does nothing:
 
 Sets answer "is this in here?" (`x in tags`) as fast as a dict looks up a
 key, however large they get. `in` on a list has to check the items one by
-one. Sets also do the set operations from maths lessons with Venn diagrams:
+one. Sets also do the **set operations** from maths lessons with Venn diagrams:
 
 - `&` gives the items in both sets (the intersection);
 - `|` gives the items in either set (the union);
@@ -285,7 +285,7 @@ In `lookup.py`, write:
 - `group_by_first_letter(words)` returns a dict that groups the words by
   their first letter. Each key is a lower-case first letter. Its value is a
   list of the words that start with that letter, in their original order
-  and spelling: `["apple", "Avocado", "banana"]` gives
+  and spelling. `["apple", "Avocado", "banana"]` gives
   `{"a": ["apple", "Avocado"], "b": ["banana"]}`.
 - `common_friends(a, b)` returns a **sorted list** of the names that appear
   in both lists: `common_friends(["Zed", "Ana", "Bo"], ["Bo", "Zed", "Cy"])`

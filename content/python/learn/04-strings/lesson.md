@@ -281,7 +281,7 @@ properly; this is enough to go through a string or a list of words.
 
 To keep only some of the characters, put an `if` inside the loop. The line
 indented under `if` runs only when the test after `if` is `True`. Lesson 5,
-*Conditionals*, covers `if` in full. Here it builds a new string from the
+*Making decisions*, covers `if` in full. Here it builds a new string from the
 digits alone:
 
 ```python
@@ -355,5 +355,5 @@ pass when every test passes.
 - A `for` loop with `+=` builds a new string one piece at a time, and an
   `if` inside it keeps only the pieces you want.
 
-Next: lesson 5, *Conditionals*, makes decisions with `if`, `elif` and
+Next: lesson 5, *Making decisions*, chooses what runs with `if`, `elif` and
 `else`.

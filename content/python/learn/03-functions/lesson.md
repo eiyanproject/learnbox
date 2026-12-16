@@ -30,7 +30,7 @@ Builds on: lesson 2, *Variables and numbers*: variables, arithmetic and
 `round()`.
 
 This lesson covers defining and calling functions. It does not cover
-functions that make decisions (lesson 5, *Conditionals*) or functions that
+functions that make decisions (lesson 5, *Making decisions*) or functions that
 take any number of arguments (Intermediate lesson 1, *Functions in depth*).
 
 ## Chapter 0: the words in this lesson

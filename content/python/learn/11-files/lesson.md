@@ -5,11 +5,32 @@ order: 11
 files: [files.py]
 run: python -i files.py
 hints:
-  - "`count_lines`: `with open(path) as f: return sum(1 for line in f if line.strip())`."
+  - "Open every file with `with open(path) as f:` (add `\"w\"` to write), so it is closed for you. Each function receives the path; the tests create the files in a temporary folder."
+  - "`count_lines`: loop over the open file and add 1 for each line where `line.strip()` is not empty."
   - "`write_report(path, scores)`: open with `\"w\"` and write one `f\"{name}: {score}\\n\"` per item. `sorted(scores.items())` gives them in name order."
-  - "`average_score(csv_path)`: use `csv.DictReader`; each row is a dict, so `float(row[\"score\"])`."
-  - "`update_settings`: `json.loads(path.read_text())` if the file exists, else `{}`; `settings.update(changes)`; then `path.write_text(json.dumps(settings, indent=2))`."
+  - "`average_score(csv_path)`: use `csv.DictReader`; each row is a dict of strings, so `float(row[\"score\"])`. Return `0.0` before dividing if there were no rows."
+  - "`update_settings`: start from `json.loads(path.read_text())` if `path.exists()`, else `{}`; copy each `key, value` of `changes.items()` into it; then `path.write_text(json.dumps(settings, indent=2))`."
 ---
+
+## What you'll learn
+
+Everything a program holds in variables disappears when it ends. Files are
+how a program keeps data between runs, and how it reads data from elsewhere:
+a log, a spreadsheet export, a settings file.
+
+After this lesson you can:
+
+- read and write text files with `with open(...)`;
+- build paths with `pathlib`, and check whether a file exists;
+- read the rows of a CSV file and turn their values into numbers;
+- save a dict as JSON and load it back.
+
+Builds on: lesson 6, *Loops*, lesson 8, *Dictionaries and sets*, and
+lesson 10, *Errors and exceptions* (`FileNotFoundError`).
+
+This lesson covers text files, CSV and JSON. It does not cover writing your
+own modules (Intermediate lesson 8, *Modules and packages*) or binary files
+such as images.
 
 ## Chapter 0: the words in this lesson
 
@@ -86,11 +107,8 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Everything a program holds in variables disappears when it ends. Files are
-how a program keeps data between runs, and how it reads data that something
-else produced: a log, a spreadsheet export, a settings file. This lesson
-covers plain text files and two common formats for structured data, CSV and
-JSON.
+This lesson starts with plain text files, then moves to two common formats
+for structured data, CSV and JSON.
 
 ## Opening a file
 
@@ -109,9 +127,9 @@ program was started from. In this course that is your lesson folder, the one
 the terminal opens in.
 
 An open file uses resources from the operating system, and it should be
-**closed** when you are done with it; data you wrote may not even reach the
-disk until it is. `with` takes care of that: the file stays open for the
-indented block and is closed automatically when the block ends, even if an
+**closed** when you are done with it. Data you wrote may not even reach the
+disk until it is. `with` takes care of that. The file stays open for the
+indented block, and is closed automatically when the block ends, even if an
 exception happens in the middle. Always open files this way.
 
 The second argument is the **mode**, which says what you intend to do with
@@ -160,7 +178,7 @@ which makes the invisible line breaks visible as `\n`.)
 
 There are two common ways to read. `f.read()` gives you the whole file as
 one string. Looping over the file object with `for` gives you one line at a
-time, which works however big the file is, because only one line is in
+time. That works however big the file is, because only one line is in
 memory at once.
 
 `\n` is how a line break is written inside a string: one character meaning
@@ -169,6 +187,9 @@ line break that separated it from the next line. `print()` adds a line break
 of its own, so printing the lines unchanged would show a blank line between
 each pair. `.rstrip("\n")` removes the line break from the right-hand end;
 `.strip()` removes it along with any other spaces at either end.
+
+> Try it: predict what `"  call Ana\n".rstrip("\n")` and
+> `"  call Ana\n".strip()` give, then check them at the `>>>` prompt.
 
 ## Writing
 
@@ -187,15 +208,15 @@ second line
 ```
 
 `f.write()` writes exactly the string you give it and nothing more, so you
-add the `\n` yourself; without it, the next write would carry on along the
+add the `\n` yourself. Without it, the next write would carry on along the
 same line. `write` also only accepts strings, so convert numbers with `str()`
-or an f-string first. The other way is `print(..., file=f)`, which writes to
-the file instead of the terminal and adds the line break for you, the same
-as it does on screen. (`end=""` in the last `print` stops it adding a second
-line break after the file's own.)
+or an f-string first. The other way is `print(..., file=f)`. It writes to the
+file instead of the terminal, and adds the line break for you, as it does on
+screen. (`end=""` in the last `print` stops it adding a second line break
+after the file's own.)
 
-The file had to be closed, by the end of the first `with`, before reading it
-back: until then, what you wrote may still be waiting in memory.
+The first `with` had to end, closing the file, before reading it back. Until
+then, what you wrote may still be waiting in memory.
 
 ## Using code from elsewhere
 
@@ -209,21 +230,20 @@ from pathlib import Path          # now Path exists, on its own
 
 (This block only shows the two forms of `import`; it produces no output.)
 
-A **module** is a file of Python code that somebody else already wrote. `import csv`
-makes the whole module available as `csv.something`; `from pathlib import Path`
-takes one name out of it and gives you that name directly. Either is fine - the
-second saves typing when you only want one thing.
+A **module** is a file of Python code that somebody else already wrote.
+`import csv` makes the whole module available as `csv.something`.
+`from pathlib import Path` takes one name out of it and gives you that name
+directly. Either is fine; the second saves typing when you only want one
+thing.
 
-Put imports at the top of your file. You do not need to install any of the ones
-below: they come with Python.
-
-There is more to this - your own modules, packages, and other people's
-libraries - in the Intermediate section.
+Put imports at the top of your file. You do not need to install any of the
+ones in this lesson: they come with Python. Your own modules, packages and
+other people's libraries come in the Intermediate section.
 
 ## pathlib
 
 A path is text, like `"data/scores.csv"`, but building and taking apart
-paths with string operations is fiddly and error-prone. A `Path`
+paths with string operations is fiddly, and slips are common. A `Path`
 object understands the structure of a path: which part is the folder, which
 is the file name, which is the extension. It is the modern way to handle file
 paths:
@@ -241,8 +261,8 @@ paths:
 PosixPath('data')
 ```
 
-The `/` here is not division: between `Path` objects (or a `Path` and a
-string) it means "and then inside that, this", and puts the right separator
+The `/` here is not division. Between `Path` objects, or a `Path` and a
+string, it means "and then inside that, this". It puts the right separator
 between the parts for you. `.name` is the last part, `.suffix` the extension,
 `.stem` the name without the extension and `.parent` the folder it is in.
 (`PosixPath` is how a path prints on Linux and macOS.)
@@ -298,9 +318,9 @@ ana,9
 bo,7
 ```
 
-You could split each line on commas yourself, but the `csv` module also
-copes with the awkward cases, such as a value that itself contains a comma
-(which CSV puts in quotes). Read it like this:
+You could split each line on commas yourself. The `csv` module also copes
+with the awkward cases, such as a value that itself contains a comma, which
+CSV puts in quotes. Read it like this:
 
 ```python
 import csv
@@ -311,11 +331,11 @@ with open("scores.csv", newline="") as f:
 ```
 
 `csv.DictReader` reads the first line as the column names, then gives you
-each following row as a dict from column name to value. With the file above,
+each following row as a dict from column name to value. With that file,
 this prints `ana 9` and then `bo 7`.
 
-`DictReader` accepts anything that hands out lines, not only an open file,
-so you can try it at the prompt with a list of strings standing in for the
+`DictReader` accepts anything that hands out lines, not only an open file.
+So you can try it at the prompt, with a list of strings standing in for the
 file:
 
 ```pycon
@@ -335,13 +355,16 @@ so convert with `int()` or `float()` before doing arithmetic. `newline=""` is
 what the `csv` module asks for when opening the file: it lets the module
 handle line endings itself.
 
+> Try it: predict `rows[1]["name"]` and `float(rows[1]["score"]) / 2`, then
+> check them at the prompt.
+
 ## JSON
 
 JSON (JavaScript Object Notation) is a text format for structured data, used
-by web APIs and settings files everywhere. It looks almost like Python: JSON
-objects are written like dicts, JSON arrays like lists, and its strings,
-numbers, `true`, `false` and `null` correspond to Python's `str`, `int` and
-`float`, `True`, `False` and `None`. So it maps neatly onto dicts and lists:
+by web APIs and settings files everywhere. It looks almost like Python. JSON
+objects are written like dicts, and JSON arrays like lists. Its strings and
+numbers become `str`, `int` and `float`, and `true`, `false` and `null`
+become `True`, `False` and `None`. So it maps neatly onto dicts and lists:
 
 ```pycon
 >>> import json
@@ -356,7 +379,7 @@ numbers, `true`, `false` and `null` correspond to Python's `str`, `int` and
 {'theme': 'dark', 'size': 14}
 ```
 
-`json.dumps` (dump to a **s**tring) turns Python data into JSON text, and
+`json.dumps` (dump to a **s**tring) turns Python data into JSON text.
 `indent=2` lays it out over several lines, two spaces per level, so people
 can read it. `json.loads` (load from a **s**tring) turns JSON text back into
 Python data. Notice that JSON always writes strings with double quotes, while
@@ -369,6 +392,9 @@ open file instead of a string. With pathlib, `json.loads(p.read_text())` and
 Not every Python value has a JSON form. Dicts, lists, strings, numbers,
 booleans and `None` do; a set, for example, does not, and `json.dumps` raises
 `TypeError` for it. JSON object keys are always strings.
+
+> Try it: predict what `json.loads('{"on": true, "n": null}')` gives, then
+> check it. Which Python values do `true` and `null` become?
 
 ## Try it
 
@@ -384,27 +410,46 @@ in a program, use it.)
 
 In `files.py`, each function receives a path (a `str` or a `Path`):
 
-- `count_lines(path)`: the number of lines that are not blank. A line holding
-  only spaces counts as blank. (`line.strip()` of a blank line is the empty
-  string, which is falsy.)
-- `write_report(path, scores)`: `scores` is a dict of name to number. Write
-  one line per name, sorted by name, as `name: score`, each line ending with
-  a line break. For `{"bo": 7, "ana": 9}` the file reads:
+- `count_lines(path)` returns the number of lines in the file that are not
+  blank. A line holding only spaces counts as blank. (`line.strip()` of a
+  blank line is the empty string, which is falsy.)
+- `write_report(path, scores)` writes a report file. `scores` is a dict of
+  name to number. Write one line per name, sorted by name, as
+  `name: score`, each line ending with a line break. For
+  `{"bo": 7, "ana": 9}` the file reads:
 
   ```text
   ana: 9
   bo: 7
   ```
 
-- `average_score(csv_path)`: the file's first line is the header
-  `name,score`, and every line after it is one row such as `ana,9`. Return
-  the average of the scores as a float rounded to 1 decimal, or `0.0` if
-  there are no rows (dividing by a count of zero would raise an error).
-  Rows scoring 9, 8 and 8 average to `8.3`: 25 divided by 3 is 8.333...
-- `update_settings(path, changes)`: the file holds a JSON object, and
-  `changes` is a dict. Read the object (or start from `{}` if the file does
-  not exist), copy every key of `changes` into it, replacing values already
-  there, write the result back as JSON, and return it. If the file holds
+- `average_score(csv_path)` returns the average score in a CSV file. The
+  file's first line is the header `name,score`, and every line after it is
+  one row such as `ana,9`. Return the average as a float rounded to 1
+  decimal. Return `0.0` if there are no rows, because dividing by a count of
+  zero would raise an error. Rows scoring 9, 8 and 8 average to `8.3`: 25
+  divided by 3 is 8.333...
+- `update_settings(path, changes)` updates a JSON settings file and returns
+  the new settings. The file holds a JSON object, and `changes` is a dict.
+  Read the object, or start from `{}` if the file does not exist. Copy every
+  key of `changes` into it, replacing values already there. Write the result
+  back as JSON, and return it. If the file holds
   `{"theme": "dark", "size": 12}` and `changes` is
   `{"size": 14, "lang": "en"}`, the result is
   `{"theme": "dark", "size": 14, "lang": "en"}`.
+
+Press **Run** and try each function on a small file you make in the
+terminal, then **Check**. You pass when every test passes.
+
+## Key points
+
+- `with open(path) as f:` opens a file and closes it when the block ends.
+  `"w"` empties the file first, and `f.write()` adds no line break for you.
+- Looping over an open file gives one line at a time, each ending in `\n`.
+- `Path` objects join with `/` and answer `.name`, `.suffix` and
+  `.exists()`; `read_text()` and `write_text()` handle a whole small file.
+- `csv.DictReader` gives each row as a dict of strings; `json.dumps` and
+  `json.loads` turn dicts into JSON text and back.
+
+Next: lesson 12, *Classes*, bundles data and the functions that work on it
+into one type of your own.
