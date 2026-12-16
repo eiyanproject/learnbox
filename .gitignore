@@ -2,3 +2,8 @@ bin/
 web/node_modules/
 web/dist/
 /learnbox-ci
+
+# Python build and test leftovers (tts/, lib/)
+__pycache__/
+*.pyc
+.coverage
