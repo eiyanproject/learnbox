@@ -5,11 +5,32 @@ order: 2
 files: [closures.py]
 run: python -i closures.py
 hints:
-  - "`make_counter`: define `count = 0`, then an inner `def increment(): nonlocal count; count += 1; return count`, and return `increment`."
+  - "Every function here defines an inner function and returns it, without brackets. The inner function keeps using the outer function's variables after the outer one has returned."
+  - "`make_counter`: set `count = start`, then an inner `def increment(): nonlocal count; count += 1; return count`, and return `increment`."
   - "`make_multiplier(n)` returns `lambda x: x * n`. The lambda remembers `n`."
   - "`make_accumulator`: keep a list outside the inner function; appending to it needs no `nonlocal` because you never reassign the name."
   - "`make_adders`: the loop-variable trap. Bind the current value with a default argument, `lambda x, i=i: x + i`."
 ---
+
+## What you'll learn
+
+A function can remember values between calls without a class or a global
+variable. That depends on exactly how Python finds a name, which also
+explains some of its most confusing errors.
+
+After this lesson you can:
+
+- say which variable a name refers to, using the LEGB order;
+- explain an `UnboundLocalError` and fix it;
+- write a closure, using `nonlocal` when it reassigns a variable;
+- avoid the late-binding trap when making functions in a loop.
+
+Builds on: lesson 1, *Functions in depth* (functions as values, defaults),
+and Beginner lesson 9, *Comprehensions*.
+
+This lesson covers scope and closures. It does not cover functions that
+wrap other functions (lesson 3, *Decorators*) or classes (Advanced lesson 1,
+*Inheritance, properties and ABCs*).
 
 ## Chapter 0: the words in this lesson
 
@@ -59,10 +80,10 @@ again, with examples, where the lesson uses it.
 
 A name's **scope** is the region of a program where that name can be seen.
 A variable created inside a function exists only inside that function, so two
-functions can each have their own `total` without interfering. This lesson is
-about exactly how Python decides which variable a name refers to, and about a
-powerful thing that falls out of the rules: functions that remember values
-from the place where they were created.
+functions can each have their own `total` without interfering. This lesson
+shows how Python decides which variable a name refers to. A powerful thing
+falls out of the rules: functions that remember values from the place where
+they were created.
 
 ## Where Python looks for a name: LEGB
 
@@ -87,24 +108,27 @@ first one where the name exists:
 ```
 
 There are three different variables called `x` here. `inner` has no `x` of
-its own (no local), so Python looks in the enclosing function, `outer`, finds
-`x = "enclosing"` there, and stops. The global `x` is never reached. When an
+its own (no local), so Python looks in the enclosing function, `outer`. It
+finds `x = "enclosing"` there and stops. The global `x` is never reached. When an
 inner name hides an outer one like this, the inner one is said to
 **shadow** it.
 
 The built-in scope is why `len` and `print` work everywhere without being
 imported. It is also why naming your own variable `list` or `str` is a bad
-idea: your global `list` would shadow the built-in one, and `list(...)` would
-stop working in that module.
+idea. Your global `list` would shadow the built-in one, and `list(...)`
+would stop working in that module.
+
+> Try it: delete the line `x = "enclosing"` and predict what `outer()`
+> returns now. Then type `list = [1]` and try `list("ab")`. What happens?
+> (`del list` brings the built-in back.)
 
 ## Assigning makes a name local
 
 Reading a global variable from inside a function works fine. Assigning to
-one does not do what you might expect. When Python reads a function's
-definition, before running any of it, any name that is assigned to anywhere
-in its body (with `=`, `+=`, as a loop
-variable, and so on) is treated as local for the **whole** function, even on
-lines before the assignment. That gives this confusing error:
+one does not do what you might expect. Python reads a function's definition
+before running any of it. Any name assigned anywhere in its body is treated
+as local for the **whole** function, even on lines before the assignment.
+That includes `=`, `+=` and a loop variable. That gives this confusing error:
 
 ```pycon
 >>> count = 0
@@ -119,8 +143,8 @@ UnboundLocalError: cannot access local variable 'count'...
 
 `count += 1` means `count = count + 1`, so it is an assignment, so `count`
 is local to `bump`. The right-hand side then tries to read the *local*
-`count`, which has not been given a value yet, and Python stops with
-`UnboundLocalError` ("unbound" means "has no value"). The global `count = 0`
+`count`, which has no value yet. Python stops with `UnboundLocalError`
+("unbound" means "has no value"). The global `count = 0`
 is never even considered.
 
 Writing `global count` as the first line of `bump` would fix it: it tells
@@ -132,9 +156,9 @@ one, or keep the state in an object.
 
 ## nonlocal
 
-`nonlocal` is the same idea one level in: it lets an inner function reassign
-a variable that belongs to the function enclosing it, instead of creating a
-new local one:
+`nonlocal` is the same idea one level in. It lets an inner function
+reassign a variable of the function enclosing it, instead of creating a new
+local one:
 
 ```pycon
 >>> def make_counter():
@@ -154,14 +178,14 @@ new local one:
 ```
 
 `make_counter` does not return a number; it returns the `increment` function
-itself (no brackets, so it is not called). `c` is now that function, and each
-`c()` adds one to `count` and returns it. Without `nonlocal`, `count += 1`
-would make a new local `count` inside `increment` and fail exactly as `bump`
-did.
+itself (no brackets, so it is not called). `c` is now that function, and
+each `c()` adds one to `count` and returns it. Without `nonlocal`,
+`count += 1` would make a new local `count` inside `increment`. It would
+fail exactly as `bump` did.
 
 You only need `nonlocal` to **reassign** a name. Mutating an object the name
-refers to, such as `items.append(x)`, does not assign to `items`; it changes
-the list `items` already points at. So it works without `nonlocal`:
+refers to, such as `items.append(x)`, does not assign to `items`. It changes
+the list `items` already points at, so it works without `nonlocal`:
 
 ```pycon
 >>> def make_log():
@@ -180,12 +204,12 @@ the list `items` already points at. So it works without `nonlocal`:
 
 ## Closures
 
-`increment` above is a **closure**: a function bundled with the variables it
+`increment` in `make_counter` is a **closure**: a function bundled with the variables it
 uses from where it was defined. Normally a function's local variables vanish
 when it returns. Here, though, `increment` still needs `count`, so Python
 keeps `count` alive for as long as `increment` exists, even after
 `make_counter` has returned. Each call of `make_counter` creates a new
-`count` and a new `increment` that uses it, which is why `d` started again
+`count` and a new `increment` that uses it. That is why `d` started again
 from 1 instead of carrying on from `c`'s 3.
 
 Closures are a lightweight alternative to a class with one method. The
@@ -203,6 +227,10 @@ function is the method:
 'Hello, Ana!'
 ```
 
+> Try it: make `hi = make_greeter("Hi")` as well, and predict `hi("Bo")`
+> and `hello("Bo")`. Then remove the `nonlocal` line from `make_counter`
+> and predict what `c()` does.
+
 ## The late-binding trap
 
 A closure captures the **variable**, not the value it held at the time the
@@ -216,8 +244,8 @@ does:
 ```
 
 The comprehension creates three separate lambdas, but they all refer to the
-same single variable `i`. None of them looks at `i` until it is **called**,
-and by then the loop has finished, leaving `i` at its last value, 2. So all
+same single variable `i`. None of them looks at `i` until it is **called**.
+By then the loop has finished, leaving `i` at its last value, 2. So all
 three return 2. This is called **late binding**: the name is looked up late,
 at call time.
 
@@ -230,26 +258,43 @@ The usual fix is to capture the current value with a default argument:
 ```
 
 `i=i` looks odd, but it reads as "a parameter called `i`, whose default is
-the current value of the loop's `i`". This uses the rule from the previous
-lesson that made mutable defaults a trap: a default is worked out once, when
-the function is created. Here that is exactly what we want, so each lambda
-gets its own copy of the value at the moment it was made.
+the current value of the loop's `i`". It uses the rule from lesson 1 that
+made mutable defaults a trap: a default is worked out once, when the
+function is created. Here that is exactly what we want. Each lambda gets
+its own copy of the value at the moment it was made.
 
 ## Your turn
 
 In `closures.py`, every function returns a function (or a list of them):
 
-- `make_counter(start=0)`: each call of the returned function gives the next
-  number after `start`. With `count = make_counter(5)`, the first `count()`
-  is `6` and the second is `7`.
-- `make_multiplier(n)`: the returned function multiplies its argument by `n`:
-  `make_multiplier(3)(5)` is `15`
-- `make_accumulator()`: the returned function `add(x)` remembers every value
-  it has been given, across calls, and returns the average of all of them so
-  far. With
-  `add = make_accumulator()`, `add(10)` is `10.0`, then `add(20)` is `15.0`,
-  then `add(60)` is `30.0`.
-- `make_adders(n)`: a list of `n` functions, where the one at index `i` adds
-  `i` to its argument. Calling each function of `make_adders(3)` with `10`
-  gives `10`, `11` and `12`. This is the late-binding trap from above: the
-  obvious version gives `12`, `12`, `12`.
+- `make_counter(start=0)` returns a function that gives the next number
+  after `start` each time it is called. With `count = make_counter(5)`, the
+  first `count()` returns `6` and the second returns `7`.
+- `make_multiplier(n)` returns a function that multiplies its argument by
+  `n`: `make_multiplier(3)(5)` is `15`.
+- `make_accumulator()` returns a function `add(x)` that remembers every
+  value it has been given, across calls. It returns the average of all of
+  them so far. With `add = make_accumulator()`, `add(10)` returns `10.0`,
+  then `add(20)` returns `15.0`, then `add(60)` returns `30.0`.
+- `make_adders(n)` returns a list of `n` functions, where the one at index
+  `i` adds `i` to its argument. Calling each function of `make_adders(3)`
+  with `10` gives `10`, `11` and `12`. The starter has the late-binding
+  bug, so it gives `12`, `12`, `12`: fix it.
+
+Each call of a `make_...` function must start fresh: two counters do not
+share a count. Press **Run** and try them at the `>>>` prompt, then
+**Check**. You pass when every test passes.
+
+## Key points
+
+- Python looks a name up in four scopes, in order: local, enclosing,
+  global, built-in (LEGB).
+- Assigning to a name anywhere in a function makes it local for the whole
+  function; reading it before then is an `UnboundLocalError`.
+- A closure is an inner function that keeps the outer function's
+  variables; it needs `nonlocal` only to reassign one, not to change a list.
+- Functions made in a loop all see the loop variable's last value; capture
+  each value with a default, `lambda x, i=i: ...`.
+
+Next: lesson 3, *Decorators*, uses closures to wrap a function in extra
+behaviour without changing its code.

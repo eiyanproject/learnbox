@@ -5,11 +5,32 @@ order: 4
 files: [generators.py]
 run: python -i generators.py
 hints:
-  - "`countdown(n)`: `while n > 0: yield n; n -= 1`."
-  - "`read_records(lines)`: loop, `line = line.strip()`, skip `not line or line.startswith(\"#\")`, `yield line.split(\",\")`."
-  - "`take(n, iterable)` is `list(itertools.islice(iterable, n))`. `fibonacci()` is an infinite `while True` loop."
-  - "`chunked`: keep a list, append each item, and `yield` it (then start a new one) when it reaches `size`. Yield what is left at the end if it is not empty."
+  - "Each function except `take` is a generator: a `def` with `yield` in it. `yield` hands out one value and pauses until the next one is asked for."
+  - "`countdown(n)`: `while n > 0: yield n; n -= 1`. `fibonacci()` is an infinite `while True` loop that yields `a`, then moves on with `a, b = b, a + b`."
+  - "`read_records(lines)`: loop, `line = line.strip()`, skip `not line or line.startswith(\"#\")` with `continue`, then `yield line.split(\",\")`."
+  - "`take(n, iterable)` is `list(itertools.islice(iterable, n))`."
+  - "`chunked`: keep a list, append each item, and `yield` it (then start a new one) when it reaches `size`. After the loop, yield what is left if it is not empty."
 ---
+
+## What you'll learn
+
+A `for` loop works on lists, strings, dicts, files and ranges through one
+mechanism. Plug into it with a generator, and you can process a file bigger
+than your memory, or a sequence that never ends.
+
+After this lesson you can:
+
+- explain what `iter()`, `next()` and `StopIteration` do in a `for` loop;
+- write a generator function with `yield`, and say when its body runs;
+- build a lazy pipeline that reads only as much as it needs;
+- take the first few items of any iterator with `itertools.islice`.
+
+Builds on: Beginner lesson 6, *Loops*, lesson 9, *Comprehensions*, and
+lesson 11, *Files and data*.
+
+This lesson covers iterators and generators. It does not cover the
+`collections` types (lesson 5, *The collections toolbox*) or sending values
+into a generator (Advanced lesson 6, *Generators in depth*).
 
 ## Chapter 0: the words in this lesson
 
@@ -76,9 +97,7 @@ again, with examples, where the lesson uses it.
 A `for` loop works on lists, strings, dicts, files, ranges and more. This
 lesson shows the single mechanism behind all of them, and how to plug your
 own code into it. The payoff is **generators**: functions that produce a
-sequence of values one at a time, on demand. With them you can process a
-log file far bigger than your memory, or work with a sequence that never
-ends, using ordinary `for` loops.
+sequence of values one at a time, on demand.
 
 ## The iterator protocol
 
@@ -87,7 +106,7 @@ its items one after another. Lists, strings, dicts, sets, files and ranges
 are all iterable.
 
 The handing out is done by a second kind of object, an **iterator**. You get
-one by passing an iterable to `iter()`, and you ask it for the next item with
+one by passing an iterable to `iter()`. You ask it for the next item with
 `next()`. When there are no items left, `next()` raises `StopIteration`.
 That rule, and nothing more, is called the **iterator protocol**:
 
@@ -112,14 +131,14 @@ A `for` loop does exactly this for you. `for x in items:` works like this:
    catches it and ends quietly.
 
 The difference between the two kinds of object matters. A list is iterable
-but is not itself an iterator: you can loop over it as often as you like,
+but is not itself an iterator. You can loop over it as often as you like,
 because each loop gets a fresh iterator that starts at the beginning. An
 **iterator** remembers its position and hands out one value per `next()`.
 Once used up, it stays used up.
 
-`map(function, iterable)` is a built-in that gives you an iterator, which
-applies the function to each item as it is asked for one. Being an iterator,
-it can only be gone through once:
+`map(function, iterable)` is a built-in that gives you an iterator. It
+applies the function to each item as that item is asked for. Being an
+iterator, it can only be gone through once:
 
 ```pycon
 >>> squares = map(lambda x: x * x, [1, 2, 3])
@@ -129,10 +148,14 @@ it can only be gone through once:
 []
 ```
 
-The second `list()` gets nothing, and no error either: the iterator is at
-its end, so it raises `StopIteration` straight away, and `list()` treats that
-as "no items". This catches people out when they loop over the same iterator
+The second `list()` gets nothing, and no error either. The iterator is at
+its end, so it raises `StopIteration` at once, and `list()` treats that as
+"no items". This catches people out when they loop over the same iterator
 twice. If you need the values more than once, store them in a list first.
+
+> Try it: make `it = iter("hey")` and call `next(it)` four times. Predict
+> each result first. Then try `next(iter([1, 2]))` twice: why is it 1 both
+> times?
 
 ## Generators
 
@@ -141,8 +164,8 @@ it is. A generator gets you the same thing from an ordinary-looking function.
 
 A function containing `yield` anywhere in its body is a **generator
 function**. Calling it does not run the body; it returns a **generator**, a
-kind of iterator. The body then runs **lazily**, which means only as far as it
-must, a piece at a time, as values are asked for:
+kind of iterator. The body then runs **lazily**: only as far as it must, a
+piece at a time, as values are asked for:
 
 1. Calling `countdown(3)` creates the generator. None of the body runs yet.
 2. The first `next()` runs the body from the top until it reaches a `yield`.
@@ -168,15 +191,18 @@ starting
 [2, 1]
 ```
 
-`"starting"` was printed by the first `next()`, not by `countdown(3)`: that
-is the laziness. `list(g)` then called `next()` until the generator finished,
-collecting 2 and 1.
+`"starting"` was printed by the first `next()`, not by `countdown(3)`. That
+is the laziness. `list(g)` then called `next()` until the generator
+finished, collecting 2 and 1.
 
 Local variables survive between `yield`s: `n` keeps its value while the
 function is paused. That is what makes generators so convenient. The
-alternative is a class with `__iter__` and `__next__` methods (the special
-methods `iter()` and `next()` call), which has to store its position in
+alternative is a class with `__iter__` and `__next__` methods, the special
+methods `iter()` and `next()` call. It has to store its position in
 attributes by hand.
+
+> Try it: predict what `list(countdown(2))` prints, including the
+> `"starting"` line, then run it. What does a second `list(g)` give?
 
 ## Why lazy matters
 
@@ -197,9 +223,9 @@ memory, or that never end at all. This one counts upwards forever:
 ```
 
 `while True` would freeze an ordinary function, but here each `yield`
-pauses it, so it only runs as far as you ask. Do not call `list(naturals())`,
-though: `list` asks for every value, and there is no last one, so it would
-run until the computer ran out of memory.
+pauses it, so it only runs as far as you ask. Do not call
+`list(naturals())`, though. `list` asks for every value, and there is no
+last one, so it would run until the computer ran out of memory.
 
 ## Generator expressions
 
@@ -224,9 +250,9 @@ object rather than as values, because it has not worked any out yet:
 
 (The `0x...` is a memory address, which is different every time.)
 
-Functions that consume a sequence once - `sum`, `any`, `all`, `max`, `min`,
-`"".join` - take one directly, and the brackets can be dropped when it is the
-only argument:
+Functions that go through a sequence once, such as `sum`, `any`, `all`,
+`max`, `min` and `"".join`, take one directly. The extra brackets can be
+dropped when it is the only argument:
 
 ```pycon
 >>> sum(n * n for n in range(1000))
@@ -241,14 +267,14 @@ False
 `any` is true if at least one value is true, and `all` only if every value
 is.
 
-`any` and `all` also **stop early**: `any` returns as soon as something is
-true, so on a million-line log that matches on line 3, only three lines are
+`any` and `all` also **stop early**. `any` returns as soon as something is
+true. On a million-line log that matches on line 3, only three lines are
 ever read. With a list comprehension you would have built the whole million
 first.
 
 Generators compose into **pipelines**, each stage pulling from the one
-before. This is the shape of a real log-processing script (a fragment: it
-needs a `huge.log` file to run):
+before. This is the shape of a real log-processing script. It is a fragment:
+it needs a `huge.log` file to run.
 
 ```python
 import itertools
@@ -260,9 +286,9 @@ first_ten = itertools.islice(fields, 10)             # stops reading after 10 ma
 ```
 
 None of these lines reads anything. They only connect the stages. Work
-starts when something asks `first_ten` for a value: it asks `fields`, which
-asks `errors`, which reads lines from the file until one contains `ERROR`,
-and the single matching line travels back up the chain. After ten matches,
+starts when something asks `first_ten` for a value. It asks `fields`, which
+asks `errors`, which reads lines from the file until one contains `ERROR`.
+The single matching line travels back up the chain. After ten matches,
 `islice` stops asking, so the rest of the file is never read. However big the
 file, only one line is in memory at a time.
 
@@ -277,11 +303,15 @@ The same pipeline works on a list standing in for the file:
 [['ERROR', 'disk'], ['ERROR', 'net']]
 ```
 
-## yield from
+> Try it: add `print("read", l)` to the pipeline by writing `errors` as a
+> generator function instead. Predict how many lines it reads for
+> `islice(fields, 2)`, then check.
+
+## Optional: yield from
 
 `yield from something` yields every value from another iterable, one by
-one, as if you had written `for x in something: yield x`. It is especially
-handy when a generator calls itself, as this one does for each nested list:
+one, as if you had written `for x in something: yield x`. It is handy when
+a generator calls itself, as this one does for each nested list:
 
 ```python
 def flatten(nested):
@@ -298,11 +328,11 @@ print(list(flatten([1, [2, [3, 4]], 5])))
 [1, 2, 3, 4, 5]
 ```
 
-For the inner list `[2, [3, 4]]`, `flatten` calls itself and passes every
-value that inner call yields straight on to the outer caller, so the values
-come out in order however deep the nesting goes.
+For the inner list `[2, [3, 4]]`, `flatten` calls itself. It passes every
+value that inner call yields on to the outer caller, so the values come out
+in order however deep the nesting goes.
 
-## itertools highlights
+## Optional: itertools highlights
 
 The `itertools` module is a toolbox of ready-made iterators for common jobs.
 Each of these returns an iterator; `list()` shows what it produces. (`import
@@ -338,15 +368,15 @@ What each one does:
 - `chain(a, b)` runs through `a` and then `b`, as one sequence.
 - `takewhile(test, items)` hands out items while the test passes, and stops
   for good at the first one that fails. The `2` at the end is never reached,
-  even though it is below 5.
+  even though it is less than 5.
 - `accumulate(items)` gives running totals: 1, then 1 + 2, then 1 + 2 + 3.
-- `groupby(items)` gives `(key, run)` pairs, one per run of equal items next
-  to each other; `run` is itself an iterator over that run.
+- `groupby(items)` gives `(key, run)` pairs, one per run of equal items
+  next to each other. `run` is itself an iterator over that run.
 - `pairwise(items)` gives each item together with the one after it.
 - `product("ab", repeat=2)` gives every combination of two picks from `"ab"`.
 
-`groupby` only groups **neighbouring** equal keys - sort first if equal items
-can be apart:
+`groupby` only groups **neighbouring** equal keys. Sort first if equal
+items can be apart:
 
 ```pycon
 >>> [key for key, run in it.groupby("abab")]      # no two equal letters touch
@@ -360,23 +390,38 @@ can be apart:
 In `generators.py`, write each of these as a generator function (using
 `yield`), except `take`, which returns a list:
 
-- `countdown(n)`: yields `n, n-1, ..., 1`: `countdown(3)` yields `3`, `2`, `1`,
-  and `countdown(0)` yields nothing at all
-- `read_records(lines)`: for each line, strip the surrounding spaces first.
-  Skip the line if it is now blank or starts with `#`; otherwise split it at
-  the commas and yield the fields as a list. The lines `"a,b"`, `""`,
-  `" # note"` and `" c,d "` yield `["a", "b"]` and then `["c", "d"]`.
-  It must be lazy: yield each record as soon as its line has been read, and
-  do not read further lines until the next record is asked for. A test feeds
-  it a generator that fails if it is read too far.
-- `fibonacci()`: an infinite generator `0, 1, 1, 2, 3, 5, ...`, each number
-  the sum of the two before it
-- `take(n, iterable)`: a **list** of the first `n` items. It must work on
-  infinite generators: `take(5, fibonacci())` is `[0, 1, 1, 2, 3]`. That
-  rules out turning the whole iterable into a list first, which would never
-  finish. If there are fewer than `n` items, return all of them:
-  `take(5, [1, 2])` is `[1, 2]`.
-- `chunked(iterable, size)`: yields lists of `size` items; the last may be
-  shorter: `chunked(range(5), 2)` yields `[0, 1]`, `[2, 3]`, `[4]`. It must
-  work on any iterable, including iterators that cannot be sliced or measured
-  with `len()`, so collect items as you loop rather than slicing.
+- `countdown(n)` yields `n`, `n - 1`, ... down to `1`: `countdown(3)`
+  yields `3`, `2`, `1`, and `countdown(0)` yields nothing at all.
+- `read_records(lines)` strips the spaces from each line first. It skips the
+  line if it is now blank or starts with `#`; otherwise it splits the line
+  at the commas and yields the fields as a list. The lines `"a,b"`, `""`,
+  `" # note"` and `" c,d "` yield `["a", "b"]` and then `["c", "d"]`. It
+  must be lazy: yield each record as soon as its line has been read. A test
+  feeds it a generator that fails if it is read too far.
+- `fibonacci()` yields `0, 1, 1, 2, 3, 5, ...` forever, each number the sum
+  of the two before it.
+- `take(n, iterable)` returns a **list** of the first `n` items. It must
+  work on infinite generators: `take(5, fibonacci())` is `[0, 1, 1, 2, 3]`.
+  So it cannot turn the whole iterable into a list first. With fewer than
+  `n` items, it returns all of them: `take(5, [1, 2])` is `[1, 2]`.
+- `chunked(iterable, size)` yields lists of `size` items, and the last may
+  be shorter: `chunked(range(5), 2)` yields `[0, 1]`, `[2, 3]`, `[4]`. It
+  must work on iterators that cannot be sliced or measured with `len()`, so
+  collect items as you loop.
+
+Press **Run** and try `take(10, fibonacci())` at the `>>>` prompt, then
+**Check**. You pass when every test passes.
+
+## Key points
+
+- A `for` loop calls `iter()` once, then `next()` until `StopIteration`; an
+  iterator can be gone through only once.
+- A function with `yield` returns a generator. Its body runs only when a
+  value is asked for, and pauses at each `yield` with its variables kept.
+- Generators chained into a pipeline read one item at a time, so they can
+  handle huge or endless input.
+- `itertools.islice(iterator, n)` takes the first `n` items of any
+  iterator, even an infinite one.
+
+Next: lesson 5, *The collections toolbox*, covers `Counter`,
+`defaultdict`, `deque` and the other ready-made containers.
