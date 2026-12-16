@@ -363,21 +363,24 @@ bar has focus. The phone's lock screen and headphone buttons work too.
   through a symbol table (`Option<&str>` is "Option of ref str"), tables and
   drills are named rather than read, and Chapter 0's glossary is its own
   section, skipped unless you go back to it. Text is cut into chunks of up to
-  300 characters (120 for a section's first, so it starts sooner).
+  200 characters (120 for a section's first, so it starts sooner); longer
+  ones took the voice service past its memory cap.
 - **The voice.** `tts/learnbox_tts.py`, a separate service: Kokoro-82M
   (kokoro-onnx, fp16, one thread), a 50/50 blend of `af_heart` and `bf_emma`
   in British English, then ffmpeg (80 Hz–10 kHz band-pass, de-esser,
   compressor, two-pass loudness to −16 LUFS) into 32 kbit/s Opus. It runs as
   its own `learnbox-tts` user under `MemoryMax=1000M`, no swap, one core,
   `Nice=10` and no network, listens only on a Unix socket only root can open,
-  is started by systemd on the first request and exits after 10 idle minutes.
+  is started by systemd on the first request and exits after 10 idle minutes
+  (or, once quiet, if a render leaves it above 900 MB). Measured: ~840 MB
+  held, 908 MB at peak.
 - **Cache.** learnbox renders one chunk at a time, the one being waited for
   first, then the next few ahead. Each is stored once in
   `/var/lib/learnbox/audio`, named by a hash of the text, voice, language and
   the voice service's render id (model, voices, code, packages, ffmpeg), so
   anything that changes the sound renders afresh; the least recently played
   go past `LEARNBOX_TTS_CACHE_MB`. A second play comes straight from disk.
-- **Speed.** Rendering runs at about 0.9× real time on one core, so a
+- **Speed.** Rendering runs at about 0.8× real time on one core, so a
   section's first chunk can take a few seconds, and at 1.5× playback can catch
   up with it ("Preparing the audio…"). Cached sections play at once.
 - **English only.** Tracks with Japanese text (the driving test) say so

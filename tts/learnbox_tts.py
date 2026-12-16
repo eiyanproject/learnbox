@@ -13,9 +13,9 @@ plus the homelab service contract: /healthz, /readyz (the model is loaded),
 systemd starts it on the first connection (learnbox-tts.socket) and it exits
 after LEARNBOX_TTS_IDLE seconds without a request, so its memory (~550 MB with
 the model loaded) is held only while someone is listening. It also exits after
-a render that leaves it above LEARNBOX_TTS_RSS_MAX_MB (800): onnxruntime keeps
-what a long input needed, and the unit's MemoryMax would otherwise kill it in
-the middle of a render. The socket starts a fresh one on the next request.
+a render that leaves it above LEARNBOX_TTS_RSS_MAX_MB (900): it holds ~840 MB
+after long chunks, so more means something grew, and the unit's MemoryMax
+would kill it in the middle of a render. The socket starts a fresh one on the next request.
 
 The voice is Kokoro-82M through kokoro-onnx. Each chunk is then cleaned up with
 ffmpeg, a separate program: band-pass, de-esser, compressor, and a two-pass
@@ -407,7 +407,7 @@ def main() -> None:  # pragma: no cover - wiring, exercised end to end
         ),
         daemon=True,
     ).start()
-    state.rss_max = int(env("LEARNBOX_TTS_RSS_MAX_MB", "800")) << 20
+    state.rss_max = int(env("LEARNBOX_TTS_RSS_MAX_MB", "900")) << 20
     srv = make_server(sock, state)
     idle = float(env("LEARNBOX_TTS_IDLE", "600"))
     threading.Thread(target=idle_watch, args=(srv, state, idle), daemon=True).start()
