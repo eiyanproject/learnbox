@@ -57,6 +57,8 @@ export interface Lesson {
   has_tests: boolean;
   /** Practice drills, each of which can be run on its own. */
   drills?: Drill[];
+  /** The workspace file the drills are written in: src/drills.rs or drills.py. */
+  drill_file?: string;
   hints_total: number;
   hints: string[];
   status: Status;

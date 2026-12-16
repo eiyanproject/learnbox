@@ -1,7 +1,7 @@
 import { api, ApiError, quizHref, type CheckResponse, type Lesson, type TestResult } from "../api";
 import { CodeEditor } from "../components/editor";
 import { DrillBox } from "../components/drillbox";
-import { drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
+import { drillSyntax, drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
 import { TermView } from "../components/terminal";
 import { clear, h, html, icon, toast } from "../dom";
@@ -14,8 +14,6 @@ import { store, stored } from "../theme";
 
 type MView = "lesson" | "code" | "term";
 
-/** Practice drills live here; they are edited in the lesson text, not in a tab. */
-const DRILLS = "src/drills.rs";
 
 /** True when the layout is showing one pane at a time (see app.css). */
 const narrow = () => window.matchMedia("(max-width: 860px)").matches;
@@ -81,7 +79,7 @@ class LessonView {
   private resultsBox = h("div", { class: "results" });
   private resultsCount = h("span", { class: "count", hidden: true });
   // Practice drills: one box per drill in the lesson text, over the pieces
-  // of src/drills.rs. trail is each piece's trailing blank lines, kept out of
+  // of the drill file. trail is each piece's trailing blank lines, kept out of
   // the box and put back on save.
   private drillDoc: DrillDoc | null = null;
   private drillBoxes = new Map<number, DrillBox>();
@@ -293,7 +291,7 @@ class LessonView {
         if (!st.dirty) return;
         st.dirty = false;
         const text = this.textOf(name);
-        if (text === null) return; // src/drills.rs has not loaded: nothing to save
+        if (text === null) return; // the drill file has not loaded: nothing to save
         st.saving = api
           .writeFile(this.lesson.id, name, text)
           .then((r) => {
@@ -534,7 +532,9 @@ class LessonView {
         break;
       default:
         headline = tests.length
-          ? "The task does not compile yet; the drills in the lesson ran on their own"
+          ? this.lesson.lang === "rust"
+            ? "The task does not compile yet; the drills in the lesson ran on their own"
+            : "The task's tests could not run yet; the drills in the lesson ran on their own"
           : this.lesson.lang === "rust" ? "Did not compile" : "Tests could not run";
         cls = "failed";
     }
@@ -586,8 +586,13 @@ class LessonView {
     return (this.lesson.drills?.length ?? 0) > 0;
   }
 
+  /** Practice drills live in this file; they are edited in the lesson text, not in a tab. */
+  private get drillFile(): string {
+    return this.lesson.drill_file ?? "src/drills.rs";
+  }
+
   private isDrills(name: string): boolean {
-    return name === DRILLS && this.hasDrills();
+    return name === this.drillFile && this.hasDrills();
   }
 
   /** Put a box in each "::drill" slot the server rendered into the text. */
@@ -597,31 +602,36 @@ class LessonView {
       for (const n of (slot.dataset.drills ?? "").split(" ").map(Number)) {
         const d = drills.get(n);
         if (!d || this.drillBoxes.has(n)) continue;
-        const box = new DrillBox(d, {
-          onChange: () => {
-            this.markDirty(DRILLS);
-            this.paintDrillLines();
+        const box = new DrillBox(
+          d,
+          {
+            onChange: () => {
+              this.markDirty(this.drillFile);
+              this.paintDrillLines();
+            },
+            onSave: () => void this.flush(),
+            onRunDrill: (k) => void this.runDrill(k),
+            onCheck: () => void this.check(),
           },
-          onSave: () => void this.flush(),
-          onRunDrill: (k) => void this.runDrill(k),
-          onCheck: () => void this.check(),
-        });
+          this.drillFile,
+        );
         this.drillBoxes.set(n, box);
         slot.append(box.el);
       }
     }
   }
 
-  /** Load a file's text into the side editor, or, for src/drills.rs, into the boxes. */
+  /** Load a file's text into the side editor, or, for the drill file, into the boxes. */
   private setText(name: string, text: string, replace: boolean) {
     if (!this.isDrills(name)) {
       this.editor.setFile(name, text, { replace });
       return;
     }
-    this.drillDoc = splitDrills(text);
-    // Shared code (types, use lines) after the file's opening comment: shown
-    // read-only in each box, unfolded in the first.
-    const shared = this.drillDoc.head.replace(/^(\/\/.*\r?\n)*/, "").trim();
+    const syn = drillSyntax(this.drillFile);
+    this.drillDoc = splitDrills(text, syn);
+    // Shared code (types, use or import lines) after the file's opening
+    // comment: shown read-only in each box, unfolded in the first.
+    const shared = this.drillDoc.head.replace(syn.intro, "").trim();
     let first = true;
     for (const box of this.drillBoxes.values()) {
       box.setShared(shared, first);
@@ -643,7 +653,7 @@ class LessonView {
     return new Map([...this.drillBoxes].map(([n, box]) => [n, box.body() + (this.drillTrail.get(n) ?? "")]));
   }
 
-  /** A file's text to save; null for src/drills.rs before it has loaded. */
+  /** A file's text to save; null for the drill file before it has loaded. */
   private textOf(name: string): string | null {
     if (!this.isDrills(name)) return this.editor.text(name);
     return drillsText(this.drillDoc, this.drillBodies());
@@ -653,7 +663,7 @@ class LessonView {
   private paintDrillLines() {
     const text = drillsText(this.drillDoc, this.drillBodies());
     if (text === null) return;
-    const doc = splitDrills(text);
+    const doc = splitDrills(text, drillSyntax(this.drillFile));
     for (const [n, box] of this.drillBoxes) box.setFirstLine(firstLine(doc, n));
   }
 
@@ -778,7 +788,7 @@ class LessonView {
     this.disposed = true;
     clearInterval(this.pollTimer);
     clearInterval(this.clockTimer);
-    // The boxes hold src/drills.rs's text: destroy them once it is saved.
+    // The boxes hold the drill file's text: destroy them once it is saved.
     void this.flush().finally(() => {
       for (const box of this.drillBoxes.values()) box.destroy();
     });

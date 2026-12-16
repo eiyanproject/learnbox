@@ -1,11 +1,13 @@
 // One practice drill inside the lesson text: what to write, a small editor
 // holding just that drill's function, its Run button and its result. The
-// page owns src/drills.rs; a box only holds its own piece (see drillsplit.ts).
+// page owns the drill file (src/drills.rs or drills.py); a box only holds its
+// own piece (see drillsplit.ts).
 import { minimalSetup } from "codemirror";
 import { EditorView, highlightActiveLine, lineNumbers } from "@codemirror/view";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { rust } from "@codemirror/lang-rust";
+import { python } from "@codemirror/lang-python";
 import type { Drill, TestResult } from "../api";
 import { h } from "../dom";
 import { sharedExtensions, type EditorHooks } from "./editor";
@@ -22,7 +24,7 @@ function withCode(text: string): (string | HTMLElement)[] {
   return text.split("`").map((part, i) => (i % 2 ? h("code", null, part) : part));
 }
 
-/** The gutter shows src/drills.rs line numbers, so a compiler error's line is one the learner can find. */
+/** The gutter shows the drill file's line numbers, so an error's line is one the learner can find. */
 const gutterFrom = (first: number) => lineNumbers({ formatNumber: (n) => String(n + first - 1) });
 
 export class DrillBox {
@@ -41,19 +43,23 @@ export class DrillBox {
   constructor(
     readonly drill: Drill,
     hooks: DrillHooks,
+    /** The drill file: src/drills.rs or drills.py. */
+    private readonly file = "src/drills.rs",
   ) {
     const n = drill.n;
+    const py = file.endsWith(".py");
     const editorHooks: EditorHooks = {
       onChange: hooks.onChange,
       onSave: hooks.onSave,
       onRun: () => hooks.onRunDrill(n),
       onCheck: hooks.onCheck,
     };
-    this.runBtn = h("button", { class: "btn", title: "Build and test just this drill  (Ctrl+Enter)", onclick: () => hooks.onRunDrill(n) }, "Run");
+    const runTitle = py ? "Test just this drill  (Ctrl+Enter)" : "Build and test just this drill  (Ctrl+Enter)";
+    this.runBtn = h("button", { class: "btn", title: runTitle, onclick: () => hooks.onRunDrill(n) }, "Run");
     this.missing.append(
       "This drill's ",
-      h("code", null, `/// Drill ${n}:`),
-      " line is missing from src/drills.rs. Reset the lesson to get it back.",
+      h("code", null, `${py ? "#" : "///"} Drill ${n}:`),
+      ` line is missing from ${file}. Reset the lesson to get it back.`,
     );
     this.el = h(
       "div",
@@ -84,7 +90,7 @@ export class DrillBox {
           indentOnInput(),
           ...sharedExtensions(editorHooks),
           Prec.highest(EditorView.theme({ "&": { height: "auto" } })),
-          rust(),
+          py ? python() : rust(),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !this.silent) hooks.onChange();
           }),
@@ -106,20 +112,20 @@ export class DrillBox {
   }
 
   /**
-   * The code above the first drill in src/drills.rs (types the drills use),
+   * The code above the first drill in the drill file (types the drills use),
    * shown read-only; open shows it unfolded.
    */
   setShared(code: string, open: boolean) {
     this.shared.hidden = !code;
     this.shared.open = open;
-    this.shared.replaceChildren(h("summary", { class: "lbl" }, "Already written in src/drills.rs"), h("pre", null, h("code", null, code)));
+    this.shared.replaceChildren(h("summary", { class: "lbl" }, `Already written in ${this.file}`), h("pre", null, h("code", null, code)));
   }
 
   body(): string {
     return this.view.state.doc.toString();
   }
 
-  /** The src/drills.rs line the editor's first line is. */
+  /** The drill file's line the editor's first line is. */
   setFirstLine(line: number) {
     if (line < 1 || line === this.first) return;
     this.first = line;

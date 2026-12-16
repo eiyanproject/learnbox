@@ -514,7 +514,7 @@ func (s *Server) lesson(w http.ResponseWriter, r *http.Request) {
 		"id": l.ID(), "lang": l.Lang, "section": l.Section, "slug": l.Slug, "kind": l.Kind,
 		"title": l.Title, "summary": l.Summary, "html": html, "source_html": source,
 		"track_title": trackTitle, "section_title": sectionTitle,
-		"files": l.Files, "run": l.Run, "has_tests": l.HasTest, "drills": l.Drills,
+		"files": l.Files, "run": l.Run, "has_tests": l.HasTest, "drills": l.Drills, "drill_file": l.DrillFile,
 		"hints_total": len(l.Hints), "hints": renderHints(l.Hints, e.HintsRevealed),
 		"status": e.Status, "attempts": e.Attempts,
 		"xp_full": xpFull, "xp": xpNow, "hint_cost": hintCost,

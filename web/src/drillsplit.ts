@@ -1,9 +1,10 @@
-// Cuts a lesson's src/drills.rs into one piece per drill, the same way the
-// runner does (internal/runner/drills.go): everything before the first
-// "/// Drill N:" line is shared, and each drill runs from its marker to the
-// next. A piece's comment is its marker plus the "///" lines right after it
-// (the "/// Uses:" line); its body is the rest, which the page lets the
-// learner edit. joinDrills(splitDrills(x)) === x for any x.
+// Cuts a lesson's drill file (src/drills.rs or drills.py) into one piece per
+// drill, the same way the runner does (internal/runner/drills.go):
+// everything before the first "Drill N:" line is shared, and each drill runs
+// from its marker to the next. A piece's comment is its marker plus the
+// comment lines right after it (the "Uses:" line); its body is the rest,
+// which the page lets the learner edit. joinDrills(splitDrills(x)) === x for
+// any x.
 //
 // No imports: the tests run this under plain node.
 
@@ -18,27 +19,53 @@ export interface DrillDoc {
   pieces: DrillPiece[];
 }
 
-const marker = /^\s*\/\/\/\s*Drill (\d+):/;
-const docLine = /^\s*\/\/\//;
+/** How one language marks its drills. */
+export interface DrillSyntax {
+  /** The "Drill N:" line that starts a drill. */
+  marker: RegExp;
+  /** A comment line after it that belongs to the drill's heading. */
+  docLine: RegExp;
+  /** The file's opening comment lines, which are not shown as shared code. */
+  intro: RegExp;
+}
+
+export const RUST_DRILLS: DrillSyntax = {
+  marker: /^\s*\/\/\/\s*Drill (\d+):/,
+  docLine: /^\s*\/\/\//,
+  intro: /^(\/\/.*\r?\n)*/,
+};
+
+// Python takes only the "# Uses:" line into the heading: an ordinary comment
+// at the top of a drill's body stays in the editor.
+export const PYTHON_DRILLS: DrillSyntax = {
+  marker: /^\s*#\s*Drill (\d+):/,
+  docLine: /^\s*#\s*Uses:/,
+  intro: /^(#.*\r?\n)*/,
+};
+
+/** The syntax for a drill file, by its name. */
+export function drillSyntax(file: string): DrillSyntax {
+  return file.endsWith(".py") ? PYTHON_DRILLS : RUST_DRILLS;
+}
 
 /** Lines with their line endings kept. */
 function lines(src: string): string[] {
   return src.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 }
 
-export function splitDrills(src: string): DrillDoc {
+export function splitDrills(src: string, syn: DrillSyntax = RUST_DRILLS): DrillDoc {
   const doc: DrillDoc = { head: "", pieces: [] };
   let cur: DrillPiece | null = null;
   let inComment = false;
   for (const line of lines(src)) {
-    const m = marker.exec(line);
+    const m = syn.marker.exec(line);
     if (m) {
       cur = { n: Number(m[1]), comment: line, body: "" };
       doc.pieces.push(cur);
       inComment = true;
     } else if (!cur) {
       doc.head += line;
-    } else if (inComment && docLine.test(line)) {
+    } else if (inComment && syn.docLine.test(line)) {
       cur.comment += line;
     } else {
       inComment = false;
@@ -52,7 +79,7 @@ export function joinDrills(doc: DrillDoc): string {
   return doc.head + doc.pieces.map((p) => p.comment + p.body).join("");
 }
 
-/** The 1-based line of src/drills.rs where drill n's body starts; 0 if it has none. */
+/** The 1-based line of the drill file where drill n's body starts; 0 if it has none. */
 export function firstLine(doc: DrillDoc, n: number): number {
   const count = (s: string) => lines(s).length;
   let line = count(doc.head) + 1;

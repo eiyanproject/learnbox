@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitDrills, joinDrills, firstLine, drillsText } from "./drillsplit.ts";
+import { splitDrills, joinDrills, firstLine, drillsText, drillSyntax, PYTHON_DRILLS, RUST_DRILLS } from "./drillsplit.ts";
 
 const fixture = [
   "// Practice drills.",
@@ -77,4 +77,39 @@ test("drillsText: box bodies replace their pieces", () => {
   const doc = splitDrills(fixture);
   const out = drillsText(doc, new Map([[2, "pub fn two() -> i32 {\n    2\n}\n\n"]]));
   assert.equal(out, fixture.replace("pub fn two() -> i32 {\n    todo!()", "pub fn two() -> i32 {\n    2"));
+});
+
+const pyFixture = [
+  "# Practice drills.",
+  "# Keep the marker lines.",
+  "",
+  "import math",
+  "",
+  "",
+  "# Drill 1: `one()` returns `1`",
+  "def one():",
+  "    ...",
+  "",
+  "",
+  "# Drill 2: `two()` returns `2`",
+  "# Uses: a literal",
+  "def two():",
+  "    # an ordinary comment stays in the body",
+  "    ...",
+  "",
+].join("\n");
+
+test("python: round trip and pieces", () => {
+  const doc = splitDrills(pyFixture, PYTHON_DRILLS);
+  assert.equal(joinDrills(doc), pyFixture);
+  assert.deepEqual(doc.pieces.map((p) => p.n), [1, 2]);
+  assert.ok(doc.head.includes("import math"));
+  assert.equal(doc.pieces[1].comment, "# Drill 2: `two()` returns `2`\n# Uses: a literal\n");
+  assert.ok(doc.pieces[1].body.includes("# an ordinary comment"));
+  assert.equal(firstLine(doc, 2), 14);
+});
+
+test("python: the syntax follows the file name", () => {
+  assert.equal(drillSyntax("drills.py"), PYTHON_DRILLS);
+  assert.equal(drillSyntax("src/drills.rs"), RUST_DRILLS);
 });

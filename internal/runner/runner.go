@@ -115,6 +115,9 @@ func (r *Runner) check(ctx context.Context, l *content.Lesson, srcRel string) (*
 		if err := r.ws.CopyIn(l.TestsDir(), checkRel); err != nil {
 			return nil, fmt.Errorf("copy tests: %w", err)
 		}
+		if l.Lang == "python" && hasDrills(l) {
+			return r.pythonWithDrills(ctx, l, checkRel, checkDir)
+		}
 		return r.python(ctx, checkRel, checkDir)
 	}
 
@@ -240,6 +243,42 @@ func (r *Runner) python(ctx context.Context, checkRel, dir string) (*Result, err
 	}
 	if raw, err := r.ws.ReadFileRel(path.Join(checkRel, report)); err == nil {
 		res.Tests = parseJUnit(raw)
+	}
+	finish(res, code)
+	return res, nil
+}
+
+// pythonWithDrills runs the drills first, each loaded on its own, then the
+// task's tests without them. A drill that stops drills.py loading fails
+// alone; the task's tests do not import drills.py at all.
+func (r *Runner) pythonWithDrills(ctx context.Context, l *content.Lesson, checkRel, dir string) (*Result, error) {
+	d, err := r.pyDrills(ctx, l, checkRel, nil)
+	if err != nil || d.Status == "timeout" {
+		return d, err
+	}
+	for _, rel := range []string{content.DrillTests("python"), ".drills"} {
+		if err := r.ws.RemoveAll(path.Join(checkRel, rel)); err != nil {
+			return nil, err
+		}
+	}
+	res, err := r.python(ctx, checkRel, dir)
+	if err != nil || res.Status == "timeout" {
+		return res, err
+	}
+	res.DurationMS += d.DurationMS
+	task, taskPassed := len(res.Tests), res.Passed
+	res.Tests = append(d.Tests, res.Tests...)
+	res.Output += "\n---- drills ----\n" + d.Output
+	res.Passed = false
+	if task == 0 {
+		// The task's tests could not run (a syntax error, say); the drills'
+		// ticks are still there.
+		res.Status = "error"
+		return res, nil
+	}
+	code := 0
+	if !taskPassed {
+		code = 1
 	}
 	finish(res, code)
 	return res, nil

@@ -28,7 +28,7 @@ Plex Mono. Dark and light themes.
 
 ### Python
 
-**Beginner** (12) — Hello, Python; Variables and numbers; Functions; Strings; Making decisions; Loops; Lists and tuples; Dictionaries and sets; Comprehensions; Errors and exceptions; Files and data; Classes
+**Beginner** (12, practice drills in the text from lesson 3 on) — Hello, Python; Variables and numbers; Functions; Strings; Making decisions; Loops; Lists and tuples; Dictionaries and sets; Comprehensions; Errors and exceptions; Files and data; Classes
 
 **Intermediate** (10) — Functions in depth; Scope and closures; Decorators; Iterators and generators; The collections toolbox; Dataclasses and enums; Context managers; Modules and packages; Regular expressions; Recursion and algorithms
 
@@ -580,13 +580,23 @@ A section in `track.yaml` takes `xp:` (what each of its lessons pays, default
 100) and `beginner: true` on the track's entry-level section; the track itself
 takes `badge:`, the name of the badge for finishing every guided lesson in it.
 
-#### Practice drills (Rust Beginner)
+#### Practice drills (Rust Beginner, Python from Beginner lesson 3)
 
 A lesson may have small practice drills next to its main task. Each one sits
 in the lesson text under the section it practises, as a small editor with its
 own **Run**: just that drill is built and tested (by rustc, not cargo), so a
 drill that does not compile never hides the others. A drill Run earns nothing
 and counts no attempt; **Check** runs every drill, then the task.
+
+Python drills work the same way with `drills.py`: each drill starts at a
+`# Drill N: <task>` line, optionally followed by `# Uses: <what it
+practises>`, and the hidden `tests/test_drills.py` holds tests named
+`test_drill_NN_<name>` that `import drills` and call `drills.<function>`.
+Before pytest runs, the file is imported on its own: a drill with a syntax
+error, or one that raises while the file loads, is cut out and fails alone
+with Python's message. Drills must not call each other, since a drill Run
+keeps only that drill. Python lessons start drills at lesson 3, *Functions*:
+a drill is tested by calling a function. The Rust details:
 
 - `starter/src/drills.rs` (and `solution/src/drills.rs`): each drill starts at
   a `/// Drill N: <task>` line, optionally followed by `/// Uses: <what it

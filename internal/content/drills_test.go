@@ -101,7 +101,7 @@ func TestDrillMarkerRenders(t *testing.T) {
 }
 
 func TestDrillSignature(t *testing.T) {
-	got := DrillSignature([]byte(starterDrills))
+	got := DrillSignature("rust", []byte(starterDrills))
 	want := []string{"1 plus_one", "2 area", "3 hello"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -120,7 +120,7 @@ func TestDrillsStale(t *testing.T) {
 		"marker deleted":    {strings.Replace(starterDrills, "/// Drill 2: `area(3, 4)` is `12`\n", "", 1), true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := DrillsStale([]byte(tc.learner), starter); got != tc.want {
+			if got := DrillsStale("rust", []byte(tc.learner), starter); got != tc.want {
 				t.Fatalf("DrillsStale = %v, want %v", got, tc.want)
 			}
 		})
@@ -134,5 +134,76 @@ func TestDrillMarkerNeedsBlankLines(t *testing.T) {
 	_, err := loadLesson(dir)
 	if err == nil || !strings.Contains(err.Error(), "blank line") {
 		t.Fatalf("err = %v, want a blank-line error", err)
+	}
+}
+
+const pyStarterDrills = "# Practice drills.\n\n" +
+	"# Drill 1: `plus_one(4)` returns `5`\n# Uses: `return`\ndef plus_one(n):\n    ...\n\n\n" +
+	"# Drill 2: `area(3, 4)` returns `12`\ndef area(w, h):\n    ...\n\n\n" +
+	"# Drill 3: `hello()` returns `\"hello\"`\ndef hello():\n    ...\n"
+
+const pyTestDrills = "import drills\n\n\n" +
+	"def test_drill_01_plus_one():\n    pass\n\n\ndef test_drill_02_area():\n    pass\n\n\ndef test_drill_03_hello():\n    pass\n"
+
+// pyDrillLesson writes a Python lesson with three drills and the given body.
+func pyDrillLesson(t *testing.T, body string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for rel, s := range map[string]string{
+		"lesson.md":            "---\ntitle: Drills\nfiles: [drills.py, task.py]\n---\n" + body,
+		"starter/drills.py":    pyStarterDrills,
+		"tests/test_drills.py": pyTestDrills,
+		"tests/test_task.py":   "def test_task():\n    pass\n",
+	} {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func TestPythonDrills(t *testing.T) {
+	l, err := loadLesson(pyDrillLesson(t, placedBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Drill{N: 1, Name: "plus one", Task: "`plus_one(4)` returns `5`", Uses: "`return`"}
+	if len(l.Drills) != 3 || l.Drills[0] != want || l.Drills[1].Uses != "" {
+		t.Fatalf("drills = %+v, want first %+v", l.Drills, want)
+	}
+	if l.DrillFile != "drills.py" {
+		t.Fatalf("DrillFile = %q, want drills.py", l.DrillFile)
+	}
+	if _, err := loadLesson(pyDrillLesson(t, "::drill 1\n")); err == nil || !strings.Contains(err.Error(), "drill 2") {
+		t.Fatalf("unplaced Python drills: err = %v", err)
+	}
+}
+
+func TestPythonDrillSignature(t *testing.T) {
+	got := DrillSignature("python", []byte(pyStarterDrills))
+	want := []string{"1 plus_one", "2 area", "3 hello"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	renumbered := strings.NewReplacer("Drill 2:", "Drill 3:", "Drill 3:", "Drill 2:").Replace(pyStarterDrills)
+	if !DrillsStale("python", []byte(renumbered), []byte(pyStarterDrills)) {
+		t.Fatal("renumbered Python drills not stale")
+	}
+	if DrillsStale("python", []byte(strings.Replace(pyStarterDrills, "# Practice drills.", "# Old intro.", 1)), []byte(pyStarterDrills)) {
+		t.Fatal("a changed comment made Python drills stale")
+	}
+}
+
+func TestRustLessonDrillFile(t *testing.T) {
+	l, err := loadLesson(drillLesson(t, placedBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.DrillFile != "src/drills.rs" {
+		t.Fatalf("DrillFile = %q, want src/drills.rs", l.DrillFile)
 	}
 }

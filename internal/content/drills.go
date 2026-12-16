@@ -1,11 +1,13 @@
 package content
 
-// Practice drills (Rust Beginner). The hidden tests/drills.rs names them
-// (drill_NN_name), the starter's src/drills.rs says what each asks: a
-// "/// Drill N: <task>" line, optionally followed by "/// Uses: <what it
-// practises>". The lesson text places each drill once with a line
-// "::drill N [M ...]", which renders as an empty slot the page fills with
-// that drill's editor.
+// Practice drills, for Rust and Python. The hidden tests name them
+// (Rust: fn drill_NN_name in tests/drills.rs; Python: def
+// test_drill_NN_name in tests/test_drills.py), and the starter's drill file
+// (src/drills.rs, or drills.py) says what each asks: a "Drill N: <task>"
+// comment line ("/// " in Rust, "# " in Python), optionally followed by a
+// "Uses: <what it practises>" line. The lesson text places each drill once
+// with a line "::drill N [M ...]", which renders as an empty slot the page
+// fills with that drill's editor.
 
 import (
 	"errors"
@@ -26,26 +28,68 @@ type Drill struct {
 	Uses string `json:"uses,omitempty"`
 }
 
+// drillSyntax is how one language writes its drills.
+type drillSyntax struct {
+	file  string         // the learner's drill file, relative to the workspace
+	tests string         // the hidden tests' file, in tests/
+	test  *regexp.Regexp // a drill's test: number, name
+	task  *regexp.Regexp // the "Drill N:" line: number, task
+	uses  *regexp.Regexp // the "Uses:" line after it
+	fn    *regexp.Regexp // the drill's function (or class) name
+}
+
+var drillSyntaxes = map[string]drillSyntax{
+	"rust": {
+		file:  "src/drills.rs",
+		tests: "drills.rs",
+		test:  regexp.MustCompile(`(?m)^fn drill_(\d+)_(\w+)\(`),
+		task:  regexp.MustCompile(`^\s*///\s*Drill (\d+):\s*(.*?)\s*$`),
+		uses:  regexp.MustCompile(`^\s*///\s*Uses:\s*(.*?)\s*$`),
+		fn:    regexp.MustCompile(`\bfn (\w+)\s*[<(]`),
+	},
+	"python": {
+		file:  "drills.py",
+		tests: "test_drills.py",
+		test:  regexp.MustCompile(`(?m)^def test_drill_(\d+)_(\w+)\(`),
+		task:  regexp.MustCompile(`^\s*#\s*Drill (\d+):\s*(.*?)\s*$`),
+		uses:  regexp.MustCompile(`^\s*#\s*Uses:\s*(.*?)\s*$`),
+		fn:    regexp.MustCompile(`\b(?:def|class) (\w+)\s*[(:\[]`),
+	},
+}
+
+// DrillFile is where a language keeps its drills in the workspace (and in
+// starter/ and solution/), or "" when the language has no drills.
+func DrillFile(lang string) string { return drillSyntaxes[lang].file }
+
+// DrillTests is the hidden tests' file name in tests/, or "".
+func DrillTests(lang string) string { return drillSyntaxes[lang].tests }
+
 var (
-	drillTest     = regexp.MustCompile(`(?m)^fn drill_(\d+)_(\w+)\(`)
-	drillTaskLine = regexp.MustCompile(`^\s*///\s*Drill (\d+):\s*(.*?)\s*$`)
-	drillUsesLine = regexp.MustCompile(`^\s*///\s*Uses:\s*(.*?)\s*$`)
-	drillFnLine   = regexp.MustCompile(`\bfn (\w+)\s*[<(]`)
-	drillMarker   = regexp.MustCompile(`^::drill((?: +\d+)+) *$`)
-	drillSlot     = regexp.MustCompile(`<p>::drill((?: +\d+)+) *</p>`)
+	drillMarker = regexp.MustCompile(`^::drill((?: +\d+)+) *$`)
+	drillSlot   = regexp.MustCompile(`<p>::drill((?: +\d+)+) *</p>`)
 )
 
-// readDrills lists the drills in a lesson's tests/drills.rs, in order, with
-// their task text from the starter, and checks the lesson text places each
-// one exactly once.
+// readDrills lists the drills in a lesson's hidden drill tests, in order,
+// with their task text from the starter, and checks the lesson text places
+// each one exactly once.
+// The language is not known yet when a lesson is read, so the hidden test
+// file that exists says which syntax the drills use.
 func readDrills(l *Lesson) ([]Drill, error) {
-	src, err := os.ReadFile(filepath.Join(l.TestsDir(), "drills.rs"))
-	if err != nil {
+	var syn drillSyntax
+	var src []byte
+	for _, lang := range []string{"rust", "python"} {
+		raw, err := os.ReadFile(filepath.Join(l.TestsDir(), drillSyntaxes[lang].tests))
+		if err == nil {
+			syn, src = drillSyntaxes[lang], raw
+			break
+		}
+	}
+	if src == nil {
 		return nil, nil
 	}
 	var out []Drill
 	seen := map[int]bool{}
-	for _, m := range drillTest.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range syn.test.FindAllStringSubmatch(string(src), -1) {
 		n, _ := strconv.Atoi(m[1])
 		if !seen[n] {
 			seen[n] = true
@@ -55,37 +99,38 @@ func readDrills(l *Lesson) ([]Drill, error) {
 	if len(out) == 0 {
 		return nil, nil
 	}
-	starter, err := os.ReadFile(filepath.Join(l.StarterDir(), "src", "drills.rs"))
+	starter, err := os.ReadFile(filepath.Join(l.StarterDir(), filepath.FromSlash(syn.file)))
 	if err != nil {
-		return nil, fmt.Errorf("drills: starter src/drills.rs: %w", err)
+		return nil, fmt.Errorf("drills: starter %s: %w", syn.file, err)
 	}
-	text := drillTexts(string(starter))
+	text := syn.texts(string(starter))
 	for i := range out {
 		t, ok := text[out[i].N]
 		if !ok {
-			return nil, fmt.Errorf("drills: drill %d is tested but has no \"/// Drill %d:\" line in starter/src/drills.rs", out[i].N, out[i].N)
+			return nil, fmt.Errorf("drills: drill %d is tested but has no \"Drill %d:\" line in starter/%s", out[i].N, out[i].N, syn.file)
 		}
 		out[i].Task, out[i].Uses = t[0], t[1]
 	}
 	if err := checkPlacement(l.Body, out); err != nil {
 		return nil, err
 	}
+	l.DrillFile = syn.file
 	return out, nil
 }
 
-// drillTexts maps each "/// Drill N:" in src to its task and uses text.
-func drillTexts(src string) map[int][2]string {
+// texts maps each "Drill N:" line in src to its task and uses text.
+func (syn drillSyntax) texts(src string) map[int][2]string {
 	out := map[int][2]string{}
 	lines := strings.Split(src, "\n")
 	for i, line := range lines {
-		m := drillTaskLine.FindStringSubmatch(line)
+		m := syn.task.FindStringSubmatch(line)
 		if m == nil {
 			continue
 		}
 		n, _ := strconv.Atoi(m[1])
 		uses := ""
 		if i+1 < len(lines) {
-			if u := drillUsesLine.FindStringSubmatch(lines[i+1]); u != nil {
+			if u := syn.uses.FindStringSubmatch(lines[i+1]); u != nil {
 				uses = u[1]
 			}
 		}
@@ -169,14 +214,18 @@ func drillSlots(html string) string {
 	})
 }
 
-// DrillSignature lists each drill of a src/drills.rs as "N fn_name": the
-// number from its "/// Drill N:" line and the first function after it. Two
+// DrillSignature lists each drill of a drill file as "N fn_name": the
+// number from its "Drill N:" line and the first function after it. Two
 // files with the same signature hold the same drills.
-func DrillSignature(src []byte) []string {
+func DrillSignature(lang string, src []byte) []string {
+	syn, ok := drillSyntaxes[lang]
+	if !ok {
+		return nil
+	}
 	var out []string
 	pending := ""
 	for _, line := range strings.Split(string(src), "\n") {
-		if m := drillTaskLine.FindStringSubmatch(line); m != nil {
+		if m := syn.task.FindStringSubmatch(line); m != nil {
 			if pending != "" {
 				out = append(out, pending+" ?")
 			}
@@ -186,7 +235,7 @@ func DrillSignature(src []byte) []string {
 		if pending == "" {
 			continue
 		}
-		if m := drillFnLine.FindStringSubmatch(line); m != nil {
+		if m := syn.fn.FindStringSubmatch(line); m != nil {
 			out = append(out, pending+" "+m[1])
 			pending = ""
 		}
@@ -197,9 +246,9 @@ func DrillSignature(src []byte) []string {
 	return out
 }
 
-// DrillsStale reports whether a learner's src/drills.rs no longer holds the
+// DrillsStale reports whether a learner's drill file no longer holds the
 // starter's drills (renumbered, added, removed, or a marker line lost).
 // Changed comments alone do not count.
-func DrillsStale(learner, starter []byte) bool {
-	return !slices.Equal(DrillSignature(learner), DrillSignature(starter))
+func DrillsStale(lang string, learner, starter []byte) bool {
+	return !slices.Equal(DrillSignature(lang, learner), DrillSignature(lang, starter))
 }

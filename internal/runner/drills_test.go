@@ -203,3 +203,131 @@ func TestDrillsRunWhileLibDoesNotCompile(t *testing.T) {
 		t.Errorf("drill 1 alone: %v %+v", err, one)
 	}
 }
+
+// pythonRunner is rustRunner for the Python drills: it needs python and
+// pytest, and is skipped under -short.
+func pythonRunner(t *testing.T) (*Runner, *workspace.Manager, *content.Library) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("runs pytest; skipped with -short")
+	}
+	if err := exec.Command("python", "-c", "import pytest").Run(); err != nil {
+		t.Skip("python with pytest not installed")
+	}
+	u, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb, err := sandbox.New(u.Username, sandbox.Limits{}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb.Home = t.TempDir()
+	ws, err := workspace.New(sb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lib, err := content.Load("../../content")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(sb, ws, 2*time.Minute), ws, lib
+}
+
+func TestEveryPythonDrillPassesOnItsOwn(t *testing.T) {
+	r, ws, lib := pythonRunner(t)
+	ctx := context.Background()
+	dirs, _ := filepath.Glob("../../content/python/*/*")
+	seen := 0
+	for _, dir := range dirs {
+		l := lib.Lesson("python/" + filepath.Base(filepath.Dir(dir)) + "/" + filepath.Base(dir))
+		if l == nil || !hasDrills(l) {
+			continue
+		}
+		seen++
+		rel := "sol/" + l.Section + "-" + l.Slug
+		place(t, ws, l.SolutionDir(), rel, nil)
+		full, err := r.CheckDir(ctx, l, rel)
+		if err != nil || !full.Passed {
+			t.Errorf("%s solution: %v %+v", l.ID(), err, full)
+		}
+		start := "start/" + l.Section + "-" + l.Slug
+		if err := ws.CopyIn(l.StarterDir(), start); err != nil {
+			t.Fatal(err)
+		}
+		if res, err := r.CheckDir(ctx, l, start); err != nil || res.Passed || len(drillTests(res)) == 0 {
+			t.Errorf("%s starter: want the drills run and the lesson failed: %v %+v", l.ID(), err, res)
+		}
+		for _, d := range l.Drills {
+			res, err := r.CheckDrill(ctx, l, rel, d.N)
+			if err != nil {
+				t.Fatalf("%s drill %d: %v", l.ID(), d.N, err)
+			}
+			if !res.Passed || len(res.Tests) == 0 {
+				t.Errorf("%s drill %d: %s\n%s", l.ID(), d.N, res.Status, res.Output)
+			}
+			for _, tr := range res.Tests {
+				if !strings.HasPrefix(tr.Name, fmt.Sprintf("drill %02d ", d.N)) {
+					t.Errorf("%s drill %d ran %q too", l.ID(), d.N, tr.Name)
+				}
+			}
+		}
+	}
+	if seen == 0 {
+		t.Fatal("no Python lesson has drills")
+	}
+}
+
+func TestABrokenPythonDrillFailsAlone(t *testing.T) {
+	r, ws, lib := pythonRunner(t)
+	l := lib.Lesson("python/learn/03-functions")
+	for name, broken := range map[string]string{
+		"syntax error":     "    return (",
+		"raises on import": "    pass\nraise RuntimeError('boom')",
+		"bad indentation":  "  return 1\n    return 2",
+	} {
+		t.Run(name, func(t *testing.T) {
+			rel := "pybroken/" + strings.ReplaceAll(name, " ", "-")
+			place(t, ws, l.SolutionDir(), rel, map[string]func(string) string{
+				"drills.py": func(s string) string {
+					// Drill 3's body: the line after its def.
+					i := strings.Index(s, "# Drill 3:")
+					j := i + strings.Index(s[i:], "):\n") + 3
+					return s[:j] + broken + "\n" + s[j:]
+				},
+			})
+			res, err := r.CheckDir(context.Background(), l, rel)
+			if err != nil {
+				t.Fatal(err)
+			}
+			drills := drillTests(res)
+			if len(drills) != len(l.Drills) {
+				t.Fatalf("got %d drill results, want %d:\n%s", len(drills), len(l.Drills), res.Output)
+			}
+			for name, tr := range drills {
+				three := strings.HasPrefix(name, "drill 03 ")
+				if tr.Passed == three {
+					t.Errorf("%s: passed=%v\n%s", name, tr.Passed, tr.Message)
+				}
+				if three && !strings.Contains(tr.Message, "does not load") {
+					t.Errorf("%s: message %q", name, tr.Message)
+				}
+			}
+			if res.Passed {
+				t.Error("lesson passed with a broken drill")
+			}
+			task := 0
+			for _, tr := range res.Tests {
+				if !strings.HasPrefix(tr.Name, "drill ") {
+					task++
+					if !tr.Passed {
+						t.Errorf("task test %s failed", tr.Name)
+					}
+				}
+			}
+			if task == 0 {
+				t.Errorf("no task tests ran:\n%s", res.Output)
+			}
+		})
+	}
+}

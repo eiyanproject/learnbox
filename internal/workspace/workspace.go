@@ -91,21 +91,22 @@ func (m *Manager) Ensure(l *content.Lesson) (string, error) {
 	return m.Dir(l), m.home.Rename(tmp, rel)
 }
 
-// retireStaleDrills moves the learner's src/drills.rs to src/drills.rs.old
-// when the lesson's drills have changed since it was copied (renumbered,
-// added, removed), so copyMissing brings in the new starter. The old file is
-// kept, never deleted; an earlier .old is replaced.
+// retireStaleDrills moves the learner's drill file (src/drills.rs or
+// drills.py) to the same name plus .old when the lesson's drills have
+// changed since it was copied (renumbered, added, removed), so copyMissing
+// brings in the new starter. The old file is kept, never deleted; an earlier
+// .old is replaced.
 func (m *Manager) retireStaleDrills(l *content.Lesson, rel string) error {
-	if len(l.Drills) == 0 {
+	if len(l.Drills) == 0 || l.DrillFile == "" {
 		return nil
 	}
-	starter, err := os.ReadFile(filepath.Join(l.StarterDir(), "src", "drills.rs"))
+	starter, err := os.ReadFile(filepath.Join(l.StarterDir(), filepath.FromSlash(l.DrillFile)))
 	if err != nil {
 		return nil
 	}
-	cur := path.Join(rel, "src", "drills.rs")
+	cur := path.Join(rel, l.DrillFile)
 	learner, err := m.home.ReadFile(cur)
-	if err != nil || !content.DrillsStale(learner, starter) {
+	if err != nil || !content.DrillsStale(l.Lang, learner, starter) {
 		return nil
 	}
 	return m.home.Rename(cur, cur+".old")

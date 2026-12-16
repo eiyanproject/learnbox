@@ -123,9 +123,12 @@ type Lesson struct {
 	// found in Body can be reported at its real line in the file.
 	BodyLine int  `yaml:"-" json:"-"`
 	HasTest  bool `yaml:"-" json:"has_tests"`
-	// Drills are the practice drills in tests/drills.rs, in order. Each can
-	// be run on its own, before the whole lesson is checked.
+	// Drills are the practice drills in the hidden drill tests, in order.
+	// Each can be run on its own, before the whole lesson is checked.
 	Drills []Drill `yaml:"-" json:"drills,omitempty"`
+	// DrillFile is the workspace file the drills are written in, set when
+	// the lesson has drills: src/drills.rs or drills.py (see readDrills).
+	DrillFile string `yaml:"-" json:"drill_file,omitempty"`
 }
 
 // ID is lang/section/slug, the key used everywhere else.

@@ -1,12 +1,18 @@
 package runner
 
-// Practice drills, Rust only. A lesson's src/drills.rs holds small functions,
-// each under a "/// Drill N:" line, and its hidden tests/drills.rs their
-// tests, named drill_NN_*. Built by cargo they would be one crate: a drill
-// that does not compile would hide every other drill's result, and lib.rs
-// would have to compile first. So rustc builds them alone instead. A drill
-// that does not compile is cut out and the rest built again, and a single
-// drill can be run by itself.
+// Practice drills, Rust and Python. A lesson's src/drills.rs holds small
+// functions, each under a "/// Drill N:" line, and its hidden tests/drills.rs
+// their tests, named drill_NN_*. Built by cargo they would be one crate: a
+// drill that does not compile would hide every other drill's result, and
+// lib.rs would have to compile first. So rustc builds them alone instead. A
+// drill that does not compile is cut out and the rest built again, and a
+// single drill can be run by itself.
+//
+// Python works the same way with drills.py ("# Drill N:" lines) and
+// tests/test_drills.py (test_drill_NN_*): a drill with a syntax error, or one
+// that raises while the file loads, would stop the whole file importing, so
+// the file is first imported on its own, the drill the traceback points into
+// is cut out, and pytest runs the rest.
 
 import (
 	"context"
@@ -28,6 +34,11 @@ var (
 	drillMark    = regexp.MustCompile(`^\s*///\s*Drill (\d+):`)
 	drillFn      = regexp.MustCompile(`^fn (drill_(\d+)_\w+)\(`)
 	cargoEdition = regexp.MustCompile(`(?m)^edition\s*=\s*"(\d+)"`)
+
+	pyDrillMark = regexp.MustCompile(`^\s*#\s*Drill (\d+):`)
+	pyDrillFn   = regexp.MustCompile(`^def (test_drill_(\d+)_\w+)\(`)
+	// A traceback frame in the drill files: File ".../drills.py", line 12
+	pyFrame = regexp.MustCompile(`File "(?:[^"]*/)?((?:test_)?drills\.py)", line (\d+)`)
 )
 
 var ErrNoDrill = errors.New("no such drill")
@@ -123,6 +134,25 @@ type rustcDiag struct {
 	} `json:"spans"`
 }
 
+func pyMarkedDrill(lines []string, i int) (int, bool) {
+	m := pyDrillMark.FindStringSubmatch(lines[i])
+	if m == nil {
+		return 0, false
+	}
+	n, _ := strconv.Atoi(m[1])
+	return n, true
+}
+
+// A Python drill test starts at its def line.
+func pyTestedDrill(lines []string, i int) (int, bool) {
+	m := pyDrillFn.FindStringSubmatch(lines[i])
+	if m == nil {
+		return 0, false
+	}
+	n, _ := strconv.Atoi(m[2])
+	return n, true
+}
+
 // CheckDrill builds and tests one drill of a lesson, from the files in srcRel
 // (relative to the learner's home). It never counts as a check of the lesson.
 func (r *Runner) CheckDrill(ctx context.Context, l *content.Lesson, srcRel string, n int) (*Result, error) {
@@ -138,6 +168,9 @@ func (r *Runner) CheckDrill(ctx context.Context, l *content.Lesson, srcRel strin
 	checkRel, err := r.prepare(l, srcRel)
 	if err != nil {
 		return nil, err
+	}
+	if l.Lang == "python" {
+		return r.pyDrills(ctx, l, checkRel, map[int]bool{n: true})
 	}
 	return r.drills(ctx, l, checkRel, map[int]bool{n: true})
 }
@@ -285,15 +318,19 @@ func (r *Runner) drills(ctx context.Context, l *content.Lesson, checkRel string,
 }
 
 // drillResult fills res with the tests that ran and, for each drill that did
-// not compile, its tests failed with the compiler's message.
+// not compile (Python: did not load), its tests failed with the message.
 func (r *Runner) drillResult(res *Result, want map[int]bool, names map[int][]string, failed map[int]string, ran []TestResult, code int) *Result {
+	return r.drillResultAs(res, want, names, failed, ran, code, "does not compile")
+}
+
+func (r *Runner) drillResultAs(res *Result, want map[int]bool, names map[int][]string, failed map[int]string, ran []TestResult, code int, why string) *Result {
 	res.Tests = ran
-	for n, why := range failed {
+	for n, msg := range failed {
 		if !want[n] {
 			continue
 		}
 		for _, name := range names[n] {
-			res.Tests = append(res.Tests, TestResult{Name: prettyTestName(name), Passed: false, Message: "does not compile:\n" + trimCompileError(why)})
+			res.Tests = append(res.Tests, TestResult{Name: prettyTestName(name), Passed: false, Message: why + ":\n" + trimCompileError(msg)})
 		}
 	}
 	sort.SliceStable(res.Tests, func(i, j int) bool { return res.Tests[i].Name < res.Tests[j].Name })
@@ -324,4 +361,149 @@ func (r *Runner) prepareRust(l *content.Lesson, checkRel string) error {
 		return r.ws.RemoveAll(path.Join(checkRel, "tests", "drills.rs"))
 	}
 	return nil
+}
+
+// pyLoad imports the drill tests (and so drills.py) without running them,
+// to find a drill that stops the file loading. Its exit code is 0 when both
+// import.
+const pyLoad = "import test_drills"
+
+// pyDrills runs the Python drills in want (all of them when nil) from the
+// copy of the workspace at checkRel. A drill whose code stops the file
+// loading fails each of its tests with Python's error.
+func (r *Runner) pyDrills(ctx context.Context, l *content.Lesson, checkRel string, want map[int]bool) (*Result, error) {
+	if want == nil {
+		want = map[int]bool{}
+		for _, d := range l.Drills {
+			want[d.N] = true
+		}
+	}
+	rawTests, err := os.ReadFile(filepath.Join(l.TestsDir(), content.DrillTests("python")))
+	if err != nil {
+		return nil, err
+	}
+	tests := splitDrills(string(rawTests), pyTestedDrill)
+	names := map[int][]string{}
+	for i := range tests.lines {
+		if n, ok := pyTestedDrill(tests.lines, i); ok {
+			names[n] = append(names[n], pyDrillFn.FindStringSubmatch(tests.lines[i])[1])
+		}
+	}
+
+	res := &Result{}
+	failed := map[int]string{}
+	fail := func(n int, why string) {
+		if failed[n] == "" {
+			failed[n] = why
+		}
+	}
+	file := content.DrillFile("python")
+	src, err := r.ws.ReadFileRel(checkRel + "/" + file)
+	if err != nil {
+		for n := range want {
+			fail(n, file+" is missing. Reset the lesson to get it back.")
+		}
+		return r.drillResultAs(res, want, names, failed, nil, 1, "does not load"), nil
+	}
+	learner := splitDrills(string(src), pyMarkedDrill)
+
+	workRel := checkRel + "/.drills"
+	work := r.sb.Home + "/" + workRel
+	if err := r.ws.MkdirAll(workRel); err != nil {
+		return nil, err
+	}
+	var out strings.Builder
+	for {
+		active := map[int]bool{}
+		for n := range want {
+			if failed[n] == "" {
+				active[n] = true
+			}
+		}
+		if len(active) == 0 {
+			res.Output = out.String()
+			return r.drillResultAs(res, want, names, failed, nil, 1, "does not load"), nil
+		}
+		if err := r.ws.WriteFileRel(workRel+"/"+file, []byte(learner.keep(active))); err != nil {
+			return nil, err
+		}
+		if err := r.ws.WriteFileRel(workRel+"/test_drills.py", []byte(tests.keep(active))); err != nil {
+			return nil, err
+		}
+		o, code, timedOut, dur, err := r.exec(ctx, work, nil, "python", "-B", "-c", pyLoad)
+		if err != nil {
+			return nil, err
+		}
+		res.DurationMS += dur.Milliseconds()
+		if timedOut {
+			res.Status, res.Output = "timeout", out.String()+o
+			return res, nil
+		}
+		if code == 0 {
+			break
+		}
+		msg := pyLoadError(o)
+		out.WriteString(msg + "\n")
+		// The last frame in drills.py is where it went wrong; a frame only
+		// in the tests (or none) fails every drill still running.
+		owner := -1
+		for _, m := range pyFrame.FindAllStringSubmatch(o, -1) {
+			line, _ := strconv.Atoi(m[2])
+			n := -1
+			if m[1] == file {
+				n = learner.owner(line)
+			} else if owner < 0 {
+				n = tests.owner(line)
+			}
+			if n >= 0 && active[n] {
+				owner = n
+			}
+		}
+		if owner >= 0 {
+			fail(owner, msg)
+		} else {
+			for n := range active {
+				fail(n, msg)
+			}
+		}
+	}
+
+	py, err := r.python(ctx, workRel, work)
+	if err != nil {
+		return nil, err
+	}
+	res.DurationMS += py.DurationMS
+	out.WriteString(py.Output)
+	res.Output = out.String()
+	if py.Status == "timeout" {
+		res.Status = "timeout"
+		return res, nil
+	}
+	code := 0
+	if !py.Passed {
+		code = 1
+	}
+	return r.drillResultAs(res, want, names, failed, py.Tests, code, "does not load"), nil
+}
+
+// pyLoadError keeps the part of a traceback a learner can act on: from the
+// first frame in drills.py (the import plumbing before it is noise), or the
+// last lines when no frame is there, with files named as the learner knows
+// them.
+func pyLoadError(out string) string {
+	out = pyFrame.ReplaceAllString(out, `File "$1", line $2`)
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	for i, line := range lines {
+		if strings.Contains(line, `File "drills.py"`) {
+			lines = lines[i:]
+			break
+		}
+	}
+	if len(lines) > 8 {
+		lines = lines[len(lines)-8:]
+	}
+	for i := range lines {
+		lines[i] = strings.TrimPrefix(lines[i], "  ")
+	}
+	return strings.Join(lines, "\n")
 }
