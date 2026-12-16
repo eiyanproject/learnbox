@@ -50,7 +50,23 @@ if ((FAILED == 0)); then
     fail version "$BASE/metrics has no learnbox_build_info"
   fi
   check main-page "$BASE/" "<title>learnbox"
-  check tracks "$BASE/api/tracks" '"tracks":[{'
+  # With two or more profiles and no cookie, /api/tracks answers 409
+  # "choose_profile". Then ask as the first profile: still a read-only GET.
+  if curl -sS -m 10 "$BASE/api/tracks" 2>/dev/null | grep -q '"code":"choose_profile"'; then
+    pid=$(get "$BASE/api/profiles" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+    if [[ -z "$pid" ]]; then
+      fail tracks "$BASE/api/tracks asks for a profile, and $BASE/api/profiles lists none"
+    else
+      body=$(curl -fsS -m 10 -b "learnbox_profile=$pid" "$BASE/api/tracks" 2>/dev/null) || body=""
+      if [[ "$body" == *'"tracks":[{'* ]]; then
+        pass "tracks (as profile $pid)"
+      else
+        fail tracks "$BASE/api/tracks as profile $pid did not answer 2xx with tracks"
+      fi
+    fi
+  else
+    check tracks "$BASE/api/tracks" '"tracks":[{'
+  fi
 fi
 
 echo "smoke: $OK ok, $FAILED failed"
