@@ -344,7 +344,9 @@ export class Listener {
     if (s < 0 || !this.narr) return;
     const tops = this.anchors().map((a) => this.top(a));
     const first = tops[s];
-    if (!first) return;
+    // A lesson's first section can be its title alone, with nothing on the
+    // page before the first heading: then it starts where the next one does.
+    if (!first || tops[s + 1] === first) return;
     const end = tops.slice(s + 1).find((t) => t && t !== first) ?? null;
     for (let el: Element | null = first; el && el !== end; el = el.nextElementSibling) {
       el.classList.add("listen-on");
