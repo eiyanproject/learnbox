@@ -2,7 +2,7 @@
 title: Iterators and generators
 summary: The iterator protocol, yield, lazy pipelines, and the itertools toolbox.
 order: 4
-files: [generators.py]
+files: [drills.py, generators.py]
 run: python -i generators.py
 hints:
   - "Each function except `take` is a generator: a `def` with `yield` in it. `yield` hands out one value and pauses until the next one is asked for."
@@ -157,6 +157,8 @@ twice. If you need the values more than once, store them in a list first.
 > each result first. Then try `next(iter([1, 2]))` twice: why is it 1 both
 > times?
 
+::drill 1
+
 ## Generators
 
 Writing an iterator by hand means writing a class that keeps track of where
@@ -204,6 +206,8 @@ attributes by hand.
 > Try it: predict what `list(countdown(2))` prints, including the
 > `"starting"` line, then run it. What does a second `list(g)` give?
 
+::drill 2
+
 ## Why lazy matters
 
 A generator produces values only when asked, so it never needs to hold the
@@ -226,6 +230,8 @@ memory, or that never end at all. This one counts upwards forever:
 pauses it, so it only runs as far as you ask. Do not call
 `list(naturals())`, though. `list` asks for every value, and there is no
 last one, so it would run until the computer ran out of memory.
+
+::drill 3
 
 ## Generator expressions
 
@@ -306,6 +312,8 @@ The same pipeline works on a list standing in for the file:
 > Try it: add `print("read", l)` to the pipeline by writing `errors` as a
 > generator function instead. Predict how many lines it reads for
 > `islice(fields, 2)`, then check.
+
+::drill 4
 
 ## Optional: yield from
 

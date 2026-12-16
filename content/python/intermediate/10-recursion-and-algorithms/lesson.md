@@ -2,7 +2,7 @@
 title: Recursion and algorithms
 summary: Think recursively, memoise overlapping work, search sorted data in O(log n), and reason about complexity.
 order: 10
-files: [algorithms.py]
+files: [drills.py, algorithms.py]
 run: python -i algorithms.py
 hints:
   - "For each recursive function, write the base case first (what is the answer for the smallest input?), then the case that calls itself on something smaller."
@@ -186,6 +186,8 @@ So deep recursion over long, flat data is better written as a loop. An
 example is walking a list of a million items, one call per item. Recursion
 shines when each call splits the problem, so the depth stays small.
 
+::drill 1
+
 ## Overlapping subproblems and memoisation
 
 The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, ..., each the sum of the two
@@ -245,6 +247,8 @@ This "recursion plus a cache" is the heart of **dynamic programming**. When
 a problem breaks into subproblems that overlap, solve each one once and
 store the answer. This lesson's `count_paths` exercise is one.
 
+::drill 2
+
 ## Big-O in one paragraph
 
 **Big-O** notation describes how the work a piece of code does grows as its
@@ -272,6 +276,8 @@ makes it `O(n)`. It is one of the most common cheap speed-ups there is.
 > Try it: say the Big-O of `sum(items)`, of `items[0]`, and of checking
 > every pair of items with two nested loops. Which one hurts first as
 > `items` grows?
+
+::drill 3
 
 ## Binary search
 
@@ -332,6 +338,8 @@ orderings, so 10 items already have 3,628,800. `itertools.permutations`
 exists, but writing it once teaches the pattern behind **backtracking**
 search. Backtracking tries choices one at a time and undoes them to try the
 next.
+
+::drill 4
 
 ## Your turn
 

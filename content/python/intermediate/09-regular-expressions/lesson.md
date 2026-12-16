@@ -2,7 +2,7 @@
 title: Regular expressions
 summary: Find, extract, validate and rewrite text with patterns, groups and named captures.
 order: 9
-files: [patterns.py]
+files: [drills.py, patterns.py]
 run: python -i patterns.py
 hints:
   - "Each function is one `re` call: `findall` to collect, `fullmatch` to check a whole string, and `sub` to rewrite. Write the pattern as a raw string, `r\"...\"`."
@@ -149,6 +149,8 @@ instead:
 > Try it: predict which of `2026-9-18`, `2026-09-18` and `x2026-09-18x`
 > contain a match for `\d{4}-\d{2}-\d{2}`. Check with `re.findall`.
 
+::drill 1
+
 ## The functions
 
 ```pycon
@@ -198,6 +200,8 @@ right before a newline at the end of the text, as well as at the very end.
 `re.search(r"^[a-z]+$", "ana\n")` succeeds; `re.fullmatch` correctly
 rejects it.
 
+::drill 2
+
 ## Groups
 
 Round brackets in a pattern make a **group**. The match object can then
@@ -242,6 +246,8 @@ shape you want to return.
 > Try it: predict `re.findall(r"(\d+)-(\d+)", "1-2 and 30-40")`. With two
 > groups, what does each item of the list become?
 
+::drill 3
+
 Sometimes you need brackets only to apply a quantifier or `|` to several
 characters at once. `(?:...)` groups without capturing, so it does not show
 up in `groups()` or `findall`:
@@ -268,6 +274,8 @@ The replacement can also be a function. `sub` calls it with each match
 object and uses whatever string it returns. That allows any calculation:
 here every number is doubled. (`m[0]` is a shorter way to write
 `m.group(0)`.)
+
+::drill 4
 
 ## Optional: compile and flags
 

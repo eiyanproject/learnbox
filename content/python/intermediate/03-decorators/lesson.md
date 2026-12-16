@@ -2,7 +2,7 @@
 title: Decorators
 summary: Wrap functions to add behaviour, keep their identity with functools.wraps, and write decorators that take arguments.
 order: 3
-files: [decorators.py]
+files: [drills.py, decorators.py]
 run: python -i decorators.py
 hints:
   - "Every decorator here has the same shape: `def deco(func): @functools.wraps(func) def wrapper(*args, **kwargs): ... return func(*args, **kwargs); return wrapper`."
@@ -167,6 +167,8 @@ The important details:
 > Try it: run the `timer` example, then remove `return result` from
 > `wrapper`. Predict what `print(slow_sum(10))` shows now, and check.
 
+::drill 1
+
 ## functools.wraps
 
 After decorating, the name `build_report` refers to `wrapper`, a different
@@ -208,6 +210,8 @@ original. Debuggers, `help()`, error messages and test tools rely on these.
 Without them, every decorated function in a traceback would be called
 `wrapper`. It costs one line, so always use it.
 
+::drill 2
+
 ## Attaching state
 
 Functions are objects, so you can set attributes on them as on any object.
@@ -228,6 +232,8 @@ def count_calls(func):
 count can be read from outside. After decorating `greet` with this and
 calling it twice, `greet.calls` is 2. With an attribute, no `nonlocal` is
 needed, and the caller can see the count.
+
+::drill 3
 
 ## Decorators with arguments
 
@@ -292,6 +298,8 @@ wrong one of the other two.
 
 > Try it: change `@repeat(3)` to `@repeat` and predict what happens when
 > the file runs. Which level does `ping` land in?
+
+::drill 4
 
 ## Optional: stacking
 

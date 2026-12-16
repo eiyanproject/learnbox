@@ -2,7 +2,7 @@
 title: The collections toolbox
 summary: Counter, defaultdict, deque and namedtuple, plus heapq and bisect for ordered data.
 order: 5
-files: [toolbox.py]
+files: [drills.py, toolbox.py]
 run: python -i toolbox.py
 hints:
   - "Each function is one tool from the lesson: `Counter`, `defaultdict`, `deque`, `heapq` and `bisect`, in that order. Each body is only a few lines."
@@ -130,6 +130,8 @@ and `s` both appear 4 times; on a tie, the item seen first comes first.
 > Try it: predict `Counter("banana").most_common(1)` and
 > `Counter("banana")["n"]`, then check at the `>>>` prompt.
 
+::drill 1
+
 ## defaultdict
 
 `defaultdict` is a dict that creates a value for a missing key the first
@@ -177,6 +179,8 @@ That is why the result is converted with `dict(groups)` before it is handed
 to other code. A plain dict raises `KeyError` for a missing key, as the
 caller would expect, instead of quietly growing.
 
+::drill 2
+
 ## deque
 
 A **deque** (pronounced "deck", short for double-ended queue) is a sequence
@@ -214,6 +218,8 @@ things" a one-liner.
 
 > Try it: make `d = deque(maxlen=2)`, append 1, 2 and 3, and predict
 > `list(d)`. Then predict what `d.appendleft(0)` drops.
+
+::drill 3
 
 ## Optional: namedtuple
 
@@ -334,6 +340,8 @@ more": a score of exactly 70 must land past the 70 mark.
 
 > Try it: with `marks = [60, 70, 80, 90]`, predict `bisect.bisect(marks, s)`
 > for `s` = 59, 60 and 95. Then predict `"FDCBA"[2]`.
+
+::drill 4 5
 
 ## Your turn
 

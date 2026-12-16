@@ -2,7 +2,7 @@
 title: Scope and closures
 summary: How Python finds a name, nonlocal, and functions that remember their surroundings.
 order: 2
-files: [closures.py]
+files: [drills.py, closures.py]
 run: python -i closures.py
 hints:
   - "Every function here defines an inner function and returns it, without brackets. The inner function keeps using the outer function's variables after the outer one has returned."
@@ -231,6 +231,8 @@ function is the method:
 > and `hello("Bo")`. Then remove the `nonlocal` line from `make_counter`
 > and predict what `c()` does.
 
+::drill 1 2
+
 ## The late-binding trap
 
 A closure captures the **variable**, not the value it held at the time the
@@ -262,6 +264,8 @@ the current value of the loop's `i`". It uses the rule from lesson 1 that
 made mutable defaults a trap: a default is worked out once, when the
 function is created. Here that is exactly what we want. Each lambda gets
 its own copy of the value at the moment it was made.
+
+::drill 3
 
 ## Your turn
 

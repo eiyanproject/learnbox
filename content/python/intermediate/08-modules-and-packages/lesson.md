@@ -2,7 +2,7 @@
 title: Modules and packages
 summary: Split code across files, build a package with __init__.py, relative imports, and the __main__ guard.
 order: 8
-files: [shop/__init__.py, shop/pricing.py, shop/cart.py, main.py]
+files: [drills.py, shop/__init__.py, shop/pricing.py, shop/cart.py, main.py]
 run: python main.py
 hints:
   - "Work through the files in order: `pricing.py`, then `cart.py`, which imports from it, then `__init__.py`, then `main.py`."
@@ -153,6 +153,8 @@ has already imported it: you have to restart the program.
 > Try it: predict whether `import math as m` then `m is math` is `True`
 > after `import math`. Check at the `>>>` prompt.
 
+::drill 1
+
 ## Where Python looks
 
 When you write `import pricing`, Python searches a list of folders for
@@ -282,6 +284,8 @@ both as a script and as an importable module.
 > Try it: in the terminal, run `python -c "import main"` with the starter's
 > `main.py`. Predict what it prints, then predict what it prints after you
 > add the guard.
+
+::drill 2
 
 ## Optional: avoid circular imports
 

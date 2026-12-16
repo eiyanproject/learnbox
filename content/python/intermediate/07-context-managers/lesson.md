@@ -2,7 +2,7 @@
 title: Context managers
 summary: How with works, writing your own with a class or @contextmanager, and cleanup you can rely on.
 order: 7
-files: [contexts.py]
+files: [drills.py, contexts.py]
 run: python -i contexts.py
 hints:
   - "Two are classes with `__enter__` and `__exit__`, and two are `@contextmanager` generators. In every one, the clean-up must run even when the block raises."
@@ -207,6 +207,8 @@ This is a sketch, not something to run: `...block...` stands for your code.
 `KeyboardInterrupt`, so the clean-up runs whatever went wrong. A bare
 `raise` inside `except` re-raises the exception being handled.
 
+::drill 1
+
 ## @contextmanager
 
 Writing a class with two special methods is a lot of ceremony for a short
@@ -261,6 +263,8 @@ around the `yield` with `try` / `except` instead of letting it pass through.
 
 > Try it: remove the `try` and `finally` lines from `tag`, keeping the
 > prints. Predict what `with tag("p"): 1 / 0` prints, then check.
+
+::drill 2
 
 ## Optional: ready-made tools in contextlib
 

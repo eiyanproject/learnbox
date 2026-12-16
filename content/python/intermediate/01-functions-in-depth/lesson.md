@@ -2,7 +2,7 @@
 title: Functions in depth
 summary: "*args, **kwargs, keyword-only parameters, unpacking, and functions as values."
 order: 1
-files: [functions.py]
+files: [drills.py, functions.py]
 run: python -i functions.py
 hints:
   - "Each function is one idea from the lesson: `*numbers` is a tuple, `**attributes` is a dict, a bare `*` makes keyword-only parameters, and `sorted` takes a `key`."
@@ -118,6 +118,8 @@ function would divide by zero. A real version would check for that first. That i
 > Try it: predict what `average()` does with no arguments, then run it at
 > the `>>>` prompt. Which line of the function fails, and why?
 
+::drill 1
+
 ## **kwargs: any number of keyword arguments
 
 Two stars do the same for keyword arguments. Every `name=value` argument
@@ -183,6 +185,8 @@ The error says "takes 2 positional arguments" because only `host` and
 
 > Try it: predict the result of `connect("db", 5432, retries=1)` and of
 > `connect(port=1, host="x")`. Run both and check.
+
+::drill 2 3
 
 ## Optional: positional-only parameters and the full order
 
@@ -302,6 +306,8 @@ the key at once.
 > sort `[("x", 2), ("y", 1), ("z", 2)]` by number, largest first, with ties
 > in letter order. Check both at the `>>>` prompt.
 
+::drill 4 5
+
 ## The mutable default trap
 
 A default value is worked out **once**, when the `def` line runs, not each
@@ -346,6 +352,8 @@ The same trap applies to a default dict or set: use `None` for those as well.
 
 > Try it: type in the first `add_item` and call it three times. Then print
 > `add_item.__defaults__`. What does it show, and why?
+
+::drill 6
 
 ## Your turn
 

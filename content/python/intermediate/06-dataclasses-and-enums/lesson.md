@@ -2,7 +2,7 @@
 title: Dataclasses and enums
 summary: Let @dataclass write the boilerplate, make records immutable or orderable, and name fixed choices with Enum.
 order: 6
-files: [models.py]
+files: [drills.py, models.py]
 run: python -i models.py
 hints:
   - "Write the three classes in order: an `Enum`, then two `@dataclass` classes. Each dataclass field is a line `name: type = default`."
@@ -165,6 +165,8 @@ holds.
 > Try it: make two `Book`s without tags, append a tag to one, and predict
 > the other's `tags`. Then predict `Book("A", "B") == Book("A", "B", 0)`.
 
+::drill 1
+
 ## Options
 
 `@dataclass` takes arguments that switch on extra behaviour:
@@ -215,6 +217,8 @@ comparing strings.
 - `field(init=False)` leaves it out of `__init__`, so it cannot be passed
   in. Something else, usually `__post_init__`, must set it.
 
+::drill 2
+
 ## __post_init__
 
 The generated `__init__` only stores the arguments. Sometimes you need
@@ -252,6 +256,8 @@ dataclass's block on assignment. Use it only there, while setting the object up.
 Frozen instances are "changed" by making a modified copy:
 `dataclasses.replace(v, minor=5)` returns a new `Version(1, 5)` and leaves
 `v` alone, like `_replace` on a namedtuple.
+
+::drill 3
 
 ## Enum
 
@@ -304,6 +310,8 @@ class has no attribute `PUBLSHED` and suggest `PUBLISHED`.)
 
 > Try it: predict `Status(2)`, `Status["ARCHIVED"].value` and
 > `Status.DRAFT == 1`, then check all three.
+
+::drill 4
 
 ## Optional: IntEnum and StrEnum
 
