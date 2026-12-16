@@ -2,7 +2,7 @@
 title: Threads and futures
 summary: Run I/O-bound work concurrently with ThreadPoolExecutor, protect shared state with locks, and hand work over queues.
 order: 7
-files: [concurrent_tools.py]
+files: [drills.py, concurrent_tools.py]
 run: python -i concurrent_tools.py
 hints:
   - "Each task uses one tool from the lesson: a thread pool with `map` for `fetch_all`, a lock for `Counter`, `submit` and `as_completed` for `first_success`, and a queue with sentinels for `worker_pipeline`."
@@ -176,6 +176,8 @@ True
 > Try it: run the same five calls with `max_workers=1`, then `2`. Predict roughly
 > how long each takes before you time it.
 
+::drill 1
+
 ## Futures
 
 `pool.submit(func, *args)` schedules one call and returns at once with a
@@ -228,6 +230,8 @@ started yet.
 
 > Try it: add a `nap` that raises `ValueError` to the list. Predict where
 > the error appears, and when.
+
+::drill 2
 
 ## Race conditions
 
@@ -290,6 +294,8 @@ sets it running, and `join()` waits until it has finished.
 > Try it: remove the `with self._lock:` line (keep the `+= 1`), and run
 > it a few times. The total may still be 80,000: why does that not prove
 > the code is safe?
+
+::drill 3
 
 Some rules for locks:
 

@@ -2,7 +2,7 @@
 title: Performance
 summary: Measure before optimising, find the hot spot with cProfile, and fix it with the right data structure or algorithm.
 order: 10
-files: [fast.py]
+files: [drills.py, fast.py]
 run: python -m cProfile -s cumtime fast.py
 hints:
   - "Each slow function hides an inner loop: `in` on a list, `.count()` inside a loop, or `+` on a growing string. Find it, and replace it with a set, a `Counter` or a `join`."
@@ -162,6 +162,8 @@ first would barely help. `word_frequencies` shows the difference between
 the two time columns. Its `tottime` is tiny but its `cumtime` is not: its
 time is really spent in the 500 calls to `list.count` it makes.
 
+::drill 1
+
 ## The big wins are algorithmic
 
 A 10% faster loop does not rescue an `O(n²)` algorithm, the Big-O notation
@@ -210,6 +212,8 @@ That is why the calls are wrapped in `lambda`.
 
 > Try it: double `a` and `b` to 10,000 items each, and predict roughly how
 > much slower each version gets. Time them to check.
+
+::drill 2
 
 ## Optional: cheaper Python
 

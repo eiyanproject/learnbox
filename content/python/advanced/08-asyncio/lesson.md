@@ -2,7 +2,7 @@
 title: asyncio
 summary: Coroutines, the event loop, gather, timeouts, limiting concurrency with semaphores, and async iteration.
 order: 8
-files: [async_tools.py]
+files: [drills.py, async_tools.py]
 run: python -i async_tools.py
 hints:
   - "Each task uses one tool from the lesson: `gather` for `fetch_all`, `wait_for` for `fetch_with_timeout`, a `Semaphore` for `limited_gather`, and `yield` inside `async def` for `ticker`. `collect` uses `async for`."
@@ -142,6 +142,8 @@ They freeze **every** task on the loop until they finish. Use the async
 version, or push blocking work to a thread with
 `await asyncio.to_thread(func, *args)`.
 
+::drill 1
+
 ## Running things concurrently
 
 `await a(); await b()` is still one after another: the first `await` waits
@@ -185,6 +187,8 @@ print(t1.result(), t2.result())
 ```
 
 These are sketches: `fetch` stands for any coroutine function of yours.
+
+::drill 2
 
 ## Timeouts and cancellation
 
@@ -230,6 +234,8 @@ the task cannot be stopped and the timeout will not work.
 
 > Try it: change the timeout in `main` to `11` and predict what
 > `asyncio.run(main())` returns, and roughly when.
+
+::drill 3
 
 ## Limiting concurrency
 
@@ -285,6 +291,8 @@ and iterators. They use their own special methods, `__aenter__` /
 cleanup and fetching the next item can all `await`. An async iterator
 signals the end by raising `StopAsyncIteration`, the async counterpart of
 `StopIteration`.
+
+::drill 4
 
 ## Your turn
 

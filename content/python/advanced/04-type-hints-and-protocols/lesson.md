@@ -2,7 +2,7 @@
 title: Type hints and protocols
 summary: Annotate code for readers and checkers, write generic functions and classes, and describe interfaces structurally with Protocol.
 order: 4
-files: [typed.py]
+files: [drills.py, typed.py]
 run: python -i typed.py
 hints:
   - "The behaviour is short; most of the work is the annotations. Give every parameter (except `self`) a type, and every function and method a `->` return type, including `-> None`."
@@ -191,6 +191,8 @@ over its argument should say `Iterable`, so callers can pass a tuple or a
 generator. A function that returns a list should say `list[str]`, so
 callers know they can index it and append to it.
 
+::drill 1
+
 ## Generics
 
 Some functions work on any type, but connect their types together. `last`
@@ -245,6 +247,8 @@ __main__.Box[str]
 Python 3.12 adds the shorter `def last[T](items: Sequence[T]) -> T` and
 `class Box[T]:` syntax, which creates the type variable for you.
 
+::drill 2
+
 ## Protocol: structural typing
 
 An abstract base class (lesson 1) requires subclasses to inherit from it: a
@@ -294,6 +298,8 @@ False
 
 > Try it: predict `isinstance(open(__file__), Closeable)` and
 > `isinstance("text", Closeable)`, then check.
+
+::drill 3
 
 ## TypedDict
 

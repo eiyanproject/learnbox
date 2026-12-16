@@ -2,7 +2,7 @@
 title: Generators in depth
 summary: send, throw and close; return values through yield from; and generator-based pipelines with state.
 order: 6
-files: [coroutines.py]
+files: [drills.py, coroutines.py]
 run: python -i coroutines.py
 hints:
   - "Write `primed` first, because two of the others use it. Each coroutine keeps its state in local variables and gets new values from `value = yield ...`."
@@ -156,6 +156,8 @@ def primed(genfunc):
 > Try it: with `echo` decorated by this `primed`, predict what `echo().send("x")`
 > returns. Why does the `'got None'` never appear?
 
+::drill 1
+
 ## throw and close
 
 Two more methods let the caller reach into a paused generator:
@@ -199,6 +201,8 @@ So `finally` clean-up happens even if nobody remembers to call it.
 > Try it: make a fresh `worker`, prime it, and call `w.close()` straight
 > away. Predict what it prints.
 
+::drill 2
+
 ## Returning a value
 
 A generator can `return value`, like a function. The caller is receiving
@@ -237,6 +241,8 @@ carrying `[1, 2]`.
 
 Catching `StopIteration` by hand like this is clumsy. You rarely need to,
 because of the next section.
+
+::drill 3
 
 ## yield from, fully
 
@@ -277,6 +283,8 @@ starts a fresh `collect()` for the next batch.
 This delegation is what `async`/`await` grew out of; lesson 8, *asyncio*,
 builds on it. `await something` is, underneath, very close to
 `yield from something`.
+
+::drill 4
 
 ## Optional: when to use it
 

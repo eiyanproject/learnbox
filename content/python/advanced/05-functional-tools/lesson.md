@@ -2,7 +2,7 @@
 title: Functional tools
 summary: partial, reduce, singledispatch, cached_property and the operator module.
 order: 5
-files: [functional.py]
+files: [drills.py, functional.py]
 run: python -i functional.py
 hints:
   - "Each of the five tasks uses one tool from the lesson: `reduce` for `compose`, `partial` for `parse_bits`, `singledispatch` for `to_json_like`, `attrgetter` for `by_fields`, and `cached_property` for `Report.summary`."
@@ -141,6 +141,8 @@ which a lambda cannot. That matters for the process pools in Pro lesson 4,
 > Try it: make `log_warning` with `partial`, and predict
 > `log_warning("low disk")` and `log_warning`'s repr.
 
+::drill 1
+
 ## functools.reduce
 
 `reduce(func, items, start)` **folds** a sequence into one value. It starts
@@ -174,6 +176,8 @@ duplicate keys, so the later `"x": 3` replaces `"x": 1`.
 
 > Try it: predict `reduce(lambda acc, x: acc + x, ["a", "b", "c"], "")`,
 > then write the same thing with a built-in.
+
+::drill 2
 
 ## The operator module
 
@@ -214,6 +218,8 @@ sorts by the first attribute and breaks ties with the second:
 
 `SimpleNamespace` is a quick object whose attributes you set by keyword;
 it is handy for examples and tests.
+
+::drill 3
 
 ## singledispatch
 
@@ -280,6 +286,8 @@ call `describe` on each item, and each item is dispatched by its own type.
 > Try it: register a `bool` version that returns `"yes"` or `"no"`, and
 > predict `describe(True)` and `describe(1)` now.
 
+::drill 4
+
 ## cached_property
 
 Some attributes are expensive to compute but never change once the object
@@ -313,6 +321,8 @@ computing...
 changed. The cached value is stored in the instance's `__dict__` under the
 property's name. So it needs an instance `__dict__`, and it does not work
 with `__slots__` (lesson 3).
+
+::drill 5
 
 ## Your turn
 

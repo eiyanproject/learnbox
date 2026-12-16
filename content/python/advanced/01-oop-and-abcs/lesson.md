@@ -2,7 +2,7 @@
 title: Inheritance, properties and ABCs
 summary: super() and the MRO, properties with validation, class and static methods, and abstract base classes.
 order: 1
-files: [shapes.py]
+files: [drills.py, shapes.py]
 run: python -i shapes.py
 hints:
   - "Write the classes in order: the abstract `Shape`, then `Rectangle`, `Square` and `Circle`. Every size is a property whose setter checks the value before storing it under an underscore name."
@@ -151,6 +151,8 @@ control on.
 > Try it: remove the `super().__init__(name)` line from `Dog`, and predict
 > what `rex.introduce()` does now. Check at the `>>>` prompt.
 
+::drill 1
+
 ## The MRO
 
 A class can inherit from more than one parent: `class D(B, C)`. Then a
@@ -234,6 +236,8 @@ enforces it; it is a signal to other programmers.
 > Try it: predict what `Account(-1)` does, and what `acc._balance = -1`
 > does. Why does one check the value and the other not?
 
+::drill 2
+
 ## classmethod and staticmethod
 
 Normal methods receive the instance as `self`. Two decorators change that:
@@ -272,6 +276,8 @@ True
 on a subclass builds a `SubDate`. That only works if the method builds with
 `cls(...)`. Writing `Date(...)` inside it would always produce a plain
 `Date`, even for subclasses.
+
+::drill 3
 
 ## Abstract base classes
 
@@ -322,6 +328,8 @@ called.
 
 > Try it: define `class Disk(Storage): pass` and predict what `Disk()`
 > says. Which method does the message name?
+
+::drill 4
 
 ## Optional: composition over inheritance
 

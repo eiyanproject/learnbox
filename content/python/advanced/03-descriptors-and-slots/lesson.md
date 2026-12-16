@@ -2,7 +2,7 @@
 title: Descriptors and __slots__
 summary: The mechanism behind properties and methods, reusable validated fields with __set_name__, and slimmer objects with __slots__.
 order: 3
-files: [fields.py]
+files: [drills.py, fields.py]
 run: python -i fields.py
 hints:
   - "Put all the storing in `Field`, once. Each subclass only writes `validate(self, value)`, which raises for a bad value and does nothing for a good one."
@@ -151,6 +151,8 @@ usual choice, and it lets you inspect the descriptor:
 > Try it: make a second `Thing`, set its `word` to `"bye"`, and predict both
 > objects' `word` and `__dict__`. Is anything stored on the `Loud` object?
 
+::drill 1
+
 ## __set_name__
 
 A descriptor object has a problem: it is created by `Loud()` before it is
@@ -186,6 +188,8 @@ and `__set__`, is this lesson's exercise.
 (`Order.__dict__["price"]` reaches the descriptor object directly, without
 going through `__get__`.)
 
+::drill 2
+
 ## Reusable validation
 
 A property handles one attribute. A descriptor class handles a **kind** of
@@ -215,6 +219,8 @@ library that maps classes to database tables, with fields like
 
 > Try it: predict the message from `Order().price = -1` with the
 > `Positive` from the exercise. Where does the word `price` come from?
+
+::drill 3
 
 ## Optional: data and non-data descriptors
 
@@ -308,6 +314,8 @@ class Product:
 
 `p.name = "tea"` then runs `String.__set__`, which validates and stores
 into the slot `_name`. No `__dict__` is ever needed.
+
+::drill 4
 
 ## Your turn
 

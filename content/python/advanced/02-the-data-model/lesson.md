@@ -2,7 +2,7 @@
 title: The data model
 summary: Make your own types behave like built-ins with dunder methods for length, indexing, iteration, arithmetic, hashing and ordering.
 order: 2
-files: [vector.py]
+files: [drills.py, vector.py]
 run: python -i vector.py
 hints:
   - "Every feature is one dunder method, and most pass the work on to a tuple of floats stored in `__init__`. Add them a few at a time and run the tests after each."
@@ -196,6 +196,8 @@ True
 > Try it: predict `bool(Playlist([]))` and `bool(Playlist(["x"]))`, then check.
 > Which method does `bool` fall back on here?
 
+::drill 1
+
 `__iter__` must return an iterator (Intermediate lesson 4). Handing back
 `iter()` of the stored list is the shortest way. `__contains__` is
 optional: without it, `in` walks the items with `__iter__` until it finds a
@@ -271,6 +273,8 @@ TypeError: unsupported operand type(s) for +: 'Meters' and 'int'
 > Try it: predict `Meters(2) * 3`. `Meters` has `__rmul__` but no `__mul__`:
 > which side gets asked first, and what happens?
 
+::drill 2
+
 ## Equality and hashing
 
 ```python
@@ -303,6 +307,8 @@ under the old number. It can never be found again; it is lost in the dict.
 
 > Try it: give `Meters` an `__eq__` and nothing else, then try
 > `{Meters(1)}`. Predict the error first.
+
+::drill 3
 
 ## Ordering
 

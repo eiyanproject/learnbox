@@ -2,7 +2,7 @@
 title: Exceptions in depth
 summary: Exception hierarchies, chaining with from, notes, ExceptionGroup and except*, and cleanup that always runs.
 order: 9
-files: [errors.py]
+files: [drills.py, errors.py]
 run: python -i errors.py
 hints:
   - "Write the three exception classes first; the functions raise them. Each function uses one tool from the lesson: `from` chaining, `add_note`, `ExceptionGroup`, and `except*`."
@@ -166,6 +166,8 @@ CardDeclined insufficient funds 51
 > Try it: add a `GatewayTimeout(PaymentError)` and raise it in the same `try`.
 > Predict what `e.code` does in the `print`.
 
+::drill 1
+
 ## Chaining: raise ... from
 
 A function that reads a config file might hit a `KeyError` or a
@@ -221,6 +223,8 @@ There are two other cases:
 > Try it: call `load({})` inside the same `try`, and predict what
 > `repr(err.__cause__)` prints this time.
 
+::drill 2
+
 ## Notes
 
 Sometimes you do not want to replace an exception, only to add context to
@@ -253,6 +257,8 @@ except ValueError as e:
 
 The notes are stored as a list in `__notes__`. The exception's type and
 message are unchanged, so callers that catch `ValueError` still work.
+
+::drill 3
 
 ## ExceptionGroup and except*
 
@@ -307,6 +313,8 @@ this kind of group when tasks fail.
 
 > Try it: remove the `except* KeyError` clause and predict what happens to
 > the `KeyError`. Does the `values:` line still print?
+
+::drill 4
 
 ## Optional: else and finally
 
