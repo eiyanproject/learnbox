@@ -328,7 +328,8 @@ anything that matters against the 教則 itself.
 browser ──HTTP / WebSocket──▶ learnbox (Go, runs as root, systemd)
                                 ├─ /api/term      bash in a PTY, as `learner`
                                 ├─ /api/lessons   lesson text, workspace files, check, hint, reset
-                                ├─ /metrics /healthz /readyz
+                                │    └─ …/narration, …/audio   Listen ──unix socket──▶ learnbox-tts
+                                ├─ /metrics /healthz /readyz           (Python, own user, on demand)
                                 └─ web/dist       Vite + TypeScript frontend
                               cgroup: learnbox.service/
                                 ├─ app/           the service
@@ -346,6 +347,41 @@ browser ──HTTP / WebSocket──▶ learnbox (Go, runs as root, systemd)
 - **Progress** is one JSON file per profile in `/var/lib/learnbox`.
 - **Terminal sessions** survive page changes: reopening a lesson reattaches to
   its shell and replays recent output.
+
+### Listen
+
+A **Listen** button beside a lesson's title (and on a quiz topic's study
+notes) reads the text aloud, section by section, so a lesson can be followed
+while doing something else. The bar under the panes has previous and next
+section, play and pause, speed (0.75× to 1.5×), a quiet lo-fi **Beat** under
+the voice (on by default) and close; Space and the arrow keys work while the
+bar has focus. The phone's lock screen and headphone buttons work too.
+
+- **What is read.** `internal/content/narration.go` walks the lesson's
+  Markdown: each `##` is a section, headings and prose are read, code blocks
+  are never read ("Code example: see the page."), inline code is spoken
+  through a symbol table (`Option<&str>` is "Option of ref str"), tables and
+  drills are named rather than read, and Chapter 0's glossary is its own
+  section, skipped unless you go back to it. Text is cut into chunks of up to
+  300 characters (120 for a section's first, so it starts sooner).
+- **The voice.** `tts/learnbox_tts.py`, a separate service: Kokoro-82M
+  (kokoro-onnx, fp16, one thread), a 50/50 blend of `af_heart` and `bf_emma`
+  in British English, then ffmpeg (80 Hz–10 kHz band-pass, de-esser,
+  compressor, two-pass loudness to −16 LUFS) into 32 kbit/s Opus. It runs as
+  its own `learnbox-tts` user under `MemoryMax=1000M`, no swap, one core,
+  `Nice=10` and no network, listens only on a Unix socket only root can open,
+  is started by systemd on the first request and exits after 10 idle minutes.
+- **Cache.** learnbox renders one chunk at a time, the one being waited for
+  first, then the next few ahead. Each is stored once in
+  `/var/lib/learnbox/audio`, named by a hash of the text, voice, language and
+  the voice service's render id (model, voices, code, packages, ffmpeg), so
+  anything that changes the sound renders afresh; the least recently played
+  go past `LEARNBOX_TTS_CACHE_MB`. A second play comes straight from disk.
+- **Speed.** Rendering runs at about 0.9× real time on one core, so a
+  section's first chunk can take a few seconds, and at 1.5× playback can catch
+  up with it ("Preparing the audio…"). Cached sections play at once.
+- **English only.** Tracks with Japanese text (the driving test) say so
+  instead of reading; non-Latin text in other lessons is skipped.
 
 ### Profiles
 
@@ -474,10 +510,18 @@ refreshes the Exercism import and restarts the service. It never touches
 | `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
-| `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
+| `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`, whether Listen is on. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
+| `scripts/make-lofi-bed.py` | a dev machine | synthesises `web/public/listen/lofi-bed.opus`, the Beat loop (numpy; the encode command is in its docstring) |
 
-`install.sh --no-rust`, `--no-java`, `--no-dotnet`, `--no-octave`, `--no-aws`
-and `--no-exercism` skip those parts.
+`install.sh --no-rust`, `--no-java`, `--no-dotnet`, `--no-octave`, `--no-aws`,
+`--no-exercism` and `--no-tts` skip those parts. With `--no-tts` (or an empty
+`LEARNBOX_TTS_SOCKET`) the Listen player says listening is turned off.
+
+The voice service is installed by `install.sh` with the newest kokoro-onnx,
+onnxruntime and ffmpeg, and the newest kokoro-onnx release's English fp16
+model and voices file, each checked against the SHA-256 the release
+publishes and downloaded again only when that changes. Licences:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### Configuration
 
@@ -499,6 +543,10 @@ and `--no-exercism` skip those parts.
 | `LEARNBOX_ACCESS_HOSTS` | | public hostnames that must present a Cloudflare Access token |
 | `LEARNBOX_ACCESS_TEAM_DOMAIN` | | `<team>.cloudflareaccess.com` |
 | `LEARNBOX_ACCESS_AUD` | | the Access application's audience tag |
+| `LEARNBOX_TTS_SOCKET` | `/run/learnbox-tts/tts.sock` | the voice service; empty turns Listen off |
+| `LEARNBOX_TTS_VOICE` | `af_heart:50,bf_emma:50` | a Kokoro voice, or a blend as `name:weight,...` |
+| `LEARNBOX_TTS_LANG` | `en-gb` | `en-gb` or `en-us` pronunciation |
+| `LEARNBOX_TTS_CACHE_MB` | `500` | rendered audio kept in `/var/lib/learnbox/audio` |
 
 Two of these are worth understanding rather than just setting:
 
@@ -522,7 +570,8 @@ Cloudflare Access, the tunnel and Caddy.
 |---|---|---|
 | `/opt/learnbox` | root | this repo, `bin/learnbox`, `web/dist` |
 | `/opt/learnbox-toolchain` | root | Go and Node, used only to build |
-| `/var/lib/learnbox` | root | `profiles.json`, `progress*.json` (one per profile), Exercism checkouts and import |
+| `/opt/learnbox-tts` | root (read by `learnbox-tts`) | the voice service's venv, `models/kokoro.onnx` and `voices.bin` with their digests, `render.id` |
+| `/var/lib/learnbox` | root | `profiles.json`, `progress*.json` (one per profile), Exercism checkouts and import, `audio/` (Listen cache) |
 | `/home/learner` | learner | workspaces, `.venv` (pytest), `.cargo` / `.rustup` |
 
 ### Monitoring
@@ -545,6 +594,14 @@ Confirm it landed:
 ```bash
 curl -s 'http://192.168.0.200:8428/api/v1/query?query=learnbox_build_info' | grep -o '"commit":"[^"]*"'
 ```
+
+Listen adds `learnbox_tts_*` series to the same `/metrics`, so there is no
+extra target: `learnbox_tts_sidecar_up`, `learnbox_tts_renders_total{outcome}`,
+`learnbox_tts_render_seconds`, `learnbox_tts_cache_hits_total`,
+`learnbox_tts_cache_misses_total` and `learnbox_tts_cache_bytes`. The voice
+service has its own `/healthz`, `/readyz` and `/metrics` on its socket
+(`curl --unix-socket /run/learnbox-tts/tts.sock http://x/metrics`) and logs JSON
+to the journal (`journalctl -u learnbox-tts`).
 
 The host allowlist does not block this: requests to a bare IP are always
 accepted, so scraping works without listing the mon LXC anywhere. Ship logs with

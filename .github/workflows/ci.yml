@@ -2,6 +2,9 @@
 #   go     the service (cmd/, internal/)
 #   web    the Vite + TypeScript frontend (web/)
 #   python the lab helpers shipped to learners (lib/: netlab, awslab, prose)
+#   tts    the learnbox-tts voice service (tts/), on Python 3.13: kokoro-onnx
+#          does not install on 3.14 yet. Its ffmpeg tests skip where ffmpeg is
+#          missing; the model is faked, so nothing is downloaded.
 #   smoke  the after-update check against a fresh build
 # Lessons (content/) are not checked: some fail or are insecure on purpose.
 # Coverage gates are today's numbers rounded down: raise them as tests grow.
@@ -32,6 +35,14 @@ jobs:
     with:
       working-directory: lib
       coverage-min: 69
+      runs-on: '["self-hosted","homelab"]'
+  tts:
+    uses: eiyanproject/homelab/.github/workflows/python.yml@main
+    with:
+      working-directory: tts
+      python-version: "3.13"
+      package: learnbox_tts
+      coverage-min: 75
       runs-on: '["self-hosted","homelab"]'
   # The after-update check (scripts/smoke.sh) against a fresh build, started
   # the way the box runs it. Built on the runner (no images); only the run is

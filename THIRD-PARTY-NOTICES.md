@@ -37,3 +37,29 @@ line.
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## Listen: the learnbox-tts voice service
+
+Lessons are read aloud by `tts/learnbox_tts.py`, a separate program that
+learnbox talks to over a Unix socket and never links. Nothing below is in
+this repository: `scripts/install.sh` downloads it on the container, the
+newest version each time.
+
+| Component | Licence | How it is used |
+|---|---|---|
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) model weights (hexgrad), as ONNX files from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) | Apache-2.0 | the voice; downloaded and checked against the release's SHA-256 digests |
+| [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) | MIT | runs the model (Python package) |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | inference (Python package) |
+| [phonemizer](https://github.com/bootphon/phonemizer) | GPL-3.0 | text to phonemes, inside the voice service only (Python package) |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng), through [espeakng-loader](https://github.com/thewh1teagle/espeakng-loader) | GPL-3.0-or-later | the phonemizer's backend, loaded by the voice service only |
+| [FFmpeg](https://ffmpeg.org/) (Debian's package) | GPL-2.0-or-later / LGPL-2.1-or-later | filters and encodes each chunk; run as a separate program |
+| NumPy, prometheus_client | BSD-3-Clause, Apache-2.0 | arrays; the service's metrics |
+
+The GPL parts run only inside the voice service's own process (or, for
+FFmpeg, as a program it starts). learnbox itself sends that service text over
+a socket and gets audio back; none of them is compiled into or linked with
+the learnbox binary or the web pages.
+
+The background loop the player can play under the voice,
+`web/public/listen/lofi-bed.opus`, is original to this project: every sound
+is synthesised by `scripts/make-lofi-bed.py`, with no samples.
