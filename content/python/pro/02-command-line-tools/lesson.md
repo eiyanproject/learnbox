@@ -2,7 +2,7 @@
 title: Command-line tools
 summary: Build a real CLI with argparse subcommands, testable main(argv), exit codes, stdin/stdout, and errors on stderr.
 order: 2
-files: [todo_cli.py]
+files: [drills.py, todo_cli.py]
 run: python todo_cli.py --help
 hints:
   - "Build the whole parser first (the `--file` option and the three subcommands), then write one `if args.command == ...` branch per subcommand in `main`. Each branch loads the list, changes it, saves it and returns an exit code."
@@ -192,6 +192,8 @@ list.
 > Try it: predict what `build_parser().parse_args(["add"])` does, with the
 > required `text` missing. Then try `parse_args([])`.
 
+::drill 1
+
 ## A testable main
 
 Put the logic in a `main(argv=None)` function and have it **return** an
@@ -217,6 +219,8 @@ this runs on import.
 The payoff is testing. Tests can now call `main(["add", "buy milk"])`
 directly with any arguments they like. They check the return value and the
 printed output, instead of starting a separate process each time.
+
+::drill 2
 
 ## Exit codes and streams
 

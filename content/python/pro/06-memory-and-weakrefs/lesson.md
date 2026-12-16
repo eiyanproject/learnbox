@@ -2,7 +2,7 @@
 title: Memory and weak references
 summary: Reference counting and the cycle collector, weakref caches that do not keep objects alive, finalizers, and measuring with tracemalloc.
 order: 6
-files: [memory.py]
+files: [drills.py, memory.py]
 run: python -i memory.py
 hints:
   - "The starter's cache and tree work but keep objects alive. Each fix swaps a strong reference for a weak one: the cache's dict, and the child's link to its parent. The other two functions are a few lines each with `weakref.finalize` and `tracemalloc`."
@@ -240,6 +240,8 @@ without including `"__weakref__"` in the slots.
 > Try it: in the cache example, before `del img`, run `other = cache["logo"]`.
 > Predict `"logo" in cache` after `del img` now.
 
+::drill 1
+
 ## Finalizers
 
 Sometimes something must happen when an object is freed: delete a
@@ -278,6 +280,8 @@ The callback and its arguments must not refer to `obj` itself, or it would
 keep `obj` alive forever. The finalizer holds its callback strongly. So a
 callback that mentions `obj`, such as a lambda that uses it or a bound
 method of it, is a strong reference. The object can then never be freed.
+
+::drill 2
 
 ## Measuring
 

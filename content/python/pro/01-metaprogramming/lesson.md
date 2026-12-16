@@ -2,7 +2,7 @@
 title: Metaprogramming
 summary: Classes that register themselves, class decorators, building classes with type(), and when a metaclass is really needed.
 order: 1
-files: [meta.py]
+files: [drills.py, meta.py]
 run: python -i meta.py
 hints:
   - "Each of the four tasks uses one tool from the lesson, from the lightest to the heaviest: `__init_subclass__` for `Plugin`, a class decorator for `auto_repr`, `type()` for `make_record`, and a metaclass for `FinalMeta`."
@@ -138,6 +138,8 @@ class's metaclass decides how the class behaves, and how it is created.
 > Try it: build `Dog = type("Dog", (), {"sound": "woof"})` and predict
 > `Dog().sound`, `Dog.__name__` and `type(Dog)`.
 
+::drill 1
+
 ## __init_subclass__: react to subclassing
 
 A common need: every subclass of some base should be noted down
@@ -182,6 +184,8 @@ tool might map the word a user typed to a class:
 > Try it: define `class Rollback(Deploy): ...` and predict the registry's
 > keys. Does a subclass of a subclass register too?
 
+::drill 2
+
 ## Class decorators
 
 You have seen decorators that wrap functions. A **class decorator** is a
@@ -218,6 +222,8 @@ decorator must `return cls`, or the name `Robot` would end up as `None`.
 Class decorators are the lightest tool here: plain functions, applied
 where you can see them, with no effect on subclasses unless those are
 decorated too.
+
+::drill 3
 
 ## Metaclasses
 

@@ -2,7 +2,7 @@
 title: Build a mini ORM
 summary: Combine descriptors, __init_subclass__ and sqlite3 into a tiny object-relational mapper.
 order: 7
-files: [orm.py]
+files: [drills.py, orm.py]
 run: python -i orm.py
 hints:
   - "Work in this order, running the tests as you go: the `Field` descriptors, then `Model.__init_subclass__` and `__init__`, then `create_table`, `save` and `find`. `get` can be `find` with `id=`."
@@ -177,6 +177,8 @@ other names it is handed, for example as filter keywords.
 > `conn.execute("SELECT body FROM notes ORDER BY id").fetchall()`. Then
 > predict `cur.lastrowid` for that insert.
 
+::drill 1
+
 ## The pieces
 
 **Descriptors** (Advanced lesson 3) describe each column and validate
@@ -234,6 +236,8 @@ deleted rows from being reused.
 > a `Book` with `title`, `pages` and `author`. Which parts change, and
 > which stay the same?
 
+::drill 2
+
 ## Mapping rows back to objects
 
 A query returns tuples, such as `(1, 'Ana', 31)`. Suppose the query always
@@ -250,6 +254,8 @@ class:
 
 `cls(**dict(zip(names, row)))` then builds the object, passing each column
 as a keyword argument: the unpacking from Intermediate lesson 1.
+
+::drill 3
 
 ## Optional: what real ORMs add
 

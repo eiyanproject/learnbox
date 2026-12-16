@@ -2,7 +2,7 @@
 title: Testing strategy
 summary: Write tests that actually catch bugs. Your tests are graded by running them against broken versions of the code.
 order: 3
-files: [test_inventory.py, inventory.py]
+files: [drills.py, test_inventory.py, inventory.py]
 run: python -m pytest -q test_inventory.py
 hints:
   - "Go through the docstrings in `inventory.py` one sentence at a time. Each sentence is a rule that some mutant breaks, so each needs a test that checks an exact value."
@@ -145,6 +145,8 @@ Most tests follow the same three-part shape, sometimes called
 2. do the one thing being tested: `inv.add("apple", 3)`;
 3. check the result.
 
+::drill 1
+
 ## Expecting errors
 
 Code that should reject bad input needs a test that the rejection
@@ -171,6 +173,8 @@ catches it.
 > to `if qty < 0:`, and press **Run**. Which of your tests fail? Put the
 > line back afterwards: the grader uses its own copy, but **Run** uses
 > yours.
+
+::drill 2
 
 ## Fixtures
 

@@ -2,7 +2,7 @@
 title: "Capstone: a persistent key-value store"
 summary: An append-only log with crash recovery, compaction with atomic replace, thread safety, a context manager API and a CLI.
 order: 10
-files: [kvstore.py]
+files: [drills.py, kvstore.py]
 run: python kvstore.py demo.db keys
 hints:
   - "Build it in stages and run the tests after each one: opening and replay, then `set`/`get`/`delete` with the log, then the torn last line, then `compact`, then the lock, then `main`. Each stage has its own test."
@@ -155,6 +155,8 @@ Values can be anything JSON can hold: strings, numbers, lists, dicts,
 > Try it: add a fourth line, `'{"op": "set", "key": "age", "value": 32}'`,
 > and a fifth that deletes `"missing"`. Predict `data` after the replay.
 
+::drill 1
+
 ## Crash recovery
 
 If the process dies halfway through writing, the last line is truncated
@@ -182,6 +184,8 @@ which is slower. Without `flush`, a write may sit inside your program.
 Without `fsync`, it may sit in the operating system for a few seconds, and
 be lost if the whole machine loses power. Real databases fsync on commit.
 Here, flushing each write is enough, and compaction fsyncs.
+
+::drill 2
 
 ## Compaction
 

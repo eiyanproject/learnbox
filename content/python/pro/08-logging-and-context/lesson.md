@@ -2,7 +2,7 @@
 title: Structured logging and context
 summary: Configure the logging module properly, emit JSON lines, and attach a request id to every log line with contextvars, even across async tasks.
 order: 8
-files: [obs.py]
+files: [drills.py, obs.py]
 run: python obs.py
 hints:
   - "Build it in the order of *Putting it together*: the context variable and `bind_request_id`, then the filter that copies the id onto each record, then the JSON formatter, then `setup_logging`, which wires them to one handler."
@@ -193,6 +193,8 @@ formatter knows exactly which attributes to copy into the JSON.
 > `datetime.fromtimestamp(0, timezone.utc).isoformat()` after
 > `from datetime import datetime, timezone`. Then check.
 
+::drill 1
+
 ## contextvars: context without passing it around
 
 To tag every line of a request with its id, every function that logs
@@ -244,6 +246,8 @@ for async code, because all tasks share one thread.
 
 > Try it: add `print(current.get())` after `asyncio.run(main())`. Predict
 > the output: did the tasks' `set` calls change the value outside them?
+
+::drill 2
 
 ## Putting it together
 

@@ -2,7 +2,7 @@
 title: An async network server
 summary: Build a TCP key-value server with asyncio streams, a line protocol, per-connection tasks and graceful shutdown.
 order: 5
-files: [kvserver.py]
+files: [drills.py, kvserver.py]
 run: python kvserver.py
 hints:
   - "Split the work in two: a plain method that turns one command line into a reply (no networking, so you can try it at the prompt), and `handle_client`, which reads lines, calls it, and writes the replies."
@@ -254,6 +254,8 @@ needs: `GET` needs exactly two parts, `SET` three, `KEYS` one.
 > Try it: predict `"SET k\n".strip().split(maxsplit=2)` and
 > `"   \n".strip().split(maxsplit=2)`. What should the server reply to
 > each?
+
+::drill 1 2
 
 ## Shared state
 

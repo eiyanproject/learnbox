@@ -2,7 +2,7 @@
 title: Multiprocessing
 summary: Use every CPU core for CPU-bound work with ProcessPoolExecutor, chunk work sensibly, and know what can cross a process boundary.
 order: 4
-files: [parallel.py]
+files: [drills.py, parallel.py]
 run: python parallel.py
 hints:
   - "Write and test the three single-process functions first (`is_prime`, `count_primes_in_range`, `split_range`); the two pool functions only hand chunks of that work to `ProcessPoolExecutor`. Keep every function at module top level so it can be pickled."
@@ -185,6 +185,8 @@ be pickled.
 > `pickle.dumps(math.sqrt)` after `import math`, and
 > `pickle.dumps(open(__file__))`. Then check.
 
+::drill 1
+
 ## Chunking
 
 Sending a task costs a pickle on the way out and another on the way back.
@@ -217,6 +219,8 @@ of 12.
 `pool.map(func, items, chunksize=500)` does the same batching for you when
 the items are individually small. It sends them 500 at a time instead of
 one by one.
+
+::drill 2
 
 ## Optional: when it is not worth it
 

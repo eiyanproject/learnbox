@@ -2,7 +2,7 @@
 title: A plugin architecture
 summary: Discover and load modules at runtime with importlib, validate them against a Protocol, and isolate failures so one bad plugin cannot break the app.
 order: 9
-files: [loader.py, plugins/shout.py, plugins/reverse.py]
+files: [drills.py, loader.py, plugins/shout.py, plugins/reverse.py]
 run: python loader.py
 hints:
   - "Each function matches one section: `discover` is *Discovering plugins*, `load_module` is the three `importlib` steps, `TextPlugin` is *Defining the contract*, and `load_plugins` adds *Failure isolation* around them. Finish the two plugin files too."
@@ -183,6 +183,8 @@ lists them with `importlib.metadata.entry_points(group="myapp.plugins")`.
 That is how pytest finds its plugins, without any of them living in one
 shared folder.
 
+::drill 1
+
 ## Defining the contract
 
 Tell plugin authors exactly what to provide. A `Protocol` documents it and
@@ -254,6 +256,8 @@ Ctrl+C through, which derives from `BaseException`. Recording
 `type(e).__name__` along with the message gives errors like
 `RuntimeError: boom at import`. They tell the plugin's author what kind of
 failure it was, and why.
+
+::drill 2
 
 ```pycon
 >>> _ = (folder / "raises.py").write_text("raise RuntimeError('boom at import')\n")
