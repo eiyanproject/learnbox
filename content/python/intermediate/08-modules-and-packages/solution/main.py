@@ -8,5 +8,6 @@ def main():
     print("total:", cart.total(discount_percent=10))
 
 
+# True only when this file is run, not when it is imported.
 if __name__ == "__main__":
     main()

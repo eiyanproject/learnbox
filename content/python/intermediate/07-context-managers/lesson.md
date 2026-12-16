@@ -5,11 +5,32 @@ order: 7
 files: [contexts.py]
 run: python -i contexts.py
 hints:
+  - "Two are classes with `__enter__` and `__exit__`, and two are `@contextmanager` generators. In every one, the clean-up must run even when the block raises."
   - "`Timer`: `__enter__` records `time.perf_counter()` and returns `self`; `__exit__(self, exc_type, exc, tb)` sets `self.elapsed` and returns `False` so exceptions still propagate."
   - "`changed_dir` with `@contextmanager`: save `os.getcwd()`, `os.chdir(path)`, then `try: yield` / `finally: os.chdir(old)`."
-  - "`ignore_errors(*types)`: `try: yield` / `except types: pass`. `except` accepts a tuple of exception classes."
-  - "`Transaction.__exit__`: if `exc_type is None`, copy the working dict into the real one; otherwise leave it untouched. Return `False` either way."
+  - "`ignore_errors(*types)`: `try: yield` / `except exception_types: pass`. `except` accepts a tuple of exception classes."
+  - "`Transaction`: `__enter__` stores and returns `dict(self.data)`. In `__exit__`, if `exc_type is None`, `self.data.clear()` then `self.data.update(working)`; otherwise leave it. Return `False` either way."
 ---
+
+## What you'll learn
+
+Many jobs come in pairs: open and close, lock and unlock, change and change
+back. A context manager makes sure the second half runs, even when the code
+in between raises an error.
+
+After this lesson you can:
+
+- list the steps `with` takes, and when `__exit__` runs;
+- write a context manager as a class with `__enter__` and `__exit__`;
+- write one as a generator with `@contextmanager`, using `try` / `finally`;
+- choose whether an exception from the block is suppressed or passed on.
+
+Builds on: Beginner lesson 10, *Errors and exceptions*, lesson 11, *Files
+and data*, lesson 3, *Decorators*, and lesson 4, *Iterators and generators*.
+
+This lesson covers context managers. It does not cover locks for threads
+(Advanced lesson 7, *Threads and futures*) or `async with` (Advanced lesson
+8, *asyncio*).
 
 ## Chapter 0: the words in this lesson
 
@@ -67,11 +88,11 @@ again, with examples, where the lesson uses it.
 ---
 
 Many jobs come in pairs: open a file and close it, take a lock and release
-it, change a setting and change it back. The second half is easy to forget,
-and easier still to skip by accident, when an exception jumps out of the
-middle before the clean-up line is reached. A **context manager** is an
-object that packages both halves, and the `with` statement guarantees that
-setup is paired with cleanup, even when the block raises:
+it, change a setting and change it back. The second half is often forgotten.
+It is also skipped by accident when an exception jumps out of the middle,
+before the clean-up line is reached. A **context manager** is an object that
+packages both halves. The `with` statement makes sure setup is paired with
+cleanup, even when the block raises:
 
 ```python
 with open("data.txt") as f:
@@ -79,8 +100,9 @@ with open("data.txt") as f:
 # the file is closed here, exception or not
 ```
 
-You have used this since the Files lesson. This lesson shows what `with`
-actually does, so you can write context managers of your own.
+You have used this since Beginner lesson 11, *Files and data*. This lesson
+shows what `with` actually does, so you can write context managers of your
+own.
 
 ## The protocol
 
@@ -126,9 +148,12 @@ Traceback (most recent call last):
 ZeroDivisionError: division by zero
 ```
 
-`exit` is printed before the traceback: `__exit__` ran first, was told which
-exception happened, returned `False`, and only then did the error continue
-on its way.
+`exit` is printed before the traceback. `__exit__` ran first and was told
+which exception happened. It returned `False`, and only then did the error
+continue on its way.
+
+> Try it: change `return False` to `return True` in `Noisy`, run the
+> `1 / 0` block again, and predict what is printed. Where did the error go?
 
 A useful context manager does real work in those methods. This one measures
 how long its block takes:
@@ -150,18 +175,18 @@ how long its block takes:
 True
 ```
 
-`__enter__` returns `self`, so `t` is the `Timer` object itself, and after the
-block `t.elapsed` holds the seconds taken (a little over 0.1 here; the exact
-number varies, which is why the example checks a range instead of printing
-it).
+`__enter__` returns `self`, so `t` is the `Timer` object itself. After the
+block, `t.elapsed` holds the seconds taken: a little over 0.1 here. The
+exact number varies, which is why the example checks a range instead of
+printing it.
 
 `__exit__` receives three arguments describing what happened in the block:
-the exception's type, the exception object, and its traceback. When the block
-finished normally, all three are `None`. Its return value decides what
-happens next. If it returns a true value, the exception is **suppressed**:
-it stops there, and the program carries on after the `with` as if nothing
+the exception's type, the exception object, and its traceback. When the
+block finished normally, all three are `None`. Its return value decides what
+happens next. If it returns a true value, the exception is **suppressed**.
+It stops there, and the program carries on after the `with` as if nothing
 had gone wrong. Return `False` (or nothing, which is `None` and also false)
-unless suppressing is the point; otherwise errors vanish without a trace.
+unless suppressing is the point. Otherwise errors vanish without a trace.
 
 Roughly, `with` does this:
 
@@ -177,15 +202,15 @@ else:
     mgr.__exit__(None, None, None)
 ```
 
-(A sketch, not something to run: `...block...` stands for your code.)
+This is a sketch, not something to run: `...block...` stands for your code.
 `BaseException` is the parent of every exception, including Ctrl+C's
 `KeyboardInterrupt`, so the clean-up runs whatever went wrong. A bare
 `raise` inside `except` re-raises the exception being handled.
 
 ## @contextmanager
 
-Writing a class with two special methods is a lot of ceremony for a simple
-case. The `contextlib` module can turn a generator function into a context
+Writing a class with two special methods is a lot of ceremony for a short
+job. The `contextlib` module can turn a generator function into a context
 manager instead. The function's code is split at its single `yield`:
 
 - the code **before** `yield` is the setup, run on entering the `with`;
@@ -211,14 +236,15 @@ inside, got P
 ```
 
 The `try` / `finally` matters. If the `with` block raises, the exception is
-raised inside the generator **at the `yield`**, as if the `yield` line itself
-had failed. Without `finally`, the lines after `yield` would be skipped, and
-the cleanup would never run, which is exactly what a context manager exists
-to prevent. Writing `try: yield` / `finally: cleanup` makes the cleanup run
+raised inside the generator **at the `yield`**, as if the `yield` line
+itself had failed. Without `finally`, the lines after `yield` would be
+skipped. The cleanup would never run, which is exactly what a context
+manager exists to prevent. Writing `try: yield` / `finally: cleanup` makes the cleanup run
 either way.
 
 A real one looks the same, with real setup and cleanup in place of the
-prints (a fragment: `connect` stands for whatever opens your database):
+prints. This is a fragment: `connect` stands for whatever opens your
+database.
 
 ```python
 @contextmanager
@@ -233,7 +259,10 @@ def opened_db(path):
 To suppress an exception in a generator-based context manager, catch it
 around the `yield` with `try` / `except` instead of letting it pass through.
 
-## Ready-made tools in contextlib
+> Try it: remove the `try` and `finally` lines from `tag`, keeping the
+> prints. Predict what `with tag("p"): 1 / 0` prints, then check.
+
+## Optional: ready-made tools in contextlib
 
 The module ships with several context managers for common needs:
 
@@ -244,7 +273,7 @@ The module ships with several context managers for common needs:
 - `redirect_stdout(f)` sends everything `print`ed in the block to `f`
   instead of the terminal.
 - `ExitStack()` manages a number of context managers that is only known
-  while the program runs, such as one open file per item in a list, and
+  while the program runs, such as one open file per item in a list. It
   closes them all at the end.
 
 ```pycon
@@ -257,7 +286,7 @@ The module ships with several context managers for common needs:
 carried on
 ```
 
-`ExitStack` in use (a fragment: `paths` is a list of file names):
+`ExitStack` in use. This is a fragment: `paths` is a list of file names.
 
 ```python
 from contextlib import ExitStack
@@ -268,32 +297,49 @@ with ExitStack() as stack:                 # a dynamic number of managers
 # and every file is closed here
 ```
 
-## Common uses
+## Optional: common uses
 
-Locks in threaded code (`with lock:`), temporary directories
-(`tempfile.TemporaryDirectory()`), database transactions, changing and
-restoring global state, timing, and anything else shaped like "do X, and
-always undo it". Whenever you write a `try` / `finally` whose only job is to
-undo something, consider making it a context manager so that every caller
-gets the clean-up for free.
+Context managers fit anything shaped like "do X, and always undo it". Some
+examples: locks in threaded code (`with lock:`), temporary directories
+(`tempfile.TemporaryDirectory()`), database transactions, and changing and
+restoring global state. Whenever you write a `try` / `finally` whose only
+job is to undo something, consider making it a context manager. Every
+caller then gets the clean-up for free.
 
 ## Your turn
 
-In `contexts.py`:
+In `contexts.py`, write four context managers:
 
-- `Timer`: a class-based context manager; after the block, `.elapsed` holds
-  the seconds taken, as a float. Exceptions from the block must not be
-  swallowed, and `.elapsed` must be set even when the block raises.
-- `changed_dir(path)`: a `@contextmanager` that switches the current working
-  directory to `path` (`os.chdir`) for the block, and **always** switches
-  back to the directory it started in, even if the block raises.
-  (`os.getcwd()` tells you the current one.)
-- `ignore_errors(*exception_types)`: suppresses only the given exception
-  types. `with ignore_errors(KeyError, ZeroDivisionError):` hides those two;
-  any other exception passes through as normal.
-- `Transaction(data)`: `with Transaction(d) as working:` hands out a copy of
-  the dict, and the block makes its changes to the copy. `d` must not change
-  while the block is running. If the block finishes normally, `d` is updated
-  to match the copy exactly, including keys the block deleted; if it raises,
-  `d` is left exactly as it was and the exception propagates. Update `d`
-  itself, in place, since the caller still holds that same dict.
+- `Timer` is a class. After the block, its `.elapsed` holds the seconds
+  taken, as a float. Exceptions from the block must not be swallowed, and
+  `.elapsed` must be set even when the block raises.
+- `changed_dir(path)` is a `@contextmanager` that switches the current
+  working directory to `path` (`os.chdir`) for the block. It **always**
+  switches back to the directory it started in, even if the block raises.
+  `os.getcwd()` tells you the current one.
+- `ignore_errors(*exception_types)` suppresses only the given exception
+  types. `with ignore_errors(KeyError, ZeroDivisionError):` hides those
+  two; any other exception passes through as normal.
+- `Transaction(data)` is a class. `with Transaction(d) as working:` hands
+  out a copy of the dict, and the block changes the copy, so `d` does not
+  change during the block. If the block finishes normally, `d` is updated
+  to match the copy exactly, including keys the block deleted. If it
+  raises, `d` is left as it was and the exception is passed on. Update `d`
+  itself, in place: the caller still holds that same dict.
+
+Press **Run** and try `with Timer() as t:` at the `>>>` prompt, then
+**Check**. You pass when every test passes.
+
+## Key points
+
+- `with x as v:` calls `x.__enter__()`, puts its result in `v`, runs the
+  block, then calls `x.__exit__(...)`, whether the block raised or not.
+- `__exit__` gets the exception's type, object and traceback, or three
+  `None`s; returning a true value suppresses the exception.
+- `@contextmanager` splits a generator at its `yield`: setup before,
+  cleanup after, and the yielded value goes to `as`.
+- Put the `yield` in `try` / `finally`, or the cleanup is skipped when the
+  block raises.
+
+Next: lesson 8, *Modules and packages*, shows how Python finds and loads
+the code you `import`, and how to split your own code into files.

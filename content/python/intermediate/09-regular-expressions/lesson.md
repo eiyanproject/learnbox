@@ -5,11 +5,32 @@ order: 9
 files: [patterns.py]
 run: python -i patterns.py
 hints:
+  - "Each function is one `re` call: `findall` to collect, `fullmatch` to check a whole string, and `sub` to rewrite. Write the pattern as a raw string, `r\"...\"`."
   - "`find_hashtags`: `re.findall(r\"#(\\w+)\", text)` returns only the captured group."
-  - "`parse_log_line`: strip the line first, then one pattern with named groups, e.g. `(?P<date>\\d{4}-\\d{2}-\\d{2}) (?P<level>[A-Z]+) (?P<message>.+)`, then `m.groupdict()` or `None` when `re.fullmatch` fails."
-  - "`is_valid_username`: `re.fullmatch(r\"[a-z][a-z0-9_]{2,15}\", name) is not None`."
-  - "`normalize_phone`: remove everything but digits with `re.sub(r\"\\D\", \"\", s)`, then turn a leading `0` into `62`."
+  - "`parse_log_line`: strip the line first, then `re.fullmatch` one pattern with named groups, such as `(?P<date>\\d{4}-\\d{2}-\\d{2}) (?P<level>[A-Z]+) (?P<message>.+)`. Return `m.groupdict()`, or `None` when there is no match."
+  - "`is_valid_username`: `re.fullmatch(r\"[a-z][a-z0-9_]{2,15}\", name) is not None`. `normalize_phone`: remove everything but digits with `re.sub(r\"\\D\", \"\", s)`, then `re.sub(r\"^0\", \"62\", digits)`."
+  - "`mask_emails`: `re.sub(r\"[\\w.+-]+@([\\w-]+(?:\\.[\\w-]+)+)\", r\"***@\\1\", text)` keeps the domain through group 1."
 ---
+
+## What you'll learn
+
+Some text is described by its shape, not its spelling: a date, a hashtag,
+an email address. A regular expression describes that shape, so you can
+find, check, pull apart or rewrite such text in one line.
+
+After this lesson you can:
+
+- read and write a pattern with character classes and quantifiers;
+- choose between `search`, `fullmatch`, `findall`, `sub` and `split`;
+- pull parts out of a match with numbered and named groups;
+- rewrite text with `sub`, using groups in the replacement.
+
+Builds on: Beginner lesson 4, *Strings*, and lesson 8, *Dictionaries and
+sets* (`groupdict` returns a dict).
+
+This lesson covers the `re` module. It does not cover parsing formats that
+nest, such as JSON (Beginner lesson 11, *Files and data*), or command-line
+arguments (Pro lesson 2, *Command-line tools*).
 
 ## Chapter 0: the words in this lesson
 
@@ -68,17 +89,17 @@ again, with examples, where the lesson uses it.
 
 String methods handle fixed text well: `"ERROR" in line`, `s.split(",")`.
 They struggle as soon as the text you want is described by its *shape*
-rather than spelled out: "a date like 2026-09-18", "every word that starts
-with #", "anything that looks like an email address". A **regular
+rather than spelled out. Examples: "a date like 2026-09-18", "every word
+that starts with #", "anything that looks like an email address". A **regular
 expression** (regex for short) is a small pattern language for describing
-such shapes, and Python's support for it is in the `re` module.
+such shapes. Python's support for it is in the `re` module.
 
-A pattern is a string where most characters stand for themselves (`cat`
-matches the text "cat") and a few have special meanings (`\d` means "any
-digit"). Always write patterns as **raw strings**, with an `r` in front:
+A pattern is a string where most characters stand for themselves: `cat`
+matches the text "cat". A few have special meanings: `\d` means "any
+digit". Always write patterns as **raw strings**, with an `r` in front:
 `r"\d+"`. In a normal string, Python itself treats some backslash
-combinations as escapes (`"\b"` is a backspace character), so the pattern
-`re` receives would not be the one you typed. In a raw string, backslashes
+combinations as escapes (`"\b"` is a backspace character). The pattern `re`
+receives would then not be the one you typed. In a raw string, backslashes
 reach `re` untouched.
 
 ## The essentials
@@ -97,7 +118,7 @@ reach `re` untouched.
 | `\b` | a word boundary |
 
 The first rows describe **one character** each. The **quantifiers** (`*`,
-`+`, `?` and the braces) say how many times the thing immediately before them may
+`+`, `?` and the braces) say how many times the thing right before them may
 repeat. So `\d` matches one digit, `\d+` one or more digits in a row, and
 `\d{4}` exactly four. Some patterns to read:
 
@@ -105,16 +126,17 @@ repeat. So `\d` matches one digit, `\d+` one or more digits in a row, and
   A date such as `2026-09-18`.
 - `[A-Z]+`: one or more capital letters, such as `ERROR`.
 - `colou?r`: `colo`, an optional `u`, then `r`, so both `color` and `colour`.
-- `\bcat\b`: `cat` as a whole word. `\b` matches no character at all; it
-  marks the boundary between a word character and a non-word one, so this
+- `\bcat\b`: `cat` as a whole word. `\b` matches no character at all. It
+  marks the boundary between a word character and a non-word one. So this
   finds "cat" in "the cat sat" but not in "concatenate".
 
 To match a special character literally, put a backslash before it: `\.` is
 a real full stop, and `\$` a real dollar sign.
 
-Quantifiers are **greedy**: they match as much as possible, then give back
-only what they must for the rest of the pattern to fit. Adding `?` after a
-quantifier makes it **lazy**, matching as little as possible instead:
+Quantifiers are **greedy**: they match as much as possible. Then they give
+back only what they must for the rest of the pattern to fit. Adding `?`
+after a quantifier makes it **lazy**, matching as little as possible
+instead:
 
 ```pycon
 >>> import re
@@ -123,6 +145,9 @@ quantifier makes it **lazy**, matching as little as possible instead:
 >>> re.findall(r"<.+?>", "<b>bold</b>")     # lazy: each tag on its own
 ['<b>', '</b>']
 ```
+
+> Try it: predict which of `2026-9-18`, `2026-09-18` and `x2026-09-18x`
+> contain a match for `\d{4}-\d{2}-\d{2}`. Check with `re.findall`.
 
 ## The functions
 
@@ -149,16 +174,16 @@ What each one does:
 - `match` only tries at the very start of the text.
 - `fullmatch` succeeds only if the pattern covers the **whole** text.
 - These three return a **match object** when they succeed, and `None` when
-  they do not, so the usual test is `if m:` or `is not None`. In the match
-  object, `span=(6, 8)` gives the start and end positions (end not
-  included, as in slicing) and `match='66'` the matched text.
+  they do not. So the usual test is `if m:` or `is not None`. In the match
+  object, `span=(6, 8)` gives the start and end positions, the end not
+  included, as in slicing. `match='66'` is the matched text.
 - `findall` returns a list of every match, as strings.
 - `sub(pattern, replacement, text)` replaces every match and returns the new
   string.
 - `split` splits the text wherever the pattern matches, like `str.split`
   but with a pattern as the separator.
 
-`re.search` finds a match anywhere; use `re.fullmatch` for **validation**,
+`re.search` finds a match anywhere. Use `re.fullmatch` for **validation**,
 or text that merely *contains* a valid part will pass:
 
 ```pycon
@@ -168,15 +193,15 @@ True
 False
 ```
 
-`fullmatch` is also safer than wrapping a pattern in `^...$`, because `$`
-matches immediately before a newline at the end of the text as well as at the very
-end. `re.search(r"^[a-z]+$", "ana\n")` succeeds; `re.fullmatch` correctly
+`fullmatch` is also safer than wrapping a pattern in `^...$`. `$` matches
+right before a newline at the end of the text, as well as at the very end.
+`re.search(r"^[a-z]+$", "ana\n")` succeeds; `re.fullmatch` correctly
 rejects it.
 
 ## Groups
 
 Round brackets in a pattern make a **group**. The match object can then
-give you each bracketed part separately, which is how you pull pieces out of
+give you each bracketed part separately. That is how you pull pieces out of
 text, not only find it:
 
 ```pycon
@@ -211,12 +236,15 @@ name, and the match object can then be indexed by it:
 {'user': 'ana', 'host': 'example.com'}
 ```
 
-`groupdict()` returns all the named groups as a dict, which is often exactly
-the shape you want to return.
+`groupdict()` returns all the named groups as a dict, which is often the
+shape you want to return.
+
+> Try it: predict `re.findall(r"(\d+)-(\d+)", "1-2 and 30-40")`. With two
+> groups, what does each item of the list become?
 
 Sometimes you need brackets only to apply a quantifier or `|` to several
-characters at once, not to capture anything. `(?:...)` groups without
-capturing, so it does not show up in `groups()` or `findall`:
+characters at once. `(?:...)` groups without capturing, so it does not show
+up in `groups()` or `findall`:
 
 ```pycon
 >>> re.findall(r"(?:ab)+", "ababab abx")      # "ab" repeated, as one unit
@@ -237,17 +265,17 @@ rearrange text. Here a day/month/year date is turned into year-month-day:
 ```
 
 The replacement can also be a function. `sub` calls it with each match
-object and uses whatever string it returns, which allows any calculation:
+object and uses whatever string it returns. That allows any calculation:
 here every number is doubled. (`m[0]` is a shorter way to write
 `m.group(0)`.)
 
-## Compile and flags
+## Optional: compile and flags
 
 `re.compile(pattern)` turns a pattern into a **pattern object** once. It has
 the same methods (`search`, `findall`, `sub` and so on) without the pattern
-argument. Compiling a pattern that is used many times, and giving it a name,
-makes the code easier to read; Python also caches recent patterns itself, so
-the speed difference is small.
+argument. Compiling a pattern that is used many times, and giving it a
+name, makes the code easier to read. Python also caches recent patterns
+itself, so the speed difference is small.
 
 **Flags** change how a pattern matches. `re.IGNORECASE` (or `re.I`) ignores
 the difference between capital and small letters:
@@ -262,8 +290,8 @@ the difference between capital and small letters:
 ```
 
 `re.VERBOSE` lets you spread a complex pattern over several lines with
-comments. Spaces and newlines in the pattern are then ignored (write `\ ` or
-`[ ]` for a real space), and `#` starts a comment:
+comments. Spaces and newlines in the pattern are then ignored, and `#`
+starts a comment. Write `\ ` or `[ ]` for a real space.
 
 ```pycon
 >>> PHONE = re.compile(r"""
@@ -275,42 +303,56 @@ comments. Spaces and newlines in the pattern are then ignored (write `\ ` or
 ('021', '5550')
 ```
 
-## When not to
+## Optional: when not to
 
-Regular expressions are dense and hard to read back, so do not reach for
-one when a plain method does the job. `str.startswith`, `in`, `split` and
+Regular expressions are dense and hard to read back. Do not reach for one
+when a plain method does the job: `str.startswith`, `in`, `split` and
 `replace` are clearer for fixed text. And do not parse HTML or JSON with
-regexes: those formats nest, and nesting is something patterns handle
-badly. Use a parser, such as the `json` module you met in the Files lesson.
+regexes. Those formats nest, and patterns handle nesting badly. Use a
+parser, such as the `json` module from Beginner lesson 11.
 
 ## Your turn
 
-In `patterns.py`:
+In `patterns.py`, write five functions:
 
-- `find_hashtags(text)`: the tags without `#`. A tag is a `#` followed
-  directly by one or more word characters (letters, digits, `_`), wherever it
-  appears, even in the middle of a word: `"#python and #re_2, not a#b?"`
-  gives `["python", "re_2", "b"]`. No tags gives `[]`.
-- `parse_log_line(line)`: for `"2026-09-18 ERROR disk full"` return
-  `{"date": "2026-09-18", "level": "ERROR", "message": "disk full"}`. The
-  date is in exactly that year-month-day form, the level is one or more
-  capital letters, and the message is everything after the level's space;
-  it must not be empty. Return `None` for lines that do not have that shape,
-  such as `"18-09-2026 ERROR x"` (date the wrong way round), a lower-case
-  level, or `"2026-09-18 WARN"` (no message). A line may end with a newline
-  character, which is not part of the message.
-- `is_valid_username(name)`: `True` when the name is 3 to 16 characters long,
-  uses only lower-case letters, digits and `_`, and starts with a letter.
-  `"ana_99"` is valid; `"9lives"` (starts with a digit), `"Al"` (upper case,
-  and too short), `"ana-b"` (a hyphen) and `"ana\n"` (a newline is not
-  allowed either) are not.
-- `normalize_phone(s)`: keep only the digits, and if the result starts with
-  `0`, replace that one leading `0` with the country code `62`:
-  `"0812-3456 789"` gives `"628123456789"`, `"+62 812 3456 789"` gives the
-  same (it already starts with 62), and `"8100"` stays `"8100"` (the zeros
-  in the middle are not leading).
-- `mask_emails(text)`: replace the part before `@` of every email with `***`:
-  `"mail ana.b@x.io now"` gives `"mail ***@x.io now"`. The part before `@`
-  may contain letters, digits, `_`, `.`, `+` and `-`; the part after it is a
-  domain with at least one dot, such as `mail.co.id`. An `@` with spaces
-  around it is not an email and is left alone.
+- `find_hashtags(text)` returns the tags without `#`. A tag is a `#`
+  followed directly by one or more word characters (letters, digits, `_`),
+  even in the middle of a word: `"#python and #re_2, not a#b?"` gives
+  `["python", "re_2", "b"]`. No tags gives `[]`.
+- `parse_log_line(line)` returns
+  `{"date": "2026-09-18", "level": "ERROR", "message": "disk full"}` for
+  `"2026-09-18 ERROR disk full"`. The date has exactly that year-month-day
+  form, and the level is one or more capital letters. The message is
+  everything after the level's space, and must not be empty. It returns
+  `None` for lines of any other shape, such as `"18-09-2026 ERROR x"`, a
+  lower-case level, or `"2026-09-18 WARN"` (no message). A line may end with
+  a newline, which is not part of the message.
+- `is_valid_username(name)` returns `True` when the name is 3 to 16
+  characters long, uses only lower-case letters, digits and `_`, and starts
+  with a letter. `"ana_99"` is valid. `"9lives"`, `"Al"`, `"ana-b"` and
+  `"ana\n"` are not.
+- `normalize_phone(s)` keeps only the digits. If the result starts with
+  `0`, it replaces that one leading `0` with the country code `62`:
+  `"0812-3456 789"` gives `"628123456789"`, and so does
+  `"+62 812 3456 789"`. `"8100"` stays `"8100"`: its zeros are not leading.
+- `mask_emails(text)` replaces the part before `@` of every email with
+  `***`: `"mail ana.b@x.io now"` gives `"mail ***@x.io now"`. The part
+  before `@` may contain letters, digits, `_`, `.`, `+` and `-`. The part
+  after it is a domain with at least one dot, such as `mail.co.id`. An `@`
+  with spaces round it is not an email and is left alone.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- A pattern is a raw string: character classes such as `\d` and `[a-z]`
+  match one character, and quantifiers such as `+` and `{2,5}` repeat it.
+- `search` finds a match anywhere, `fullmatch` checks the whole string,
+  `findall` lists every match, and `sub` replaces them.
+- Brackets make groups: `m.group(1)` or `m["name"]` reads one, and
+  `groupdict()` gives all the named ones as a dict.
+- In `sub`, `\1` in the replacement puts back what group 1 matched.
+
+Next: lesson 10, *Recursion and algorithms*, solves problems by breaking
+them into smaller copies of themselves.
