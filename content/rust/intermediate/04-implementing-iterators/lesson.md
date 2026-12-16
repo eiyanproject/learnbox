@@ -11,6 +11,27 @@ hints:
   - "The extension trait: `pub trait EveryNth: Iterator + Sized { fn every_nth(self, n: usize) -> EveryNthIter<Self> { EveryNthIter { inner: self, n, i: 0 } } }` and `impl<I: Iterator> EveryNth for I {}`."
 ---
 
+## What you'll learn
+
+Your own types can work with `map`, `filter`, `sum` and `for` loops, like
+`Vec` does. Implement one method, `next`, and the whole iterator toolbox
+comes for free.
+
+After this lesson you can:
+
+- implement `Iterator` for a struct, including an iterator that ends
+  safely before it overflows;
+- add `DoubleEndedIterator` for `.rev()`, and an exact `size_hint`;
+- implement `IntoIterator` so `for x in &collection` and
+  `for x in collection` work;
+- write an extension trait that adds an adapter method to every iterator.
+
+Builds on: Beginner lesson 11, *Iterators and closures*, and lesson 3,
+*Traits in depth* (associated types, blanket impls).
+
+This lesson covers iterators you write yourself. It does not cover async
+streams, or iterators that borrow from themselves.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,12 +93,12 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Beginner lesson 11 used iterators; this lesson writes them. The reward is
-large: implement **one** method, `next`, and your type gets every adapter
-and consumer in the standard library (`map`, `filter`, `take`, `zip`, `sum`,
-`collect` and dozens more) without writing any of them. The same idea then
-works in two more directions: making your own collection usable in `for`
-loops, and adding new adapter methods to *every* iterator.
+Beginner lesson 11, *Iterators and closures*, used iterators; this lesson
+writes them. The reward is large. Implement **one** method, `next`, and your
+type gets every adapter and consumer in the standard library: `map`,
+`filter`, `take`, `zip`, `sum`, `collect` and dozens more. The same idea
+then works in two more directions. It makes your own collection usable in
+`for` loops, and adds new adapter methods to *every* iterator.
 
 ## Implementing Iterator
 
@@ -132,13 +153,16 @@ times.
 ### Ending an iterator: the overflow problem
 
 A Fibonacci iterator (0, 1, 1, 2, 3, 5, ..., each the sum of the two before)
-written the obvious way, `let next = a + b;`, works until the numbers no
-longer fit in a `u64`. The 94th value is the largest that fits; computing
-the next one overflows, which panics in a debug build. The fix is to make
-the overflow the *end* of the sequence: `a.checked_add(b)` returns `None`
-when the sum does not fit (Beginner lesson 2), and the iterator can
-return `None` from that point on, after first handing out the values it
-already holds.
+is often written `let next = a + b;`. That works until the numbers no longer
+fit in a `u64`. The 94th value is the largest that fits; computing the next
+one overflows, which panics in a debug build. The fix is to make the
+overflow the *end* of the sequence. `a.checked_add(b)` returns `None` when
+the sum does not fit (Beginner lesson 2). From that point the iterator can
+return `None`, after first handing out the values it already holds.
+
+> Try it: with `a = 3` and `b = 5`, predict what `next` hands out and what
+> it stores. Then predict when the last value comes out if `checked_add`
+> returns `None`.
 
 ## Iterating both ways and knowing the length
 
@@ -256,20 +280,14 @@ impl<I: Iterator> Pairs for I {}
 Three pieces, each with a job:
 
 1. `PairsIter<I>` is the adapter itself: a struct that wraps any inner
-   iterator `I`. Its own `impl Iterator` (in the program below) pulls two
+   iterator `I`. Its own `impl Iterator`, in *Optional: run it*, pulls two
    items from `inner` for each pair it produces.
-2. `trait Pairs: Iterator + Sized` has a single default method, `pairs`,
-   which wraps `self` in a `PairsIter`. The supertrait `Iterator` lets the
-   wrapper treat `self` as an iterator.
-3. `impl<I: Iterator> Pairs for I {}` is the blanket impl, with an empty
-   body since the default is all we need. Every iterator, now and in the
-   future, is a `Pairs`.
 
 Why `+ Sized`? `pairs` takes `self` by value and stores it in a struct
-field, so the compiler must know how big `self` is. A trait is normally
-allowed to be implemented by types whose size is unknown at compile time
-(such as `dyn Iterator` itself), so you have to promise the size is known.
-Without it:
+field, so the compiler must know how big `self` is. A trait may normally be
+implemented by types whose size is unknown at compile time, such as
+`dyn Iterator` itself. So you have to promise the size is known. Without
+it:
 
 ```text
 error[E0277]: the size for values of type `Self` cannot be known at compilation time
@@ -279,20 +297,20 @@ error[E0277]: the size for values of type `Self` cannot be known at compilation 
 ```
 
 (The `help:` that follows suggests adding `where Self: Sized` to this one
-method, which works too.) This is exactly how crates like `itertools` add
-dozens of adapters to the standard library's iterators.
+method, which works too.) Crates like `itertools` add dozens of adapters to
+the standard library's iterators exactly this way.
 
 ## Laziness, from the inside
 
 Now it is visible why adapters are lazy: `.pairs()` does nothing but build a
 `PairsIter` struct around the iterator. A chain like
 `(1..=5).pairs().take(1)` builds a `Take<PairsIter<RangeInclusive<i32>>>`,
-structs nested inside each other, and no item is produced until a consumer
-calls the outermost `next`, which calls the next one in, and so on. The
-compiler sees through all the nesting, and a long chain usually compiles to
-the same machine code as a hand-written loop.
+structs nested inside each other. No item is produced until a consumer calls
+the outermost `next`, which calls the next one in, and so on. The compiler
+sees through all the nesting, and a long chain usually compiles to the same
+machine code as a hand-written loop.
 
-## Run it
+## Optional: run it
 
 ```rust
 struct Squares {
@@ -350,30 +368,50 @@ Some(4) Some(1) (2, Some(2))
 
 One `next`, and `take`, `filter`, `sum` and `collect` all came free: `35` is
 1 + 9 + 25, the first three odd squares. `PairsIter::next` uses `?` on
-`Option` (Beginner lesson 8): with `1..=5`, the third pair gets `5` and then
-`None` for its second item, so it returns `None` and the lone `5` is
-dropped. The last line shows a range taking from both ends, and its exact
-`size_hint`: the pattern for `Countdown` below.
+`Option` (Beginner lesson 8). With `1..=5`, the third pair gets `5` and then
+`None` for its second item. So it returns `None`, and the lone `5` is
+dropped. The last line shows a range taking from both ends, with its exact
+`size_hint`: the pattern for `Countdown` in *Your turn*.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `Fibonacci::new()`: yields `0, 1, 1, 2, 3, 5, 8, ...` (each value the sum
-  of the two before), and **ends**, returning `None`, instead of overflowing
-  `u64`. The tests collect the whole sequence and expect **94** values, the
-  last one being 12200160415121876738, the largest Fibonacci number that
-  fits. So when the *following* sum would overflow, the values already
-  computed must still come out before the end.
-- `Countdown::new(n)`: yields `n, n-1, ..., 1`, and nothing for `n = 0`.
-  Also implement:
-  - `DoubleEndedIterator`, so `.rev()` gives `1, 2, ..., n`, and `next` and
-    `next_back` can be mixed, meeting in the middle as in the diagram above
-  - an exact `size_hint`: after one `next` and one `next_back` on
-    `Countdown::new(4)`, it is `(2, Some(2))`
-- `Ring<T>`, a wrapper over `Vec<T>`: `for x in &ring` yields `&T` and leaves
-  the ring usable; `ring.into_iter()` (or `for x in ring`) yields `T`
-- an `EveryNth` extension trait: `.every_nth(n)` on any iterator yields the
+- `Fibonacci::new()`, an iterator that yields `0, 1, 1, 2, 3, 5, 8, ...`,
+  each value the sum of the two before. It **ends**, returning `None`,
+  instead of overflowing `u64`. The tests collect the whole sequence and
+  expect **94** values, the last one 12200160415121876738, the largest
+  Fibonacci number that fits. So when the *following* sum would overflow,
+  the values already computed must still come out before the end.
+- `Countdown::new(n)`, an iterator that yields `n, n-1, ..., 1`, and nothing
+  for `n = 0`. Also implement:
+  - `DoubleEndedIterator`, so `.rev()` yields `1, 2, ..., n`. `next` and
+    `next_back` can be mixed, meeting in the middle as in the countdown
+    diagram.
+  - An exact `size_hint`: after one `next` and one `next_back` on
+    `Countdown::new(4)`, it returns `(2, Some(2))`.
+- `IntoIterator` for `Ring<T>`, a wrapper over `Vec<T>`. `for x in &ring`
+  yields `&T` and leaves the ring usable; `ring.into_iter()` (or
+  `for x in ring`) yields `T`.
+- An `EveryNth` extension trait. `.every_nth(n)` on any iterator yields the
   items at positions 0, n, 2n, ...: `(0..10).every_nth(3)` gives
   `[0, 3, 6, 9]`, and `every_nth(1)` gives everything. You write the
   `EveryNthIter` adapter struct and its `Iterator` impl too.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Implementing `Iterator` takes one method, `next(&mut self)`, returning
+  `Some(value)` or `None`; every adapter and consumer then comes free.
+- Use `checked_add` to end a sequence cleanly instead of overflowing, and
+  hand out the values you already hold first.
+- `DoubleEndedIterator::next_back` enables `.rev()`; an exact `size_hint`
+  returns `(n, Some(n))`.
+- `IntoIterator` makes `for` loops work, often by delegating to the inner
+  collection. An extension trait with a blanket impl adds adapters to every
+  iterator.
+
+Next: lesson 5, *Smart pointers*, covers `Box`, `Rc` and `RefCell`: owning
+data on the heap, sharing it, and changing it through a shared reference.

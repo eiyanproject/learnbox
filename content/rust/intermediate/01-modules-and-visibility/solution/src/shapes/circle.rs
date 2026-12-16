@@ -1,9 +1,9 @@
 use std::f64::consts::PI;
 
-use crate::units::round2;
+use crate::units::round2; // reach the private module through the crate root
 
 pub struct Circle {
-    radius: f64,
+    radius: f64, // private: read it through radius()
 }
 
 impl Circle {

@@ -26,7 +26,7 @@ impl fmt::Display for Expr {
             Expr::Num(n) => write!(f, "{n}"),
             Expr::Add(a, b) => write!(f, "({a} + {b})"),
             Expr::Mul(a, b) => write!(f, "({a} * {b})"),
-            Expr::Neg(a) => write!(f, "-{a}"),
+            Expr::Neg(a) => write!(f, "-{a}"), // {a} recurses through Display
         }
     }
 }
@@ -65,6 +65,7 @@ impl SharedLog {
     }
 
     pub fn try_push(&self, entry: &str) -> bool {
+        // try_borrow_mut gives Err instead of panicking while a borrow is live.
         match self.entries.try_borrow_mut() {
             Ok(mut v) => {
                 v.push(entry.to_string());

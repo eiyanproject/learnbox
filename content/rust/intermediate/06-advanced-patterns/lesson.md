@@ -11,6 +11,27 @@ hints:
   - "`total_shipping`: iterate `for order in orders` and `match order { Order { items, destination: Destination::Domestic { express: true }, .. } => ..., ... }`."
 ---
 
+## What you'll learn
+
+A ladder of `if`s and index checks often becomes a short `match` that reads
+like a table of cases. Patterns can take slices apart by shape, keep a value
+while testing it, and reach deep into nested data.
+
+After this lesson you can:
+
+- match slices by shape, such as `[first, .., last]` and `[a, b, rest @ ..]`;
+- test and bind in one step with `name @ pattern`;
+- destructure nested structs and enums, adding guards for what patterns
+  cannot say;
+- flatten "take it apart or give up" with `let ... else`, and use
+  `matches!` and if-let chains.
+
+Builds on: Beginner lesson 7, *Enums and match*, and Beginner lesson 5,
+*Borrowing and slices*.
+
+This lesson covers the pattern syntax you will meet in real code. It does
+not cover patterns in macros (Advanced lesson 5, *Declarative macros*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -71,13 +92,17 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Beginner lesson 7 used patterns to recognise enum variants, numbers and
-ranges. Patterns can do much more: take apart slices by shape, test a value
-and keep it in the same breath, reach several levels into nested data, and
-replace a nested `if let` with a flat early exit. Code that would otherwise
-be a ladder of `if`s and index checks often becomes a short `match` that
-reads like a table of cases, and the compiler still checks that the table is
-complete.
+Beginner lesson 7, *Enums and match*, used patterns to recognise enum
+variants, numbers and ranges. Patterns can do much more:
+
+- take slices apart by shape;
+- test a value and keep it in the same breath;
+- reach several levels into nested data;
+- replace a nested `if let` with a flat early exit.
+
+Code that would otherwise be a ladder of `if`s and index checks often
+becomes a short `match`. It reads like a table of cases, and the compiler
+still checks that the table is complete.
 
 A reminder of the vocabulary: a pattern either fits a value or not, and when
 it fits, it may **bind** parts of the value to names. A pattern that always
@@ -131,10 +156,13 @@ fn sum(xs: &[i32]) -> i32 {
 }
 ```
 
-(A fragment.) `head` is the first item and `rest` a slice of everything
+(A fragment.) `head` is the first item, and `rest` a slice of everything
 after it. `sum(&[1, 2, 3])` is `1 + sum(&[2, 3])`, which is
-`1 + 2 + sum(&[3])`, and so on down to `sum(&[])`, which is 0: each call
-peels off one item until the empty-slice arm ends the recursion.
+`1 + 2 + sum(&[3])`, and so on down to `sum(&[])`, which is 0. Each call
+peels off one item, until the empty-slice arm ends the recursion.
+
+> Try it: predict which arm of `summary` fits `&[]`, `&[7]` and
+> `&[1, 2, 3, 4]`, and what each binds.
 
 ## @ bindings
 
@@ -151,10 +179,10 @@ match port {
 ```
 
 (A fragment, with `port: u16`.) Without `@`, the arm would have to repeat
-`port`, which works here but not when the matched value is a field deep
+`port`. That works here, but not when the matched value is a field deep
 inside a pattern. The last arm, a bare `p`, fits everything (it is
-irrefutable), so it acts like `_` while still binding the value. Port 0 lands
-there too.
+irrefutable). So it acts like `_` while still binding the value. Port 0
+lands there too.
 
 ## Nested destructuring
 
@@ -180,21 +208,24 @@ match shape {
    must fit this pattern". Literals inside a pattern are tests.
 2. Any other circle. In a struct pattern, `..` means "ignore the remaining
    fields", here `center`.
-3. A line: `x: x1` binds field `x` of the first point to the name `x1` (the
-   field shorthand `{ x }` would bind it as `x`, and two points cannot both
-   use that name). The **guard** `if x1 == x2` adds a condition that
-   patterns cannot express, because a pattern cannot compare two parts of a
-   value with each other.
+3. A line. `x: x1` binds field `x` of the first point to the name `x1`.
+   (The field shorthand `{ x }` would bind it as `x`, and two points cannot
+   both use that name.) The **guard** `if x1 == x2` adds a condition that
+   patterns cannot express. A pattern cannot compare two parts of a value
+   with each other.
 4. Any other line. In a tuple-variant pattern, `(..)` ignores all fields.
 
 Order matters as always: arm 2 also fits a centred circle, so arm 1 must come
 first.
 
 Matching on a **reference**, such as `&Order`, works too. Since the 2018
-edition, Rust adjusts automatically: the pattern is written as if for the
+edition, Rust adjusts automatically. The pattern is written as if for the
 value, and the bound names become references (`items` is then a
 `&Vec<String>`). This is called **default binding modes**, and it is why
 you rarely need to write `&` in patterns.
+
+> Try it: predict the arm the `Shape` match picks for a line from (2, 0) to
+> (2, 5), and for a circle centred at (0, 1).
 
 ## let-else
 
@@ -298,7 +329,7 @@ for (i, item) in items.iter().enumerate() { }   // destructure each pair
 (Fragments.) These must be irrefutable, since there is no "other arm" to go
 to.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn summary(xs: &[i32]) -> String {
@@ -374,30 +405,48 @@ big 42
 
 ## Your turn
 
-In `src/lib.rs`, using the pattern named in each item:
+In `src/lib.rs`, write these, each using the pattern it names:
 
-- `describe_slice(items: &[&str])`, with slice patterns: `"nothing"` for an
-  empty slice, `"only a"` for `["a"]`, and otherwise first and last item plus
-  the count: `"a to b (2 items)"`, `"a to c (3 items)"`
-- `classify_age(age: u32)`, with `@`: `"newborn"` for 0, `"child"` for 1 to
-  12, `"teenager aged 15"` for 13 to 19 (with the actual age), `"adult"` for
-  20 and above
-- `parse_kv(line)`, with `let-else`: split `"key = value"` at the **first**
-  `=` and return both sides trimmed, borrowed from `line`:
-  - `"name = Ana"` gives `Some(("name", "Ana"))`
+- `describe_slice(items: &[&str])`, with slice patterns. It returns
+  `"nothing"` for an empty slice and `"only a"` for `["a"]`. Otherwise it
+  returns the first and last item plus the count: `"a to b (2 items)"` or
+  `"a to c (3 items)"`.
+- `classify_age(age: u32)`, with `@`. It returns `"newborn"` for 0,
+  `"child"` for 1 to 12, `"teenager aged 15"` for 13 to 19 (with the actual
+  age), and `"adult"` for 20 and over.
+- `parse_kv(line)`, with `let-else`. It splits `"key = value"` at the
+  **first** `=`, and returns both sides trimmed, borrowed from `line`:
+  - `"name = Ana"` gives `Some(("name", "Ana"))`;
   - `"url=http://x?a=b"` gives `Some(("url", "http://x?a=b"))`: later `=`
-    signs belong to the value
-  - `"empty ="` gives `Some(("empty", ""))`: an empty value is fine
+    signs belong to the value;
+  - `"empty ="` gives `Some(("empty", ""))`: an empty value is fine;
   - no `=` at all, or a key that is empty after trimming (`"  = value"`),
-    gives `None`
-- `sum_pairs(values: &[i32])`, with `[a, b, rest @ ..]` and recursion: add
-  neighbours in pairs; an odd item left at the end stays as it is:
-  `[1, 2, 3, 4, 5]` gives `[3, 7, 5]`, `[]` gives `[]`
+    gives `None`.
+- `sum_pairs(values: &[i32])`, with `[a, b, rest @ ..]` and recursion. It
+  adds neighbours in pairs; an odd item left at the end stays as it is.
+  `[1, 2, 3, 4, 5]` gives `[3, 7, 5]`, and `[]` gives `[]`.
 - `total_shipping(orders)`, with nested patterns on `Order` and
-  `Destination`: the sum over all orders, where an order costs
-  - 0 if it has no items, whatever its destination (check this first)
-  - 15 for `Domestic { express: true }`, 5 for other domestic orders
-  - 20 for `International` to `"SG"`, 30 for any other country
+  `Destination`. It returns the sum over all orders, where an order costs:
+  - 0 if it has no items, whatever its destination (check this first);
+  - 15 for `Domestic { express: true }`, and 5 for other domestic orders;
+  - 20 for `International` to `"SG"`, and 30 for any other country.
 
-  (A `String` field cannot be compared with a literal in a pattern, so the
-  country check is a guard: `... { country } if country == "SG"`.)
+  A `String` field cannot be compared with a literal in a pattern. So the
+  country check is a guard: `... { country } if country == "SG"`.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Slice patterns match by shape: `[]`, `[x]`, `[first, .., last]`, and
+  `rest @ ..` binds the middle as a sub-slice.
+- `name @ pattern` tests a value and binds it at once.
+- Patterns nest through structs and enums; `..` skips fields, and a guard
+  (`if ...`) adds conditions patterns cannot express, such as comparing two
+  parts.
+- `let PATTERN = value else { return ... };` binds for the rest of the
+  function, and its `else` must diverge.
+
+Next: lesson 7, *Strings and text*, looks closely at `String`, `&str`,
+characters and bytes.

@@ -11,6 +11,27 @@ hints:
   - "`handle_count` is `Rc::strong_count(&self.entries)`. `try_push` uses `self.entries.try_borrow_mut()` and returns `false` when that fails."
 ---
 
+## What you'll learn
+
+Some data does not fit "one owner, checked at compile time": a type that
+contains itself, a value with several owners, a change made through a
+shared reference. Three standard library types cover these cases.
+
+After this lesson you can:
+
+- build a recursive type with `Box`;
+- share one value between several owners with `Rc`, and read its count;
+- change a value behind a shared reference with `RefCell`, and avoid its
+  panic with `try_borrow_mut`;
+- combine them as `Rc<RefCell<T>>` for shared, changeable state.
+
+Builds on: Beginner lesson 4, *Ownership*, Beginner lesson 5, *Borrowing
+and slices*, and Beginner lesson 7, *Enums and match*.
+
+This lesson covers single-threaded smart pointers. It does not cover their
+thread-safe versions, `Arc` and `Mutex` (Advanced lesson 3, *Shared
+state*), or `Weak` (Advanced lesson 7, *Trees, graphs and Weak*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,11 +93,11 @@ again, with examples, where the lesson uses it.
 
 ---
 
-The ownership rules of the Beginner track are: every value has exactly one
-owner, and you may have many shared references or one mutable reference, all
-checked at compile time. Those rules handle most programs. This lesson is
-about three situations they cannot express, and the standard library type
-that solves each:
+The Beginner track's ownership rules say every value has exactly one owner.
+You may have many shared references or one mutable reference, all checked
+at compile time. Those rules handle most programs. This lesson is about
+three situations they cannot express, and the standard library type that
+solves each:
 
 | Problem | Type | What it does |
 |---|---|---|
@@ -85,10 +106,10 @@ that solves each:
 | changing a value that is only reachable through shared references | `RefCell<T>` | checks the borrow rules at run time instead |
 
 All three are **smart pointers**: structs that own some data, point to it,
-and add behaviour on top (freeing, counting, checking). `String` and `Vec`
-are smart pointers already: each owns a heap buffer and frees it when
-dropped. A smart pointer acts like a reference to what it holds, so
-`boxed.len()` or `*boxed` work as on the value itself; that comes from the
+and add behaviour on top, such as freeing, counting or checking. `String`
+and `Vec` are smart pointers already: each owns a heap buffer and frees it
+when dropped. A smart pointer acts like a reference to what it holds, so
+`boxed.len()` or `*boxed` work as on the value itself. That comes from the
 `Deref` trait, which these types implement.
 
 ## Box<T>: a value on the heap
@@ -138,17 +159,17 @@ on the heap, one box after another:
 That is what the `help:` calls **indirection**: holding a pointer to the
 value instead of the value itself.
 
-Box's other uses you have already met: `Box<dyn Trait>`, a value whose
+Box's other uses you have already met. `Box<dyn Trait>` is a value whose
 concrete type is only known at run time (Beginner lesson 10), and
-`Box<dyn Error>` (lesson 2).
+`Box<dyn Error>` comes from lesson 2, *Designing errors*.
 
 ## Rc<T>: shared ownership
 
-Sometimes a value genuinely has several owners, and none of them is in
-charge of when it ends: a node in a graph that several edges point to, or a
-configuration that many parts of a program hold on to. With one owner, you
-would have to pick one part to own it and prove the others never outlive
-it, which may not be possible.
+Sometimes a value really has several owners, and none of them is in charge
+of when it ends. Think of a node in a graph that several edges point to, or
+a configuration that many parts of a program hold on to. With one owner,
+you would have to pick one part to own it, and prove the others never
+outlive it. That may not be possible.
 
 `Rc<T>` (**r**eference **c**ounted) allows several owners. It keeps the value
 on the heap next to a counter of how many `Rc` handles exist:
@@ -176,8 +197,11 @@ reaches 0 and the `String` is dropped. The ownership rules still hold; the
 value's single "owner" is now the group of handles together.
 
 `Rc::clone(&shared)` is written that way, rather than `shared.clone()`, by
-convention: both do the same thing, but `Rc::clone` makes it visible that
+convention. Both do the same thing. But `Rc::clone` makes it visible that
 this is a cheap count increment, not a deep copy like `String::clone`.
+
+> Try it: predict `Rc::strong_count(&shared)` after `let c = Rc::clone(&a);`
+> and again after `drop(c);`. Check with *Optional: run it*.
 
 `Rc` gives only **shared** access, like `&T`. With several owners, letting
 any one of them change the value would break "one writer or many readers":
@@ -196,9 +220,10 @@ error[E0596]: cannot borrow data in an `Rc` as mutable
   = help: trait `DerefMut` is required to modify through a dereference, but it is not implemented for `Rc<Vec<i32>>`
 ```
 
-`Rc` is for one thread only; its counter is not safe to change from two
+`Rc` is for one thread only. Its counter is not safe to change from two
 threads at once, and the compiler stops you from sending it to another
-thread. `Arc` is the thread-safe version (Advanced track).
+thread. `Arc` is the thread-safe version (Advanced lesson 3, *Shared
+state*).
 
 ## RefCell<T>: the borrow rules, checked at run time
 
@@ -222,7 +247,8 @@ the mutation happens inside a value that looks immutable from outside.
 - `borrow()` returns a `Ref<T>`, which acts like `&T`;
 - `borrow_mut()` returns a `RefMut<T>`, which acts like `&mut T`;
 - the borrow lasts until that `Ref` or `RefMut` is dropped. A temporary, as
-  in the two lines above, is dropped at the end of its statement.
+  in the two lines of the fragment, is dropped at the end of its
+  statement.
 
 The rule is the same as at compile time: many `Ref`s, or one `RefMut`, never
 both. The difference is what happens when you break it. Instead of a
@@ -243,13 +269,16 @@ RefCell already borrowed
 ```
 
 (Older Rust versions word it as `already borrowed: BorrowMutError`.) This is
-the price of `RefCell`: a mistake the compiler would have caught now
-surfaces only when that code runs. When panicking is not acceptable,
-`try_borrow()` and `try_borrow_mut()` return a `Result` instead: `Err` when
-the borrow is not possible right now.
+the price of `RefCell`. A mistake the compiler would have caught now
+surfaces only when that code runs. When panicking is not acceptable, use
+`try_borrow()` and `try_borrow_mut()`. They return a `Result` instead: `Err`
+when the borrow is not possible right now.
+
+> Try it: predict which line panics:
+> `let r = log.borrow(); let n = log.borrow().len(); log.borrow_mut().clear();`
 
 `RefCell` is also one-thread only; `Mutex` and `RwLock` are the thread-safe
-equivalents (Advanced track).
+equivalents (Advanced lesson 3, *Shared state*).
 
 ## Rc<RefCell<T>>: shared and mutable
 
@@ -263,20 +292,25 @@ let other = Rc::clone(&counter);
 assert_eq!(*counter.borrow(), 1);
 ```
 
-(A fragment.) Reading the third line from the inside out: `other` is an
-`Rc`, which acts as a reference to the `RefCell`; `.borrow_mut()` asks the
-`RefCell` for exclusive access and gets a `RefMut<i32>`; `*` reaches the
-`i32` inside it; `+= 1` changes it. The change is visible through `counter`,
-because both handles point at the same `RefCell`.
+(A fragment.) Read the third line from the inside out:
 
-This combination is the standard tool for shared, mutable state in
-single-threaded code, and its counterpart with threads is `Arc<Mutex<T>>`.
-Reach for it only when ownership really is shared: it trades compile-time
+- `other` is an `Rc`, which acts as a reference to the `RefCell`;
+- `.borrow_mut()` asks the `RefCell` for exclusive access and gets a
+  `RefMut<i32>`;
+- `*` reaches the `i32` inside it, and `+= 1` changes it.
+
+The change is visible through `counter`, because both handles point at the
+same `RefCell`.
+
+This combination is the standard tool for shared, changeable state in
+single-threaded code. Its counterpart with threads is `Arc<Mutex<T>>`. Reach
+for it only when ownership really is shared: it trades compile-time
 guarantees for run-time checks. And note one trap: if two `Rc`s point at
-each other, neither count ever reaches 0, and both values leak. The
-Advanced track shows `Weak`, a non-owning `Rc`, for such back-references.
+each other, neither count ever reaches 0, and both values leak. Advanced
+lesson 7, *Trees, graphs and Weak*, shows `Weak`, a non-owning `Rc`, for
+such back-references.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::cell::RefCell;
@@ -341,27 +375,46 @@ inside it.)
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `Expr`, a recursive enum with `Num(f64)`, `Add`, `Mul` (two boxed
-  sub-expressions each) and `Neg` (one boxed sub-expression)
-- `eval()`: the value of the expression. The tests build an expression 1000
-  levels deep, so recursion must work for that (plain recursion does).
-- `Display`, fully parenthesised: every `Add` and `Mul` in brackets, with
-  spaces around the operator, `Neg` as a `-` directly in front, and numbers
-  printed with `{}`, which shows `1.0` as `1` and `0.5` as `0.5`.
+- `Expr`, a recursive enum with `Num(f64)`, `Add` and `Mul` (two boxed
+  sub-expressions each), and `Neg` (one boxed sub-expression).
+- `eval()` returns the value of the expression. The tests build an
+  expression 1000 levels deep, so recursion must work for that; plain
+  recursion does.
+- `Display`, fully parenthesised. Every `Add` and `Mul` goes in brackets,
+  with spaces around the operator. `Neg` is a `-` directly in front.
+  Numbers print with `{}`, which shows `1.0` as `1` and `0.5` as `0.5`. So
   `mul(add(num(1.0), num(2.0)), neg(num(3.0)))` prints `((1 + 2) * -3)`.
-- the helpers `add`, `mul` and `neg` (`num` is given), each taking plain
-  `Expr` values and boxing them
+- The helpers `add`, `mul` and `neg` (`num` is given). Each takes plain
+  `Expr` values, boxes them, and returns the new `Expr`.
 - `SharedLog`, several handles to one list of entries, stored as
   `Rc<RefCell<Vec<String>>>`:
-  - `new()`, an empty log with one handle
-  - `clone_handle()`, a new handle to the **same** entries
-  - `push(&self, entry: &str)`: takes `&self`, not `&mut self`, so the
-    `RefCell` is what makes the change possible
-  - `entries()`, a copy of the entries as a `Vec<String>`
-  - `handle_count()`, how many handles exist right now
-  - `try_push(&self, entry: &str) -> bool`: adds the entry and returns
-    `true`, or, when the entries are currently borrowed (the provided
-    `with_entries` holds a borrow while its closure runs), changes nothing
-    and returns `false` instead of panicking
+  - `new()` returns an empty log with one handle;
+  - `clone_handle()` returns a new handle to the **same** entries;
+  - `push(&self, entry: &str)` adds an entry. It takes `&self`, not
+    `&mut self`, so the `RefCell` is what makes the change possible;
+  - `entries()` returns a copy of the entries as a `Vec<String>`;
+  - `handle_count()` returns how many handles exist right now;
+  - `try_push(&self, entry: &str) -> bool` adds the entry and returns
+    `true`. When the entries are currently borrowed, it changes nothing and
+    returns `false` instead of panicking. (The provided `with_entries` holds
+    a borrow while its closure runs.)
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `Box<T>` owns a value on the heap at the cost of one pointer; it makes
+  recursive types possible.
+- `Rc<T>` gives several owners one shared, read-only value; the value is
+  dropped when the last handle goes. `Rc::strong_count` reports the count.
+- `RefCell<T>` checks the borrow rules at run time: `borrow_mut` through
+  `&self` works, a conflicting borrow panics, and `try_borrow_mut` returns
+  `Err` instead.
+- `Rc<RefCell<T>>` is shared, changeable state for one thread. Two `Rc`s
+  pointing at each other leak.
+
+Next: lesson 6, *Patterns in depth*, covers the rest of what a pattern can
+match and bind.

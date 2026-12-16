@@ -11,6 +11,27 @@ hints:
   - "`Circle` needs `pub` on the struct, on `new`, and on each method the tests call. Keep the `radius` field private and expose `radius()`."
 ---
 
+## What you'll learn
+
+A program of a few hundred lines in one file is hard to find your way
+around, and every part can reach into every other. Modules split a crate
+into named parts and decide what each part shows.
+
+After this lesson you can:
+
+- split a crate across files with `mod`, and know which file each `mod`
+  line loads;
+- choose an item's visibility: private, `pub(crate)` or `pub`;
+- protect an invariant with private fields, a constructor and getters;
+- shorten paths with `use`, and shape the public API with `pub use`.
+
+Builds on: Beginner lesson 6, *Structs and methods* (`impl`, `new`), and
+Beginner lesson 1, *Hello, cargo* (crates).
+
+This lesson covers modules inside one crate. It does not cover
+workspaces of several crates, or publishing a crate.
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -32,7 +53,7 @@ again, with examples, where the lesson uses it.
 | **private by default** | usable only in its own module and that module's children |
 | **visibility** | who may use an item: private, `pub(super)`, `pub(crate)`, `pub` |
 | **`pub(crate)`** | visible anywhere in this crate, not outside |
-| **reachable** | every module on the path must be reachable too, not just the item |
+| **reachable** | every module on the path must be reachable too, not only the item |
 | **public API** | everything marked `pub` and reachable: what users may depend on |
 | **private fields** | a `pub struct` with private fields can be named outside, not built or taken apart |
 | **invariant** | a rule that always holds, protected by private fields and a checking constructor |
@@ -89,8 +110,8 @@ Modules do two jobs:
   a module deliberately offers. Hidden code can then be changed freely,
   because nothing outside depends on it.
 
-A few words used below. A **crate** is one compiled unit, a library or a
-program; this lesson's crate is the library `modules_lesson`. Its **crate
+A few words this lesson uses. A **crate** is one compiled unit, a library or
+a program; this lesson's crate is the library `modules_lesson`. Its **crate
 root** is the file the compiler starts from, `src/lib.rs` for a library. An
 **item** is anything you can name in a module: a function, struct, enum,
 trait, constant, or another module.
@@ -143,7 +164,7 @@ error[E0583]: file not found for module `shapes`
 
 ## Privacy
 
-**Everything is private by default**: an item can be used by code in its own
+**Everything is private by default**. An item can be used by code in its own
 module and that module's children (modules declared inside it), and nowhere
 else. Calling a private function from outside:
 
@@ -190,7 +211,10 @@ into `units`. That is how this lesson's exercise keeps `units` hidden while
 is `pub(crate)`.
 
 `pub(crate)` is the usual choice for helpers: shared inside the crate, not
-promised to anyone outside. Everything marked `pub` and reachable is your
+promised to anyone outside.
+
+> Try it: in *Optional: run it*, predict what happens if `round2` loses its
+> `pub(crate)`. Which of the two calls to it breaks? Everything marked `pub` and reachable is your
 crate's **public API**, which users may come to depend on, so it should be a
 deliberate list.
 
@@ -219,10 +243,10 @@ mod units {
 
 (A fragment.) Outside `units`, `units::Percent { value: 250 }` fails with
 ``error[E0451]: field `value` of struct `Percent` is private``. The only way
-to make a `Percent` is `Percent::new`, which refuses anything above 100, so
-**every** `Percent` that exists anywhere in the program holds 0 to 100. A
-rule that always holds like that is called an **invariant**, and private
-fields are how Rust code protects one: there is no way around the check.
+to make a `Percent` is `Percent::new`, which refuses anything over 100. So
+**every** `Percent` anywhere in the program holds 0 to 100. A rule that
+always holds like that is an **invariant**. Private fields are how Rust code
+protects one: there is no way around the check.
 `bool::then_some(v)` gives `Some(v)` when the `bool` is `true`, `None`
 otherwise. `value()` is a **getter**: a method that lets others read a
 private field without being able to change it.
@@ -281,7 +305,7 @@ both paths name the very same `Circle`. The benefit comes later: you can move
 breaks. The standard library does this everywhere; `std::collections::HashMap`
 is really defined in a deeper, private module.
 
-## Run it
+## Optional: run it
 
 ```rust
 mod units {
@@ -334,17 +358,18 @@ not compile: the field is private to `units`, and `new` refused 250 with
 ## Your turn
 
 The four files exist, but nothing declares them, so the crate is one empty
-`lib.rs`. Wire up the module tree so that the tests, which use the crate from
-outside like any user would, can reach:
+`lib.rs`. The tests use the crate from outside, as any user would. Wire up
+the module tree so that they can reach:
 
-- `modules_lesson::Circle` (a re-export) and
-  `modules_lesson::shapes::circle::Circle`, the same type
-- `Circle::new(radius)`, with the `radius` field kept **private** (no
-  `pub radius`) and a public `radius()` getter
-- `area()` and `circumference()`, both rounded to 2 decimal places with
-  `units::round2`: radius 1.0 gives 3.14 and 6.28
-- `shapes::describe(&circle)`, a function in `src/shapes.rs`, returning
-  `"circle r=1.5 area=7.07"` for radius 1.5
+- `modules_lesson::Circle`, a re-export, and
+  `modules_lesson::shapes::circle::Circle`: the same type.
+- `Circle::new(radius)`, which returns a circle. Keep the `radius` field
+  **private** (no `pub radius`), and add a public `radius()` getter that
+  returns it.
+- `area()` and `circumference()`, which return values rounded to 2 decimal
+  places with `units::round2`. Radius 1.0 gives 3.14 and 6.28.
+- `shapes::describe(&circle)`, a function in `src/shapes.rs`. It returns
+  `"circle r=1.5 area=7.07"` for radius 1.5.
 
 Three things are checked by reading your source, because privacy is hard to
 test from outside:
@@ -356,3 +381,20 @@ test from outside:
 Everything the tests call needs `pub`: the struct, `new`, and each method.
 Expect a few E0603 errors along the way; each one names the item that needs
 it.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A file becomes a module only when its parent declares it with `mod`;
+  `mod shapes;` in `lib.rs` loads `src/shapes.rs`.
+- Everything is private by default. `pub(crate)` shares an item inside the
+  crate, and `pub` offers it to users, if its whole path is reachable.
+- Private fields plus a checking constructor keep an invariant that nothing
+  can get around; getters let others read the fields.
+- `use` makes a shortcut in one module. `pub use` re-exports a name, so the
+  public path stays the same when files move.
+
+Next: lesson 2, *Designing errors*, builds error types of your own that work
+with `?`.

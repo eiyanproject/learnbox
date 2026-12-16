@@ -49,6 +49,7 @@ impl AddAssign for Money {
 impl fmt::Display for Money {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let sign = if self.cents < 0 { "-" } else { "" };
+        // -50 / 100 is 0, which has no sign, so write the sign separately.
         let abs = self.cents.abs();
         write!(f, "{sign}{}.{:02}", abs / 100, abs % 100)
     }
@@ -64,6 +65,7 @@ pub trait Container {
     fn get(&self, i: usize) -> Option<&Self::Item>;
     fn len(&self) -> usize;
 
+    // Defaults built on the required methods: implementers get them free.
     fn first(&self) -> Option<&Self::Item> {
         self.get(0)
     }
@@ -95,4 +97,5 @@ pub trait Describe: fmt::Display {
     }
 }
 
+// The blanket impl: every Display type, Money included, gets describe().
 impl<T: fmt::Display> Describe for T {}

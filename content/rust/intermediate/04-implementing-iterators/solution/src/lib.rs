@@ -13,9 +13,10 @@ impl Iterator for Fibonacci {
     type Item = u64;
 
     fn next(&mut self) -> Option<u64> {
+        // None here means the sequence has ended; ? returns it.
         let out = self.curr?;
         let following = match (self.curr, self.next) {
-            (Some(a), Some(b)) => a.checked_add(b),
+            (Some(a), Some(b)) => a.checked_add(b), // None on overflow: the end
             _ => None,
         };
         self.curr = self.next;
@@ -53,7 +54,7 @@ impl Iterator for Countdown {
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         let n = self.remaining();
-        (n, Some(n))
+        (n, Some(n)) // exact: the lower and upper bounds agree
     }
 }
 
@@ -102,7 +103,7 @@ impl<I: Iterator> Iterator for EveryNthIter<I> {
     fn next(&mut self) -> Option<I::Item> {
         loop {
             let item = self.inner.next()?;
-            let keep = self.i % self.n == 0;
+            let keep = self.i % self.n == 0; // positions 0, n, 2n, ...
             self.i += 1;
             if keep {
                 return Some(item);
@@ -111,6 +112,7 @@ impl<I: Iterator> Iterator for EveryNthIter<I> {
     }
 }
 
+// Sized: every_nth stores self by value in the adapter struct.
 pub trait EveryNth: Iterator + Sized {
     fn every_nth(self, n: usize) -> EveryNthIter<Self> {
         assert!(n > 0, "n must be at least 1");

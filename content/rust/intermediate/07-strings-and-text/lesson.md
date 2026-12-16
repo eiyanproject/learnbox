@@ -11,6 +11,27 @@ hints:
   - "`normalize_spaces(s) -> Cow<str>`: if `s` has no `\"  \"` and does not start or end with `' '`, return `Cow::Borrowed(s)`; otherwise `Cow::Owned(s.split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(\" \"))`."
 ---
 
+## What you'll learn
+
+Text from the real world has accents, other scripts and emoji. Code that
+counts bytes where it means characters works for English, then breaks on
+the first `é`.
+
+After this lesson you can:
+
+- tell bytes, `char`s and grapheme clusters apart, and count each;
+- slice text only at character boundaries, using `char_indices`;
+- change case, parse with `split` and `strip_prefix`, and build strings
+  without needless copies;
+- return `Cow<str>` to borrow the input when nothing changes.
+
+Builds on: Beginner lesson 9, *Vec, String and HashMap*, and Beginner
+lesson 5, *Borrowing and slices*.
+
+This lesson covers text in UTF-8. It does not cover grapheme clusters in
+code, which need the `unicode-segmentation` crate, or reading text from
+files (Advanced lesson 8, *I/O and files*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,11 +93,11 @@ again, with examples, where the lesson uses it.
 Text is where many programs meet the real world: names with accents, files
 in other languages, emoji in chat messages. Rust's `String` and `&str` are
 **always valid UTF-8**, a guarantee checked when the text is created, and
-everything about them follows from that. Some operations that look simple in
-other languages, such as "the character at position 3", are deliberately
-explicit here, because in UTF-8 they are not simple. This lesson collects the
-tools for working with text correctly, which the exercise then tests with
-accented and Japanese text.
+everything about them follows from that. Some operations that look easy in
+other languages, such as "the character at position 3", are explicit here
+on purpose. In UTF-8 they are not easy. This lesson collects the tools for
+working with text correctly, which the task then tests with accented and
+Japanese text.
 
 ## Background: what UTF-8 is
 
@@ -156,13 +177,17 @@ is not a boundary. This is the bug in the exercise's starter code:
 `truncate_chars` slices at `n` bytes, which works for English and panics on
 the first accent.
 
-The fix is never to compute byte positions by arithmetic, but to get them
-from methods that know the encoding: `char_indices()` gives the byte index
-of each character, and `find()`, `split_once()` and friends return positions
-or pieces that are boundaries by construction. `s.is_char_boundary(i)`
-checks one position. For example, the byte index where character number `n`
-starts is `s.char_indices().nth(n)`: `Some((byte_index, ch))`, or `None` if
-the string has `n` characters or fewer.
+The fix: never compute byte positions by arithmetic. Get them from methods
+that know the encoding. `char_indices()` gives the byte index of each
+character, and `find()`, `split_once()` and friends return positions or
+pieces that are boundaries by construction. `s.is_char_boundary(i)` checks
+one position. For example, the byte index where character number `n` starts
+comes from `s.char_indices().nth(n)`. That is `Some((byte_index, ch))`, or
+`None` if the string has `n` characters or fewer.
+
+> Try it: predict `"héllo".char_indices().nth(2)` and
+> `"日本語".char_indices().nth(3)`. The notes after *Optional: run it*
+> confirm the first.
 
 ## Case and ASCII
 
@@ -173,10 +198,10 @@ returns an **iterator** of `char`s, not one `char`: `'ß'.to_uppercase()`
 yields `'S'`, `'S'`. Collect it with `.collect::<String>()`, or print it
 directly, since it implements `Display`.
 
-For text that is ASCII by definition (protocol keywords, hex digits, HTTP
-header names), the `_ascii_` methods (`to_ascii_lowercase`,
-`eq_ignore_ascii_case`, `is_ascii_digit`) are faster and leave any non-ASCII
-character alone. `s.is_ascii()` checks a whole string.
+Some text is ASCII by definition: protocol keywords, hex digits, HTTP
+header names. For it, the `_ascii_` methods (`to_ascii_lowercase`,
+`eq_ignore_ascii_case`, `is_ascii_digit`) are faster, and leave any
+non-ASCII character alone. `s.is_ascii()` checks a whole string.
 
 ## Parsing
 
@@ -193,11 +218,11 @@ u8::from_str_radix("ff", 16)            // Ok(255): parse in base 16
 separators, which is right for formats like CSV where an empty field means
 something. `split_whitespace` (Beginner lesson 9) drops them.
 
-`strip_prefix` returns `None` when the prefix is missing, so with `?` in a
-function returning `Option` it reads as a check: `let hex = s.strip_prefix('#')?;`
+`strip_prefix` returns `None` when the prefix is missing. So with `?`, in a
+function returning `Option`, it reads as a check: `let hex = s.strip_prefix('#')?;`
 means "if `s` does not start with `#`, the answer is `None`; otherwise
 continue with the rest". Note that `from_str_radix` accepts both `ff` and
-`FF`, and a leading `+`, so check the length and characters yourself if the
+`FF`, and a leading `+`. So check the length and characters yourself if the
 format is strict.
 
 ## Building strings
@@ -217,7 +242,7 @@ let joined = parts.join(", ");
 
 (A fragment.) `with_capacity(64)` allocates once, so the pushes that follow
 fit without reallocating. `write!` works like `format!` but appends to an
-existing `String`; it needs the `std::fmt::Write` trait in scope, and
+existing `String`. It needs the `std::fmt::Write` trait in scope. It
 returns a `Result` that, for a `String`, can never be an error, hence the
 `unwrap()`. `{:>8.2}` means right-aligned in 8 columns, 2 decimals. `join`
 puts a separator between the items of a slice or `Vec` of strings.
@@ -248,12 +273,15 @@ fn escape(s: &str) -> Cow<'_, str> {
 `Cow<'_, str>` is an enum with two variants, `Borrowed(&str)` and
 `Owned(String)`. The `'_` is the lifetime of the borrowed case, tied to `s`
 by elision (Beginner lesson 12). `Cow` acts as a reference to its contents
-whichever variant it is (it implements `Deref`, as smart pointers do), so
-callers can call `&str` methods on it, print it, or compare it with `==`
-without caring which one they got. If they need a `String`, `.into_owned()`
-gives one, copying only if it was borrowed.
+whichever variant it is, because it implements `Deref`, as smart pointers
+do. So callers can call `&str` methods on it, print it, or compare it with
+`==` without caring which one they got. If they need a `String`,
+`.into_owned()` gives one, copying only if it was borrowed.
 
-## Run it
+> Try it: predict which variant `escape("a < b")` and `escape("a, b")`
+> return, and whether `.into_owned()` copies in each case.
+
+## Optional: run it
 
 ```rust
 use std::borrow::Cow;
@@ -315,30 +343,49 @@ byte 2 is not a boundary. Character number 2 (counting from 0) is the first
 
 ## Your turn
 
-In `src/lib.rs`. The tests use accented and Japanese text throughout, so
-anything that counts bytes where it means characters will fail.
+In `src/lib.rs`, write the functions below. The tests use accented and
+Japanese text throughout, so anything that counts bytes where it means
+characters will fail.
 
-- `char_count(s)`: the number of characters, not bytes. The starter returns
-  `s.len()`; `"日本語"` must give 3, not 9.
-- `truncate_chars(s, n)`: the first `n` characters, as a **slice of `s`**
-  (the tests check that it points into the original string, so no new
-  `String`). All of `s` if it has `n` characters or fewer; `""` for 0. The
-  starter slices at byte `n`, which panics on `"héllo"`.
-- `capitalize_words(s)`: upper-case the first character of each word, leave
-  the rest of the word as it is:
-  - `"élan vital"` gives `"Élan Vital"`
+- `char_count(s)` returns the number of characters, not bytes. The starter
+  returns `s.len()`; `"日本語"` must give 3, not 9.
+- `truncate_chars(s, n)` returns the first `n` characters, as a **slice of
+  `s`**. The tests check that it points into the original string, so no new
+  `String`. It returns all of `s` if it has `n` characters or fewer, and
+  `""` for 0. The starter slices at byte `n`, which panics on `"héllo"`.
+- `capitalize_words(s)` returns `s` with the first character of each word
+  upper-cased, and the rest of each word as it is:
+  - `"élan vital"` gives `"Élan Vital"`;
   - `"ßtraße"` gives `"SStraße"`: an upper-cased first character may become
-    several
-  - words are separated by single spaces and the spaces are kept exactly:
-    `"a  b"` gives `"A  B"`. So split on `' '` (which yields an empty word
-    between two spaces) rather than `split_whitespace`.
-- `parse_rgb(s)`: `"#ff8000"` gives `Some((255, 128, 0))`; upper- and
-  lower-case hex digits both work. Anything else gives `None`: no `#`, not
-  exactly six characters after it, a non-hex character, or a non-ASCII one
-  (`"#ff80é"` is six *bytes* after the `#`, so check `is_ascii()` before you
-  slice it into pairs).
-- `normalize_spaces(s)`: collapse each run of spaces into one space, and
-  remove spaces at the start and end: `"too   many  spaces"` gives
-  `"too many spaces"`, `"  padded  "` gives `"padded"`. Return
+    several;
+  - words are separated by single spaces, and the spaces are kept exactly:
+    `"a  b"` gives `"A  B"`. So split on `' '`, which yields an empty word
+    between two spaces, rather than `split_whitespace`.
+- `parse_rgb(s)` returns `Some((255, 128, 0))` for `"#ff8000"`; upper- and
+  lower-case hex digits both work. Anything else gives `None`:
+  - no `#`, or not exactly six characters after it;
+  - a non-hex character;
+  - a non-ASCII one. `"#ff80é"` is six *bytes* after the `#`, so check
+    `is_ascii()` before you slice it into pairs.
+- `normalize_spaces(s)` collapses each run of spaces into one space, and
+  removes spaces at the start and end. `"too   many  spaces"` gives
+  `"too many spaces"`, and `"  padded  "` gives `"padded"`. It returns
   `Cow::Borrowed(s)` when there is nothing to change (no double space, and
   no space at either end), and `Cow::Owned` otherwise.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `len()` counts bytes; `chars().count()` counts `char`s; what a reader sees
+  as one character may be several `char`s (a grapheme cluster).
+- Slicing uses byte positions and panics inside a character; get positions
+  from `char_indices`, `find` or `split_once`.
+- Upper-casing can change the length (`ß` becomes `SS`), and
+  `strip_prefix` with `?` reads as a check.
+- `Cow<str>` returns the input borrowed when nothing changes, and an owned
+  `String` only when it must.
+
+Next: lesson 8, *Closures in depth*, looks at how closures capture, how
+they are stored, and how to return them.

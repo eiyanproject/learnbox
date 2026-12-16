@@ -11,6 +11,28 @@ hints:
   - "The blanket impl: `impl<T: fmt::Display> Describe for T {}` gives every displayable type `describe()` for free. `Money` needs its own `Display` impl."
 ---
 
+## What you'll learn
+
+Most of the standard library is built from a few trait features you have
+not written yet. With them, your own types can use `+`, fit a generic
+container trait, and gain methods by meeting a bound.
+
+After this lesson you can:
+
+- declare and fill in an associated type, and choose it over a generic
+  parameter;
+- overload operators such as `+`, `*`, unary `-` and `+=` for your types;
+- require one trait from another with a supertrait;
+- give every type that meets a bound a trait with one blanket impl, within
+  the orphan rule.
+
+Builds on: Beginner lesson 10, *Traits*, and Beginner lesson 12,
+*Generics and lifetimes*.
+
+This lesson covers trait features for library design. It does not cover
+writing your own iterators (lesson 4, *Implementing iterators*) or the
+remaining advanced trait tools (Pro lesson 9, *Advanced traits*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -121,8 +143,8 @@ The rule of thumb that follows:
 - **associated type** when each type has one natural answer (what does this
   iterator produce?);
 - **generic parameter** when one type can sensibly do the job for several
-  others (you can add a `Meters` to a `Meters`, *and* multiply it by an
-  `f64`, below).
+  others. You can add a `Meters` to a `Meters`, *and* multiply it by an
+  `f64`, as the next section shows.
 
 ## Operator overloading
 
@@ -165,11 +187,11 @@ impl Mul<f64> for Meters {            // Meters * f64
 }
 ```
 
-The operator traits use both features from the section above:
+The operator traits use both features from the section *Associated types*:
 
 - The **generic parameter** is the type on the right-hand side. `Add`
-  declares it as `trait Add<Rhs = Self>`: a generic parameter *with a
-  default*, so a plain `impl Add for Meters` means `Add<Meters>`, "a
+  declares it as `trait Add<Rhs = Self>`, a generic parameter *with a
+  default*. So a plain `impl Add for Meters` means `Add<Meters>`, "a
   `Meters` plus a `Meters`". `impl Mul<f64> for Meters` is "a `Meters`
   times an `f64`". One type may implement `Mul` for several right-hand
   types.
@@ -243,9 +265,12 @@ impl<T: std::fmt::Display> Shout for T {
 `impl<T: Display> Shout for T` reads: "for any type `T` that implements
 `Display`, here is its `Shout`". Integers, strings, and any of your own types
 that implement `Display`, now or in the future, all get `.shout()` at once.
-The standard library does this constantly: the `to_string()` you have been
-calling is from `impl<T: Display> ToString for T`, which is why implementing
-`Display` gave you `to_string` for free in Beginner lesson 10.
+The standard library does this constantly. The `to_string()` you have been
+calling comes from `impl<T: Display> ToString for T`. That is why
+implementing `Display` gave you `to_string` for free in Beginner lesson 10.
+
+> Try it: predict whether `3.5.shout()` and `vec![1].shout()` compile with
+> this blanket impl. What does each one need?
 
 A blanket impl covers its types completely: you cannot also write a
 specific `impl Shout for MyType` for a type that is `Display`. The compiler
@@ -264,7 +289,7 @@ error[E0119]: conflicting implementations of trait `Shout` for type `M`
 ### The orphan rule
 
 There is one restriction on which impls you may write at all, the **orphan
-rule**: at least one of the trait or the type must be defined in your own
+rule**. At least one of the trait or the type must be defined in your own
 crate. You may implement your trait for `i32`, or `Display` for your type,
 but not `Display` for `Vec<i32>`:
 
@@ -279,25 +304,25 @@ error[E0117]: only traits defined in the current crate can be implemented for ty
   = note: define and implement a trait or new type instead
 ```
 
-The reason: if two crates could both implement `Display` for `Vec<i32>`, a
-program using both would have two conflicting implementations, and neither
-crate's author could have prevented it. The `note:` gives the standard
-workaround, a **newtype**: a one-field tuple struct such as
-`struct Numbers(Vec<i32>);`, which is your type, so you can implement
-anything for it.
+The reason: suppose two crates could both implement `Display` for
+`Vec<i32>`. A program using both would have two conflicting
+implementations, and neither crate's author could have prevented it. The
+`note:` gives the standard workaround, a **newtype**. That is a one-field
+tuple struct such as `struct Numbers(Vec<i32>);`, which is your type, so you
+can implement anything for it.
 
 ## Generic functions vs trait objects, again
 
-`fn total<T: Container>(c: &T)` is compiled once per type it is used with
-(static dispatch: fast, but more machine code). `fn total(c: &dyn Container)`
-is compiled once and works through a pointer at run time (dynamic dispatch).
-With associated types there is a catch: a `dyn Container` must say its item
-type, as in `&dyn Container<Item = u8>`, because code using it has to know
-what `get` returns. Generic methods (a method with its own `<T>`) make a
-trait unusable as `dyn` at all. Both are reasons generics are the default in
-Rust and trait objects the exception.
+`fn total<T: Container>(c: &T)` is compiled once per type it is used with:
+static dispatch, fast, but more machine code. `fn total(c: &dyn Container)`
+is compiled once and works through a pointer at run time: dynamic dispatch.
+Associated types add a catch. A `dyn Container` must say its item type, as
+in `&dyn Container<Item = u8>`, because code using it has to know what `get`
+returns. Generic methods (a method with its own `<T>`) make a trait unusable
+as `dyn` at all. Both are reasons generics are the default in Rust and
+trait objects the exception.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::fmt::{Debug, Display};
@@ -367,31 +392,50 @@ printable afterwards. `report` came from the trait's default and used
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `Money { cents: i64 }` (already defined, and `Copy`) supports:
-  - `a + b` and `a - b` between two `Money` values
-  - `money * 3`, a `Money` times an `i64`
-  - `-money` (`Neg`)
-  - `a += b` (`AddAssign`)
-- `Display` for `Money`, as units and two-digit cents: `1234` cents is
-  `12.34`, `5` is `0.05`, `100000` is `1000.00`. Negative amounts put the
-  sign in front: `-50` is `-0.50`. Careful: `-50 / 100` is `0`, which has
-  no sign, so print the sign yourself and then format the **absolute** value
-  (`cents.abs()`).
-- trait `Container` with:
-  - an associated type `Item`
+- Operators for `Money { cents: i64 }`, which is already defined and `Copy`:
+  - `a + b` and `a - b` between two `Money` values;
+  - `money * 3`, a `Money` times an `i64`;
+  - `-money` (`Neg`);
+  - `a += b` (`AddAssign`).
+- `Display` for `Money`, as units and two-digit cents: `1234` cents prints
+  `12.34`, `5` prints `0.05`, and `100000` prints `1000.00`. Negative
+  amounts put the sign in front: `-50` prints `-0.50`. Careful: `-50 / 100`
+  is `0`, which has no sign. So print the sign yourself, then format the
+  **absolute** value (`cents.abs()`).
+- A trait `Container` with:
+  - an associated type `Item`;
   - required methods `get(&self, i: usize) -> Option<&Self::Item>` and
-    `len(&self) -> usize`
-  - **default** methods `first()` (the item at 0, as `Option<&Self::Item>`)
-    and `is_empty()`, written using `get` and `len`. The tests implement
-    `Container` for a type of their own with only `get` and `len`, and call
-    `first` on it, so these really must be defaults.
-- implement `Container` for `Stack<T>`, for every `T`
-- `total_len(a, b)`: the sum of the lengths of two containers, which may be
-  of **different** types (the signature already has two parameters, `A` and
-  `B`, for that)
-- trait `Describe` with supertrait `Display` and a default `describe()`
-  returning `<`, the display text, and `>`: `42.describe()` is `"<42>"`.
-  Implement it for every `Display` type with a single blanket impl; `Money`
-  then gets it through its `Display`.
+    `len(&self) -> usize`;
+  - **default** methods `first()`, returning the item at 0 as
+    `Option<&Self::Item>`, and `is_empty()`, both written using `get` and
+    `len`. The tests implement `Container` for a type of their own with
+    only `get` and `len`, then call `first` on it. So these really must be
+    defaults.
+- `impl Container for Stack<T>`, for every `T`.
+- `total_len(a, b)` returns the sum of the lengths of two containers. They
+  may be of **different** types; the signature already has two parameters,
+  `A` and `B`, for that.
+- A trait `Describe` with supertrait `Display` and a default `describe()`.
+  It returns `<`, the display text, and `>`: `42.describe()` returns
+  `"<42>"`. Implement it for every `Display` type with a single blanket
+  impl; `Money` then gets it through its `Display`.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- An associated type gives each implementing type exactly one answer, such
+  as `Iterator::Item`; a generic parameter allows several.
+- Operators are traits in `std::ops`: `Add<Rhs = Self>` picks the
+  right-hand type, and `Output` names the result.
+- A supertrait, `trait Describe: Display`, makes every implementer provide
+  the other trait, so default methods may use it.
+- A blanket impl, `impl<T: Display> Describe for T`, covers every type that
+  meets the bound. The orphan rule requires the trait or the type to be
+  yours.
+
+Next: lesson 4, *Implementing iterators*, writes `next` for your own types
+and gets the whole `Iterator` toolbox for free.
