@@ -5,11 +5,35 @@ order: 10
 files: [fast.py]
 run: python -m cProfile -s cumtime fast.py
 hints:
-  - "`common_items`: `set(b)` once, then keep items of `a` that are in it. Keep order and drop duplicates with a second `seen` set."
-  - "`has_pair_with_sum`: walk once, keeping a set of seen numbers; for each `x`, check whether `target - x` is already in it."
-  - "`word_frequencies`: `collections.Counter(text.split())` replaces the repeated `.count()` calls."
-  - "`build_report`: collect the pieces in a list and `\"\".join(...)` once, instead of `+=` on a growing string."
+  - "Each slow function hides an inner loop: `in` on a list, `.count()` inside a loop, or `+` on a growing string. Find it, and replace it with a set, a `Counter` or a `join`."
+  - "`common_items`: build `set(b)` once, then keep items of `a` that are in it. Keep order and drop duplicates with a second `seen` set."
+  - "`has_pair_with_sum`: walk once, keeping a set of seen numbers. For each `x`, check whether `target - x` is already in it before adding `x`."
+  - "`word_frequencies`: `return dict(collections.Counter(text.split()))` replaces the repeated `.count()` calls."
+  - "`build_report`: `return \"\".join(f\"{name}: {value}\\n\" for name, value in rows)` joins once, instead of `+` on a growing string."
 ---
+
+## What you'll learn
+
+Most code is fast enough. When some is not, the slow part is rarely where
+it looks. Measure first, then fix the algorithm or the data structure, not
+small details.
+
+After this lesson you can:
+
+- time small pieces of code with `timeit`;
+- find where a program spends its time with `cProfile`, and read
+  `tottime` and `cumtime`;
+- spot hidden inner loops, such as `in` on a list inside a loop;
+- replace them with a set, a `Counter`, a `deque` or `join`, keeping the
+  results the same.
+
+Builds on: Intermediate lesson 10, *Recursion and algorithms* (Big-O),
+Intermediate lesson 5, *The collections toolbox*, and lesson 3,
+*Descriptors and __slots__*.
+
+This lesson covers speeding up code in one process. It does not cover
+using several CPU cores (Pro lesson 4, *Multiprocessing*) or memory use
+(Pro lesson 6, *Memory and weak references*).
 
 ## Chapter 0: the words in this lesson
 
@@ -63,17 +87,16 @@ again, with examples, where the lesson uses it.
 A program that is fast enough needs no optimising, and most code is fast
 enough. When something really is too slow, the instinct is to start
 rewriting the part that *looks* slow. That instinct is usually wrong. This
-lesson is about the reliable way: measure to find the real hot spot, then fix
-it, usually by changing the algorithm or the data structure rather than by
-fiddling with small details.
+lesson is about the reliable way. Measure to find the real hot spot, then
+fix it, usually by changing the algorithm or the data structure.
 
 ## Measure first
 
 Guessing where time goes is usually wrong, even for experienced
 programmers. Measure.
 
-For a small piece of code, `timeit` runs it many times and reports the total
-seconds, which smooths out the noise of a single run:
+For a small piece of code, `timeit` runs it many times and reports the
+total seconds. That smooths out the noise of a single run:
 
 ```pycon
 >>> import timeit
@@ -94,14 +117,17 @@ shines. Here is a membership test on a list against the same test on a set:
 True
 ```
 
-(`setup` runs once, before the timing starts, so building the data is not
-counted.) In the terminal, the same tool is
-`python -m timeit "'-'.join(map(str, range(100)))"`, which picks a sensible
+`setup` runs once, before the timing starts, so building the data is not
+counted. In the terminal, the same tool is
+`python -m timeit "'-'.join(map(str, range(100)))"`. It picks a sensible
 number of runs for you and prints the time per run.
 
-For whole programs, **profile** to find where the time is spent. A profiler
-records every function call while the program runs, then reports how much
-time went into each:
+> Try it: in the terminal, time `"9_999 in items"` with `python -m timeit`
+> and the same setup, using `-s` for the setup. Then time the set version.
+
+For whole programs, **profile** to find where the time is spent. A
+profiler records every function call while the program runs. Then it
+reports how much time went into each:
 
 ```console
 $ python -m cProfile -s cumtime fast.py
@@ -129,23 +155,23 @@ row per function, along these lines (trimmed, and the numbers will differ):
   top.
 
 Look at the few functions at the top: they are where the time goes, and
-optimising anything else is wasted effort. In the sample, `has_pair_with_sum`
-takes most of the 2.35 seconds, so it is the one to fix first; `build_report`
-takes almost nothing at this size, so rewriting it first would barely help.
-`word_frequencies` shows the difference between the two time columns: its
-`tottime` is tiny but its `cumtime` is not, because its time is really spent
-in the 500 calls to `list.count` it makes.
+optimising anything else is wasted effort. In the sample,
+`has_pair_with_sum` takes most of the 2.35 seconds, so it is the one to fix
+first. `build_report` takes almost nothing at this size, so rewriting it
+first would barely help. `word_frequencies` shows the difference between
+the two time columns. Its `tottime` is tiny but its `cumtime` is not: its
+time is really spent in the 500 calls to `list.count` it makes.
 
 ## The big wins are algorithmic
 
-A 10% faster loop does not rescue an `O(n²)` algorithm (the Big-O notation
-from the Recursion lesson). Doubling the input of an `O(n²)` function makes
-it four times slower however tight its loop is, while an `O(n)` version only
-gets twice as slow. On large inputs, the algorithm decides everything.
+A 10% faster loop does not rescue an `O(n²)` algorithm, the Big-O notation
+from Intermediate lesson 10. Doubling the input of an `O(n²)` function
+makes it four times slower, however tight its loop is. An `O(n)` version
+only gets twice as slow. On large inputs, the algorithm decides everything.
 
-The classic Python traps all come from **hidden inner loops**: an operation
-that looks like a single step but secretly goes through a whole collection.
-Inside a loop, that turns `O(n)` into `O(n²)`:
+The classic Python traps all come from **hidden inner loops**: an
+operation that looks like a single step but goes through a whole
+collection. Inside a loop, that turns `O(n)` into `O(n²)`:
 
 | Slow | Why | Fast |
 |---|---|---|
@@ -157,8 +183,8 @@ Inside a loop, that turns `O(n)` into `O(n²)`:
 | re-computing the same value | repeated work | cache it |
 
 Strings cannot change, so `s = s + piece` builds a brand new string and
-copies everything so far into it, every time round. Joining a list of pieces
-once at the end copies each character only once.
+copies everything so far into it, every time round. Joining a list of
+pieces once at the end copies each character only once.
 
 The fix for a membership trap, in full:
 
@@ -179,14 +205,17 @@ True
 True
 ```
 
-(`timeit` also accepts a function with no arguments instead of a string,
-which is why the calls are wrapped in `lambda`.)
+`timeit` also accepts a function with no arguments instead of a string.
+That is why the calls are wrapped in `lambda`.
 
-## Cheaper Python
+> Try it: double `a` and `b` to 10,000 items each, and predict roughly how
+> much slower each version gets. Time them to check.
 
-After the algorithm is right, some constant-factor tips. Each one makes the
-same work a bit cheaper, and is only worth it in code the profiler has shown
-to be hot:
+## Optional: cheaper Python
+
+After the algorithm is right, some smaller tips. Each one makes the same
+work a bit cheaper. It is only worth it in code the profiler has shown to
+be hot:
 
 - Built-ins and comprehensions run their loops in C, inside the interpreter,
   and beat hand-written Python loops: `sum(xs)` beats a `for` loop with
@@ -196,35 +225,52 @@ to be hot:
   millions they add up.
 - Generators avoid building huge intermediate lists that are thrown away
   immediately.
-- `__slots__` shrinks many small objects (the Descriptors lesson).
+- `__slots__` shrinks many small objects (lesson 3).
 - `functools.cache` removes repeated pure computations. ("Pure" means the
   result depends only on the arguments, so caching it is safe.)
 
-And when Python itself is the bottleneck: `numpy` for number crunching (its
-operations run over whole arrays in compiled code), multiprocessing for
-CPU-bound parallel work (Pro section), or moving the hot loop into a compiled
-extension (Rust with PyO3 is a popular choice).
+And when Python itself is the bottleneck, there are three ways out:
+
+- `numpy` for number crunching, whose operations run over whole arrays in
+  compiled code;
+- multiprocessing for CPU-bound parallel work (Pro lesson 4);
+- moving the hot loop into a compiled extension; Rust with PyO3 is a
+  popular choice.
 
 ## Your turn
 
-`fast.py` works, but every function is quadratic or worse. Keep the results
-**exactly** the same, including order, and make each one fast on large
-inputs. The tests time each function on inputs where the slow versions take
+`fast.py` works, but every function is quadratic or worse. Make each one
+fast on large inputs, keeping the results **exactly** the same, including
+order. The tests time each function on inputs where the slow versions take
 seconds, and allow half a second.
 
-- `common_items(a, b)`: the items of `a` that are also in `b`, in the order
-  they first appear in `a`, with no duplicates:
-  `common_items([3, 1, 3, 2, 5], [5, 3, 9, 3])` is `[3, 5]`.
-- `has_pair_with_sum(nums, target)`: are there two different positions whose
-  values add up to `target`? `[5, 5]` with target 10 is `True` (two different
-  positions, even though the values are equal); `[5]` with target 10 is
-  `False` (one 5 cannot be used twice).
-- `word_frequencies(text)`: a dict of word to count, with keys in the order
-  each word first appears: `"b a b c a b"` gives `{"b": 3, "a": 2, "c": 1}`.
-  (A `Counter` keeps first-appearance order too, but the result should be a
-  dict with those keys and counts.)
-- `build_report(rows)`: one line `"<name>: <value>\n"` per `(name, value)`
-  row, all joined into one string; no rows gives `""`.
+- `common_items(a, b)` returns the items of `a` that are also in `b`, in
+  the order they first appear in `a`, with no duplicates:
+  `common_items([3, 1, 3, 2, 5], [5, 3, 9, 3])` returns `[3, 5]`.
+- `has_pair_with_sum(nums, target)` returns `True` when two different
+  positions hold values that add up to `target`. `[5, 5]` with target 10
+  returns `True`: two positions, even though the values are equal. `[5]`
+  with target 10 returns `False`: one 5 cannot be used twice.
+- `word_frequencies(text)` returns a dict of word to count, with keys in
+  the order each word first appears: `"b a b c a b"` gives
+  `{"b": 3, "a": 2, "c": 1}`.
+- `build_report(rows)` returns one line `"<name>: <value>\n"` per
+  `(name, value)` row, all joined into one string. No rows gives `""`.
 
-Press **Run** first to see the profile of the slow version, then again after
-each fix to watch that function drop down the table.
+Press **Run** first to see the profile of the slow version. Run it again
+after each fix to watch that function drop down the table, then press
+**Check**. You pass when every test passes.
+
+## Key points
+
+- Measure before optimising: `timeit` for small pieces, `cProfile` for a
+  whole program.
+- `cumtime` includes the functions a function calls; `tottime` does not.
+  Fix the top of the `cumtime` table first.
+- A hidden inner loop, such as `in` on a list or `.count()` inside a
+  loop, makes code `O(n²)`.
+- Build a set or `Counter` once, join strings once, and use a `deque` for
+  the left end; the results stay the same.
+
+Next: Pro lesson 1, *Metaprogramming*, writes code that creates and
+changes classes and functions.

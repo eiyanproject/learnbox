@@ -5,7 +5,7 @@ def primed(genfunc):
     @functools.wraps(genfunc)
     def start(*args, **kwargs):
         gen = genfunc(*args, **kwargs)
-        next(gen)
+        next(gen)  # run to the first yield, so send() works at once
         return gen
 
     return start
@@ -13,9 +13,11 @@ def primed(genfunc):
 
 @primed
 def running_average():
+    # The state lives in local variables, kept between sends.
     total = count = 0
     average = None
     while True:
+        # Hand out the current average, then wait for the next number.
         value = yield average
         total += value
         count += 1
@@ -27,7 +29,7 @@ def accumulate_until_none():
     while True:
         value = yield
         if value is None:
-            return total
+            return total  # becomes StopIteration.value
         total += value
 
 
@@ -35,5 +37,7 @@ def accumulate_until_none():
 def batch_totals(results):
     """Send numbers; send None to close a batch. Each batch total is appended to results."""
     while True:
+        # yield from passes each send through, and evaluates to the
+        # sub-generator's return value when it finishes.
         total = yield from accumulate_until_none()
         results.append(total)
