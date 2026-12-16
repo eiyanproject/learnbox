@@ -13,7 +13,7 @@ pub trait Animal {
 pub struct Dog;
 pub struct Cat;
 
-/// Drill 1: `Dog.sound()` is `"woof"`
+/// Drill 1: Make `Dog` an `Animal` whose sound is `"woof"`. Example: `Dog.sound()` gives `"woof"`.
 /// Uses: implementing a trait: `impl Animal for Dog { ... }`
 impl Animal for Dog {
     fn sound(&self) -> String {
@@ -21,7 +21,7 @@ impl Animal for Dog {
     }
 }
 
-/// Drill 2: `Cat.sound()` is `"meow"`
+/// Drill 2: Make `Cat` an `Animal` whose sound is `"meow"`. Example: `Cat.sound()` gives `"meow"`.
 /// Uses: the same trait, a second type
 impl Animal for Cat {
     fn sound(&self) -> String {
@@ -29,7 +29,7 @@ impl Animal for Cat {
     }
 }
 
-/// Drill 3: an animal that says `moo` gets `loud()` for free, giving `"MOO!"`: write the trait's **default** method once
+/// Drill 3: Write the trait's default method `loud`, once: the animal's sound in capitals with `!` added. Example: an animal that says `moo` gets `loud()` giving `"MOO!"`.
 /// Uses: a default method in a trait, calling `self.sound()`
 pub trait Loud: Animal {
     fn loud(&self) -> String {
@@ -37,25 +37,25 @@ pub trait Loud: Animal {
     }
 }
 
-/// Drill 4: `twice(&Dog)` is `"woof woof"`; any animal works
+/// Drill 4: Return any animal's sound twice, with a space between. Example: `twice(&Dog)` gives `"woof woof"`.
 /// Uses: a generic parameter: `animal: &impl Animal`
 pub fn twice(animal: &impl Animal) -> String {
     todo!()
 }
 
-/// Drill 5: `bigger(3, 8)` is `8`, and works for `f64` and `&str` too
+/// Drill 5: Return the larger of two values of any comparable type. Example: `bigger(3, 8)` gives `8`; it works for `f64` and `&str` too.
 /// Uses: a generic function with a bound: `<T: PartialOrd>`
 pub fn bigger<T: PartialOrd>(a: T, b: T) -> T {
     todo!()
 }
 
-/// Drill 6: `chorus(&[Box::new(Dog), Box::new(Cat)])` is `vec!["woof", "meow"]`; any animals work
+/// Drill 6: Return the sound of every animal in the list, in order. Example: `chorus(&[Box::new(Dog), Box::new(Cat)])` gives `vec!["woof", "meow"]`.
 /// Uses: a list of trait objects: `&[Box<dyn Animal>]`
 pub fn chorus(animals: &[Box<dyn Animal>]) -> Vec<String> {
     todo!()
 }
 
-/// Drill 7: `format!("{}", Dog)` is `"a dog"`
+/// Drill 7: Make a `Dog` print as `a dog`. Example: `format!("{}", Dog)` gives `"a dog"`.
 /// Uses: implementing `fmt::Display` with `write!(f, ...)`
 impl fmt::Display for Dog {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -63,13 +63,13 @@ impl fmt::Display for Dog {
     }
 }
 
-/// Drill 8: `two_decimals(3.14159)` is `"3.14"`
+/// Drill 8: Return the number as text with exactly two decimal places. Example: `two_decimals(3.14159)` gives `"3.14"`.
 /// Uses: `format!("{x:.2}")`
 pub fn two_decimals(x: f64) -> String {
     todo!()
 }
 
-/// Drill 9: `sum_all(&[1.5, 2.5])` is `4.0`
+/// Drill 9: Return the sum of all the numbers. Example: `sum_all(&[1.5, 2.5])` gives `4.0`.
 /// Uses: `.iter().sum()`
 pub fn sum_all(values: &[f64]) -> f64 {
     todo!()
