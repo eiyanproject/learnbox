@@ -1,6 +1,7 @@
 import { api, ApiError, quizHref, type CheckResponse, type Lesson, type TestResult } from "../api";
 import { CodeEditor } from "../components/editor";
 import { DrillBox } from "../components/drillbox";
+import { addGlossary } from "../components/glossary";
 import { drillSyntax, drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
 import { TermView } from "../components/terminal";
@@ -176,6 +177,7 @@ class LessonView {
     );
     this.paintHints(l.hints);
     if (this.hasDrills()) this.mountDrills(article);
+    addGlossary(article);
 
     // ---- right: editor over terminal/results
     const fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" });

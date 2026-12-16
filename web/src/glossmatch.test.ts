@@ -1,0 +1,107 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { GlossMatcher, cellTerms, splitText } from "./glossmatch.ts";
+
+const m = new GlossMatcher([
+  { text: "scope", code: false },
+  { text: "local scope", code: false },
+  { text: "dictionary", code: false },
+  { text: "box", code: false },
+  { text: "C++", code: false },
+  { text: "--help", code: false },
+  { text: "io::Result<T>", code: true },
+  { text: "Scope", code: false }, // a repeat of "scope": the first one wins
+  { text: "", code: false }, // ignored
+]);
+
+/** The matched text of each hit, with the term it found. */
+function hits(s: string): [string, string][] {
+  return m.matchText(s).map((x) => [s.slice(x.start, x.end), m.terms[x.term].text]);
+}
+
+test("the longest term wins at a position", () => {
+  assert.deepEqual(hits("a local scope and a scope"), [
+    ["local scope", "local scope"],
+    ["scope", "scope"],
+  ]);
+});
+
+test("whole words only", () => {
+  assert.deepEqual(hits("telescope scoped boxer inbox"), []);
+});
+
+test("any case", () => {
+  assert.deepEqual(hits("Scope. SCOPE"), [
+    ["Scope", "scope"],
+    ["SCOPE", "scope"],
+  ]);
+});
+
+test("plurals", () => {
+  assert.deepEqual(hits("scopes, boxes, dictionaries"), [
+    ["scopes", "scope"],
+    ["boxes", "box"],
+    ["dictionaries", "dictionary"],
+  ]);
+});
+
+test("a phrase matches across a line break", () => {
+  assert.deepEqual(hits("the local\nscope"), [["local\nscope", "local scope"]]);
+});
+
+test("terms that start or end with punctuation", () => {
+  assert.deepEqual(hits("C++ and --help, not C++x"), [
+    ["C++", "C++"],
+    ["--help", "--help"],
+    ["C++", "C++"],
+  ]);
+});
+
+test("backticked terms never match plain text", () => {
+  assert.deepEqual(hits("io::Result<T> here"), []);
+});
+
+test("letters outside ASCII are word characters", () => {
+  assert.deepEqual(hits("scopeé éscope"), []);
+});
+
+test("inline code matches a whole term", () => {
+  const code = (s: string) => {
+    const i = m.matchCode(s);
+    return i < 0 ? null : m.terms[i].text;
+  };
+  assert.equal(code("io::Result<T>"), "io::Result<T>");
+  assert.equal(code("io::result<t>"), null); // backticked: exact
+  assert.equal(code("io::Result<String>"), null);
+  assert.equal(code("Local Scope"), "local scope"); // plain: any case
+  assert.equal(code(" scope "), "scope");
+  assert.equal(code("scope.x"), null);
+});
+
+test("no terms, no hits", () => {
+  const empty = new GlossMatcher([]);
+  assert.deepEqual(empty.matchText("anything"), []);
+  assert.equal(empty.matchCode("anything"), -1);
+});
+
+test("splitText keeps every character", () => {
+  const s = "a local scope, and boxes.";
+  const parts = splitText(s, m.matchText(s));
+  assert.equal(parts.map((p) => p.text).join(""), s);
+  assert.deepEqual(
+    parts.map((p) => [p.text, p.term]),
+    [
+      ["a ", -1],
+      ["local scope", 1],
+      [", and ", -1],
+      ["boxes", 3],
+      [".", -1],
+    ],
+  );
+});
+
+test("cellTerms trims and drops blanks", () => {
+  assert.deepEqual(cellTerms([{ text: " artifact bucket ", code: false }, { text: " ", code: false }]), [
+    { text: "artifact bucket", code: false },
+  ]);
+});

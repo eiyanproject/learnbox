@@ -12,6 +12,7 @@ import {
   type QuizScene,
   type Track,
 } from "../api";
+import { addGlossary } from "../components/glossary";
 import { sceneFigure } from "../components/scene";
 import { append, clear, h, html, toast } from "../dom";
 import { navigate, type Page } from "../router";
@@ -540,7 +541,7 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
       // Beside the question the notes stay open; stacked above it (a phone, a
       // narrow window) they start folded so the question is on screen.
       notesHTML
-        ? h("details", { class: "panel notes", open: window.matchMedia("(min-width: 1180px)").matches }, h("summary", { class: "phead" }, h("h2", null, "Study notes")), html("div", "prose pbody", notesHTML))
+        ? h("details", { class: "panel notes", open: window.matchMedia("(min-width: 1180px)").matches }, h("summary", { class: "phead" }, h("h2", null, "Study notes")), addGlossary(html("div", "prose pbody", notesHTML)))
         : null,
       questions.length ? stage : h("div", { class: "empty" }, h("h2", null, reviewing ? "Nothing to review" : "No questions yet"), h("p", null, reviewing ? "Every mistake has been cleared." : "")),
     ),
