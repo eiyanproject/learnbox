@@ -18,6 +18,7 @@ impl BankAccount {
     }
 
     pub fn withdraw(&self, amount: i64) -> bool {
+        // One guard for the check and the change: no other thread gets between them.
         let mut balance = self.balance.lock().unwrap();
         if *balance < amount {
             return false;
@@ -32,6 +33,7 @@ impl BankAccount {
 }
 
 pub fn transfer(from: &BankAccount, to: &BankAccount, amount: i64) -> bool {
+    // Same account: locking it twice would deadlock.
     if Arc::ptr_eq(&from.balance, &to.balance) {
         return from.balance() >= amount;
     }
@@ -59,7 +61,7 @@ impl HitCounter {
     }
 
     pub fn hit(&self) {
-        self.hits.fetch_add(1, Ordering::Relaxed);
+        self.hits.fetch_add(1, Ordering::Relaxed); // one indivisible step, no lock
     }
 
     pub fn total(&self) -> u64 {

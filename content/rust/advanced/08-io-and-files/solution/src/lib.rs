@@ -23,6 +23,7 @@ pub fn write_report<W: Write>(mut out: W, rows: &[(&str, u32)]) -> io::Result<()
 pub fn sum_column(path: impl AsRef<Path>, column: usize) -> io::Result<f64> {
     let reader = BufReader::new(File::open(path)?);
     let mut total = 0.0;
+    // enumerate before skip, so i + 1 is the file's own line number.
     for (i, line) in reader.lines().enumerate().skip(1) {
         let line = line?;
         if line.trim().is_empty() {
@@ -52,10 +53,10 @@ pub fn copy_upper(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> io::Result<us
         if n == 0 {
             break;
         }
-        buf[..n].make_ascii_uppercase();
+        buf[..n].make_ascii_uppercase(); // one block at a time: memory stays constant
         writer.write_all(&buf[..n])?;
         written += n;
     }
-    writer.flush()?;
+    writer.flush()?; // report a failed final write instead of losing it on drop
     Ok(written)
 }

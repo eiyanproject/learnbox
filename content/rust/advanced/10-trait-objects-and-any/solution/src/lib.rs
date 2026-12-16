@@ -3,6 +3,7 @@ use std::any::Any;
 pub trait Plugin {
     fn name(&self) -> &str;
     fn run(&mut self, input: &str) -> String;
+    // Each impl returns self: there the compiler knows the concrete type.
     fn as_any(&self) -> &dyn Any;
 }
 
@@ -77,6 +78,7 @@ impl Registry {
     }
 
     pub fn find<T: Plugin + 'static>(&self) -> Option<&T> {
+        // downcast_ref compares TypeIds: Some only for exactly T.
         self.plugins.iter().find_map(|p| p.as_any().downcast_ref::<T>())
     }
 }
@@ -86,7 +88,7 @@ pub fn describe_value(value: &dyn Any) -> String {
         format!("i32 {n}")
     } else if let Some(s) = value.downcast_ref::<String>() {
         format!("String {s}")
-    } else if let Some(s) = value.downcast_ref::<&str>() {
+    } else if let Some(s) = value.downcast_ref::<&str>() { // separate from String
         format!("&str {s}")
     } else {
         "something else".to_string()

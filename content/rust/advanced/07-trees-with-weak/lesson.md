@@ -11,6 +11,26 @@ hints:
   - "`find(root, name)`: return `Some(Rc::clone(root))` on a match, else recurse into each child. `depth_first_names` is a recursive pre-order walk."
 ---
 
+## What you'll learn
+
+A folder that knows its parent, a widget that knows its window: as soon as
+data points back, `Rc` alone leaks memory. `Weak` is the pointer that
+fixes it.
+
+After this lesson you can:
+
+- explain why two `Rc`s pointing at each other are never freed;
+- make and `upgrade` a `Weak`, and read strong and weak counts;
+- build a tree where parents own children with `Rc`, and children point
+  back with `Weak`;
+- walk such a tree down by recursion and up by a loop.
+
+Builds on: Intermediate lesson 5, *Smart pointers* (`Rc`, `RefCell`), and
+lesson 3, *Shared state*.
+
+This lesson covers `Rc`-based trees. It does not cover thread-safe trees
+with `Arc` and `sync::Weak`, or arena crates.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -67,23 +87,23 @@ again, with examples, where the lesson uses it.
 ---
 
 `Rc` lets several owners share a value, and `RefCell` lets them change it
-(Intermediate lesson 5). That covers most shared data structures, until one
-of them needs to point **back**: a folder that knows its parent folder, a
-UI widget that knows its window, a doubly-linked list, a graph where two
-nodes point at each other. With only `Rc`, those structures leak memory.
-This lesson shows why, introduces `Weak`, the non-owning pointer that fixes
-it, and builds a tree whose nodes can walk both down to their children and
-up to their parent.
+(Intermediate lesson 5, *Smart pointers*). That covers most shared data
+structures, until one of them needs to point **back**: a folder that knows
+its parent folder, a UI widget that knows its window, a doubly-linked list,
+a graph where two nodes point at each other. With only `Rc`, those
+structures leak memory. This lesson shows why, and introduces `Weak`, the
+non-owning pointer that fixes it. Then it builds a tree whose nodes can
+walk both down to their children and up to their parent.
 
 ## The cycle problem
 
 `Rc` frees its value when the count of `Rc` handles reaches 0. Suppose two
 values hold `Rc`s to **each other**. Each keeps the other's count at 1 or
-more, so neither count can ever reach 0, even after every variable in your
-program that pointed at them is gone.
+more. So neither count can ever reach 0, even after every variable that
+pointed at them is gone.
 
-The program below gives each node a `Drop` implementation, a method Rust
-calls when a value is freed, which prints a line, so we can see what is
+The next program gives each node a `Drop` implementation, a method Rust
+calls when a value is freed. It prints a line, so we can see what is
 freed:
 
 ```rust
@@ -129,11 +149,15 @@ cycle: 2 2
 end of main
 ```
 
-In the first block, the variable `a` goes out of scope, `a`'s count drops to
-0, and `a` is freed; that drops its `Rc` to `b`, and `b` is freed in turn.
-In the second block, the variables `c` and `d` go away, but each count only
-falls from 2 to 1, because each node still holds the other. Nothing prints:
-the two nodes are unreachable and never freed. That is a **memory leak**.
+In the first block, the variable `a` goes out of scope, `a`'s count drops
+to 0, and `a` is freed. That drops its `Rc` to `b`, and `b` is freed in
+turn. In the second block, the variables `c` and `d` go away. But each
+count only falls from 2 to 1, because each node still holds the other.
+Nothing prints: the two nodes are unreachable and never freed. That is a
+**memory leak**.
+
+> Try it: predict the strong count of `c` after `d` is linked to it, and
+> after the block ends.
 
 ```text
  after the block ends:        c ──Rc──> d
@@ -162,10 +186,14 @@ drop(strong);
 weak.upgrade()                  // None: it was freed
 ```
 
-(A fragment.) An `Rc` keeps two counts: the **strong** count (the `Rc`
-handles; the value is freed when it reaches 0) and the **weak** count (the
-`Weak` handles; these only keep the bookkeeping around, so a `Weak` can tell
-that the value is gone). `Rc::strong_count` and `Rc::weak_count` read them.
+(A fragment.) An `Rc` keeps two counts:
+
+- the **strong** count: the `Rc` handles. The value is freed when it
+  reaches 0;
+- the **weak** count: the `Weak` handles. These only keep the bookkeeping
+  around, so a `Weak` can tell that the value is gone.
+
+`Rc::strong_count` and `Rc::weak_count` read them.
 
 Since the value might already be freed, a `Weak` cannot be used directly.
 `upgrade()` returns `Option<Rc<T>>`: `Some` with a new strong handle if the
@@ -199,21 +227,24 @@ struct Node {
 ```
 
 - Both fields are in a `RefCell`, because a node is created first and
-  linked afterwards: setting a child's parent and pushing onto a parent's
-  children happen through shared `Rc<Node>` handles, which only give `&`
+  linked afterwards. Setting a child's parent, and pushing onto a parent's
+  children, happen through shared `Rc<Node>` handles. Those only give `&`
   access (interior mutability, Intermediate lesson 5).
-- Dropping the root frees the whole tree: the root's strong count reaches 0,
-  its `children` vector is dropped, which drops the children's `Rc`s, so
-  their counts reach 0 too, and so on down. The children's weak parent
-  pointers were never counted, so they do not stand in the way. If someone
-  still holds an `Rc` to a node deep inside, that node survives, but its
-  parent pointer now `upgrade`s to `None`.
+- Dropping the root frees the whole tree. The root's strong count reaches
+  0, and its `children` vector is dropped. That drops the children's
+  `Rc`s, so their counts reach 0 too, and so on down. The children's weak
+  parent pointers were never counted, so they do not stand in the way. If
+  someone still holds an `Rc` to a node deep inside, that node survives,
+  but its parent pointer now `upgrade`s to `None`.
 
-The exercise's starter has the leaking version, with a strong
-`Option<Rc<Node>>` as the parent. The tests check the counts directly:
-the root of the sample tree must have strong count 1 (only the test's
-variable) and weak count 2 (its two children), and after dropping the root,
-a `Weak` to one of its children must fail to upgrade.
+The task's starter has the leaking version, with a strong
+`Option<Rc<Node>>` as the parent. The tests check the counts directly. The
+root of the sample tree must have strong count 1 (only the test's
+variable) and weak count 2 (its two children). And after dropping the
+root, a `Weak` to one of its children must fail to upgrade.
+
+> Try it: in the leaking version, predict the root's strong count in the
+> sample tree, with two children pointing at it.
 
 ## Walking the tree
 
@@ -249,13 +280,13 @@ borrowed" (Intermediate lesson 5).
 `Rc<RefCell<...>>` structures are correct but have costs: a counter update
 on every clone, a run-time borrow check on every access, and one heap
 allocation per node. For large or heavily changing graphs, an **arena** is
-often simpler and faster: keep all nodes in one `Vec<Node>` and refer to
-other nodes by their **index** (a `usize`) instead of by pointer. Cycles are
-then harmless, since nothing is reference counted, and the whole graph is
-freed at once with the `Vec`. The `Rc`/`Weak` style suits moderate,
+often simpler and faster. Keep all nodes in one `Vec<Node>`, and refer to
+other nodes by their **index** (a `usize`) instead of by pointer. Cycles
+are then harmless, since nothing is reference counted, and the whole graph
+is freed at once with the `Vec`. The `Rc`/`Weak` style suits moderate,
 naturally hierarchical data, such as UI trees and documents.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::cell::RefCell;
@@ -331,21 +362,42 @@ still owned it through its children. Dropping `root` freed all three.
 
 ## Your turn
 
-In `src/lib.rs`, the starter's `Node` has a **strong** parent pointer, which
-leaks. Change it to `RefCell<Weak<Node>>` and update the code that uses it:
+In `src/lib.rs`, the starter's `Node` has a **strong** parent pointer,
+which leaks. Change it to `RefCell<Weak<Node>>`, and update the code that
+uses it:
 
-- `Node::new(name) -> Rc<Node>`, with no parent yet (`Weak::new()`)
-- `name()`, `children() -> Vec<Rc<Node>>` (a copy of the list of handles),
-  and `parent() -> Option<Rc<Node>>`, which is now an `upgrade()`:
-  `None` for the root, and also `None` once the parent has been freed
+- `Node::new(name) -> Rc<Node>` returns a node with no parent yet
+  (`Weak::new()`).
+- `name()` returns the name, and `children() -> Vec<Rc<Node>>` returns a
+  copy of the list of handles.
+- `parent() -> Option<Rc<Node>>` is now an `upgrade()`. It returns `None`
+  for the root, and also once the parent has been freed.
 - `add_child(parent, child)` sets both links: the child's weak parent
-  pointer, and the parent's strong reference to the child
-- `path(node)`: the names from the root down to this node, joined with `/`:
-  `"root/usr/bin"`. For the root alone it is `"root"`, and for a node whose
-  parent was freed, just its own name.
-- `find(root, name)`: a depth-first search returning the first node with
-  that name (the root included) as `Some(Rc<Node>)`, or `None`
-- `depth_first_names(root)`: all names in pre-order:
-  `["root", "usr", "bin", "lib", "etc"]` for the sample tree
-- no leaks: in the sample tree, the root has strong count 1 and weak count 2,
-  and dropping the root frees every node nobody else holds
+  pointer, and the parent's strong reference to the child.
+- `path(node)` returns the names from the root down to this node, joined
+  with `/`: `"root/usr/bin"`. For the root alone it returns `"root"`. For
+  a node whose parent was freed, it returns only its own name.
+- `find(root, name)` searches depth-first. It returns the first node with
+  that name, the root included, as `Some(Rc<Node>)`, or `None`.
+- `depth_first_names(root)` returns all names in pre-order:
+  `["root", "usr", "bin", "lib", "etc"]` for the sample tree.
+
+There must be no leaks. In the sample tree, the root has strong count 1 and
+weak count 2, and dropping the root frees every node nobody else holds.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Two values holding `Rc`s to each other are never freed: a leak the
+  compiler does not catch.
+- A `Weak` does not keep its value alive; `upgrade()` gives `Some(Rc)`
+  while the value lives, and `None` after.
+- In a tree, ownership flows one way: parents own children with `Rc`,
+  children point back with `Weak`.
+- Walk down with recursion and up with an `upgrade` loop; keep `RefCell`
+  borrows short, or consider an arena of indices for big graphs.
+
+Next: lesson 8, *I/O and files*, reads and writes files and streams
+through the `Read`, `Write` and `BufRead` traits.

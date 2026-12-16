@@ -11,6 +11,27 @@ hints:
   - "`total_len<S: AsRef<str>>(items: &[S]) -> usize` sums `s.as_ref().len()`. `NonEmptyVec` implements `Deref<Target = [T]>` returning `&self.0`, so slice methods like `len()` and `iter()` work on it."
 ---
 
+## What you'll learn
+
+Rust never converts between types on its own. A handful of standard traits
+name each kind of conversion; implement the right one, and `?`, `.into()`
+and `.parse()` work with your types.
+
+After this lesson you can:
+
+- implement `From` for conversions that always work, and get `Into` free;
+- implement `TryFrom` for checked conversions, instead of truncating with
+  `as`;
+- implement `FromStr` so `.parse()` reads your type from text;
+- accept flexible arguments with `AsRef`, and make a wrapper act like its
+  contents with `Deref`.
+
+Builds on: Intermediate lesson 3, *Traits in depth* (blanket impls, the
+orphan rule), and Intermediate lesson 2, *Designing errors*.
+
+This lesson covers the standard conversion traits. It does not cover
+`serde` or other serialisation crates.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -72,12 +93,12 @@ again, with examples, where the lesson uses it.
 Rust never converts between types on its own. An `i32` is not silently
 widened to an `i64`, a `&str` does not quietly become a `String`, and your
 `Celsius` will not turn into a `Fahrenheit` unless you write the formula.
-That avoids a whole family of bugs, but it would make code verbose if every
+That avoids a whole family of bugs. But code would be wordy if every
 conversion were a differently named function.
 
 Instead, the standard library defines a small set of **conversion traits**,
 one for each *kind* of conversion. Implement the right one for your type,
-and it works with everything built on that trait: `?`, `.into()`,
+and it works with everything built on that trait. That means `?`, `.into()`,
 `.parse()`, `.try_into()`, and any generic function that accepts "anything
 convertible to X". This lesson goes through them:
 
@@ -127,12 +148,12 @@ error[E0277]: the trait bound `String: From<Rgb>` is not satisfied
   = note: required for `Rgb` to implement `Into<String>`
 ```
 
-The exercise needs exactly this impl: `impl From<Rgb> for String`. The
-orphan rule (Intermediate lesson 3) allows it: `String` is not yours, but
-`Rgb` is.
+The task needs exactly this impl: `impl From<Rgb> for String`. The orphan
+rule (Intermediate lesson 3) allows it: `String` is not yours, but `Rgb`
+is.
 
-`From` is also what `?` uses to convert errors (Intermediate lesson 2). And
-`Into` is handy for accepting flexible arguments: a function taking
+`From` is also what `?` uses to convert errors (Intermediate lesson 2).
+And `Into` helps when accepting flexible arguments. A function taking
 `impl Into<String>` accepts both `"Ana"` and `String::from("Ana")`, and only
 allocates when it was given a `&str`:
 
@@ -170,10 +191,12 @@ let p: Result<Percent, _> = 42.try_into();
 is needed.
 
 This is the checked alternative to `as`. `as` between integer types never
-fails, and when the value does not fit, it silently keeps only the low bits:
+fails. When the value does not fit, it silently keeps only the low bits:
 `300_i32 as u8` is 44 (300 - 256). The standard numeric types implement
 `TryFrom` for each other, so `u8::try_from(300_i32)` is an `Err` instead.
 Use `as` only when you know the value fits, or truncation is what you want.
+
+> Try it: predict `-1_i32 as u8` and `u8::try_from(-1_i32)`.
 
 ## FromStr: what .parse() calls
 
@@ -194,9 +217,9 @@ let p: Point = "3,4".parse()?;
 (A fragment.) Note the associated type is called `Err` here, not `Error` as
 in `TryFrom`: a historical accident, but the compiler insists. Parsing is
 usually a series of steps that can each fail, which `?` keeps flat. The
-`Point` parser in the program below shows the pattern:
-`split_once(',').ok_or("no comma")?`, then `trim().parse().map_err(...)?` for
-each half.
+`Point` parser in *Optional: run it* shows the pattern:
+`split_once(',').ok_or("no comma")?`, then `trim().parse().map_err(...)?`
+for each half.
 
 ## AsRef: accepting many argument types
 
@@ -242,24 +265,28 @@ let n = Name("Ana".into());
 n.len();                        // str::len, found through Deref
 ```
 
-(A fragment.) `type Target = str` says what the wrapper acts like. Whenever
-you call a method that `Name` itself does not have, the compiler tries
-`n.deref().len()`, and so on through further `Deref`s if needed; this is
+(A fragment.) `type Target = str` says what the wrapper acts like. Call a
+method that `Name` itself does not have, and the compiler tries
+`n.deref().len()`, and so on through further `Deref`s if needed. This is
 called **auto-deref**. A `&Name` also converts to `&str` where one is
 expected (**deref coercion**).
 
-Methods defined on the wrapper itself are found **first**. That is what lets
-the exercise's `NonEmptyVec` have its own `first()` returning `&T`, while a
-slice's `first()` returns `Option<&T>`: `v.first()` finds the wrapper's
-method before looking through `Deref`. (Inside that method, `self.0.first()`
-or `&self.0[0]` reaches the slice's version.)
+Methods defined on the wrapper itself are found **first**. That lets the
+task's `NonEmptyVec` have its own `first()` returning `&T`, while a slice's
+`first()` returns `Option<&T>`. `v.first()` finds the wrapper's method
+before looking through `Deref`. (Inside that method, `self.0.first()` or
+`&self.0[0]` reaches the slice's version.)
 
-Use `Deref` for wrappers that **add a guarantee** to what they wrap and
-should otherwise behave like it: a vector that is never empty, a string that
-is known to be valid. Do not use it to imitate inheritance between unrelated
-types; that makes it hard to see where a method comes from.
+> Try it: predict the type of `v.first()` and of `v.iter().next()` for a
+> `NonEmptyVec<i32>`.
 
-## Run it
+Use `Deref` for wrappers that **add a guarantee** to what they wrap, and
+should otherwise behave like it. Examples are a vector that is never empty,
+or a string that is known to be valid. Do not use it to imitate inheritance
+between unrelated types; that makes it hard to see where a method comes
+from.
+
+## Optional: run it
 
 ```rust
 use std::ops::Deref;
@@ -347,26 +374,47 @@ kept the low 8 bits, 44; `try_from` refused. `Name` has no `len` or
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `TryFrom<u16> for Port`: every value except 0 is a valid port;
-  `Port::try_from(0)` is `Err(PortError::Zero)`
-- `FromStr for Rgb`: parse `"rgb(255, 128, 0)"` into `Rgb { r: 255, g: 128,
-  b: 0 }`. Spaces after the commas are optional (`"rgb(1,2,3)"` works).
-  Everything else is `Err(ParseRgbError)`, including:
-  - a value above 255 (`"rgb(256, 0, 0)"`: let `parse::<u8>()` reject it)
-  - two or four numbers instead of three
-  - a missing `rgb` prefix (`"(1, 2, 3)"`) or closing `)` (`"rgb(1, 2, 3"`)
-  - non-numbers, and the empty string
-- `From<Rgb> for String`: `"#"` and each channel as two lower-case hex
-  digits: `"#ff8000"`, and `"#000aab"` for `(0, 10, 171)` (`{:02x}`)
-- `Celsius` and `Fahrenheit` (newtypes over `f64`) with `From` in **both**
-  directions: F = C × 9 / 5 + 32, C = (F − 32) × 5 / 9. `Celsius(100.0)`
-  becomes `Fahrenheit(212.0)`, and −40 is the same in both.
-- `total_len(items)`: the total byte length of a slice of anything that is
-  `AsRef<str>`; the tests pass both `String`s and `&str`s
+- `TryFrom<u16> for Port`. Every value except 0 is a valid port, and
+  `Port::try_from(0)` returns `Err(PortError::Zero)`.
+- `FromStr for Rgb`. It parses `"rgb(255, 128, 0)"` into
+  `Rgb { r: 255, g: 128, b: 0 }`. Spaces after the commas are optional:
+  `"rgb(1,2,3)"` works. Everything else returns `Err(ParseRgbError)`,
+  including:
+  - a value over 255 (`"rgb(256, 0, 0)"`): let `parse::<u8>()` reject it;
+  - two or four numbers instead of three;
+  - a missing `rgb` prefix (`"(1, 2, 3)"`) or closing `)` (`"rgb(1, 2, 3"`);
+  - non-numbers, and the empty string.
+- `From<Rgb> for String`. It returns `"#"` and each channel as two
+  lower-case hex digits (`{:02x}`): `"#ff8000"`, or `"#000aab"` for
+  `(0, 10, 171)`.
+- `From` in **both** directions for `Celsius` and `Fahrenheit`, newtypes
+  over `f64`. F = C × 9 / 5 + 32, and C = (F − 32) × 5 / 9.
+  `Celsius(100.0)` becomes `Fahrenheit(212.0)`, and −40 is the same in
+  both.
+- `total_len(items)` returns the total byte length of a slice of anything
+  that is `AsRef<str>`. The tests pass both `String`s and `&str`s.
 - `NonEmptyVec<T>`:
-  - `new(vec)` returns `None` for an empty vector, `Some` otherwise
-  - `first(&self) -> &T`, with no `Option`, since there is always a first
-    item
-  - `Deref<Target = [T]>`, so `len()`, `iter()` and `contains()` work on it
+  - `new(vec)` returns `None` for an empty vector, and `Some` otherwise;
+  - `first(&self) -> &T` returns the first item, with no `Option`, since
+    there always is one;
+  - `Deref<Target = [T]>`, so `len()`, `iter()` and `contains()` work on
+    it.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Implement `From` for conversions that always succeed; the blanket impl
+  gives `Into`, and `?` uses `From` for errors.
+- `TryFrom` returns a `Result` for conversions that can fail; prefer it to
+  `as`, which silently truncates.
+- `FromStr` is what `.parse()` calls; its error type is named `Err`.
+- `AsRef<str>` accepts anything viewable as `&str` without copying; `Deref`
+  makes a wrapper act like its contents, with the wrapper's own methods
+  found first.
+
+Next: lesson 7, *Trees, graphs and Weak*, builds linked structures with
+`Rc`, `RefCell` and `Weak`.

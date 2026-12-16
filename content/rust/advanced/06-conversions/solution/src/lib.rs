@@ -31,12 +31,13 @@ impl FromStr for Rgb {
     type Err = ParseRgbError;
 
     fn from_str(s: &str) -> Result<Self, ParseRgbError> {
+        // Peel off "rgb(" and ")"; a missing one is an error.
         let inner = s.trim().strip_prefix("rgb(").and_then(|r| r.strip_suffix(')')).ok_or(ParseRgbError)?;
         let parts: Vec<u8> = inner
             .split(',')
             .map(|p| p.trim().parse::<u8>().map_err(|_| ParseRgbError))
-            .collect::<Result<_, _>>()?;
-        match parts[..] {
+            .collect::<Result<_, _>>()?; // parse::<u8> rejects 256 and words
+        match parts[..] { // exactly three numbers
             [r, g, b] => Ok(Rgb { r, g, b }),
             _ => Err(ParseRgbError),
         }
@@ -78,6 +79,7 @@ impl<T> NonEmptyVec<T> {
         if items.is_empty() { None } else { Some(NonEmptyVec(items)) }
     }
 
+    // Found before the slice's first() through Deref; never empty, so no Option.
     pub fn first(&self) -> &T {
         &self.0[0]
     }

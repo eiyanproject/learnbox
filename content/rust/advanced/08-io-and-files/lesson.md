@@ -11,6 +11,28 @@ hints:
   - "`append_log(path, line)`: `OpenOptions::new().create(true).append(true).open(path)?` and `writeln!`. `copy_upper`: read with `BufReader`, write with `BufWriter`, and `flush` at the end."
 ---
 
+## What you'll learn
+
+A program that cannot read input or save output is not much use. In Rust,
+files, the terminal and a buffer in memory all look the same to your code,
+so I/O logic can be tested without touching a disk.
+
+After this lesson you can:
+
+- write functions generic over `Read`, `BufRead` and `Write`, and test them
+  with byte slices and `Vec<u8>`;
+- buffer reads and writes, stream large files, and flush on purpose;
+- open, create and append to files, and react to an error's `kind()`;
+- report bad file content as an `io::Error` of kind `InvalidData`.
+
+Builds on: Intermediate lesson 2, *Designing errors*, and lesson 6,
+*Conversions* (`AsRef<Path>`).
+
+This lesson covers blocking I/O from the standard library. It does not
+cover network servers (Pro lesson 10, *Capstone: a concurrent TCP
+server*) or async
+I/O.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -75,21 +97,22 @@ again, with examples, where the lesson uses it.
 ---
 
 A program that cannot read input or save output is not much use. This
-lesson covers **I/O** (input and output) in Rust: files, but also anything
-else that bytes flow in and out of, such as the terminal, network
-connections, or a buffer in memory. The central idea is that all of these
-look the same to your code, through a few traits, so a function written for
-"any reader" works on a file, the terminal, or a test string alike.
+lesson covers **I/O** (input and output) in Rust. That means files, but
+also anything else that bytes flow in and out of, such as the terminal,
+network connections, or a buffer in memory. The central idea is that all of
+these look the same to your code, through a few traits. So a function
+written for "any reader" works on a file, the terminal, or a test string
+alike.
 
-Two facts shape everything below:
+Two facts shape everything in this lesson:
 
-- **I/O can always fail**: the file is missing, the disk is full, the network
-  drops. So nearly every I/O function returns `io::Result<T>`, which is
-  `Result<T, io::Error>`, and `?` appears on almost every line.
-- **I/O is slow** compared to everything else a program does, mainly
-  because each read or write goes through the operating system, a
-  **system call**. Doing fewer, larger operations makes a large difference,
-  which is what buffering is for.
+- **I/O can always fail**: the file is missing, the disk is full, the
+  network drops. So nearly every I/O function returns `io::Result<T>`,
+  which is `Result<T, io::Error>`. And `?` appears on almost every line.
+- **I/O is slow** compared to everything else a program does. That is
+  mainly because each read or write goes through the operating system, a
+  **system call**. Doing fewer, larger operations makes a large
+  difference, which is what buffering is for.
 
 ## The core traits
 
@@ -102,7 +125,8 @@ Two facts shape everything below:
 | `BufRead` | a `Read` with a buffer, which can find line ends | `read_line`, `lines()` | `BufReader<R>`, `StdinLock`, `&[u8]` |
 
 Note the last column: a `&[u8]` (some bytes in memory) is a reader, and a
-`Vec<u8>` is a writer. That is what lets I/O code be tested without files, below.
+`Vec<u8>` is a writer. That is what lets I/O code be tested without files,
+as *Be generic over readers and writers* shows.
 
 These are traits, so their methods only exist where the trait is imported.
 Forget `use std::io::BufRead;` and the compiler says so, and names the trait:
@@ -165,17 +189,20 @@ assert_eq!(out, b"hello\n");
 
 (A fragment.) `b"hello\n"` is a **byte string** literal, a `&[u8; 6]`. A
 function taking `W: Write` by value can be passed `&mut out` too, since
-`&mut W` is also a `Write`: that is how the exercise's test passes its
-`Vec` to `write_report` and reads it afterwards. A writer parameter that is
-written to must be `mut`: `fn write_report<W: Write>(mut out: W, ...)`.
+`&mut W` is also a `Write`. That is how the task's test passes its `Vec` to
+`write_report` and reads it afterwards. A writer parameter that is written
+to must be `mut`: `fn write_report<W: Write>(mut out: W, ...)`.
+
+> Try it: predict `out.len()` after `writeln!(out, "hi")?` and
+> `out.write_all(b"!")?` on an empty `Vec<u8>`.
 
 ## Buffering matters
 
 A `File` turns every `read` or `write` call into a system call. Reading a
 file line by line straight from a `File` would mean a system call for every
-few bytes; writing a report one small `write!` at a time, the same.
-**Buffered** wrappers fix that by reading or writing a large block (8 KiB by
-default) at once, and serving your small calls from memory:
+few bytes. Writing a report one small `write!` at a time would do the
+same. **Buffered** wrappers fix that. They read or write a large block
+(8 KiB by default) at once, and serve your small calls from memory:
 
 ```rust
 use std::fs::File;
@@ -194,10 +221,10 @@ is **flushed**. When it is dropped, it flushes itself, but if that final
 write fails (a full disk), the error has nowhere to go and is lost. Call
 `writer.flush()?` yourself at the end, so a failure is reported.
 
-**Streaming**, processing input a line or a block at a time instead of
-reading it all into one `String` first, keeps memory use constant however
-large the file is. `fs::read_to_string` is fine for small files such as
-configuration; for data files of unknown size, stream.
+**Streaming** means processing input a line or a block at a time, instead
+of reading it all into one `String` first. It keeps memory use constant
+however large the file is. `fs::read_to_string` is fine for small files
+such as configuration; for data files of unknown size, stream.
 
 ## Files and paths
 
@@ -217,34 +244,39 @@ p.extension();  p.file_stem();  p.exists();
 
 (Fragments.) Notes on each:
 
-- `File::create` **truncates**: an existing file is emptied first. To add to
-  a log, open it with `OpenOptions`: `append(true)` makes every write go to
-  the end, and `create(true)` creates the file if it does not exist yet.
-- When a file cannot be opened, the `io::Error` has a **kind** that says why:
-  `err.kind()` is `io::ErrorKind::NotFound`, `PermissionDenied`, and so on.
-  Code can react to that, and the exercise's tests check for `NotFound`.
+- `File::create` **truncates**: an existing file is emptied first. To add
+  to a log, open it with `OpenOptions`. `append(true)` makes every write go
+  to the end, and `create(true)` creates the file if it does not exist
+  yet.
+- When a file cannot be opened, the `io::Error` has a **kind** that says
+  why: `err.kind()` is `io::ErrorKind::NotFound`, `PermissionDenied`, and
+  so on. Code can react to that, and the task's tests check for
+  `NotFound`.
 - `Path` is to `PathBuf` as `&str` is to `String`: a borrowed path, and an
   owned one. `join` adds a component with the right separator for the
   operating system. `display()` prints a path. Paths are not always valid
   UTF-8, which is why they are separate types from strings.
 - Functions that take a path usually accept `impl AsRef<Path>` (lesson 6),
   so `"notes.txt"`, a `String`, a `&Path` and a `PathBuf` all work. The
-  exercise's signatures do this.
+  task's signatures do this.
 
 ## Your own I/O errors
 
-When the *bytes* were read fine but their *content* is wrong, such as a
-number column containing `lots`, you can still report it as an `io::Error`,
-so the function keeps one error type:
+Sometimes the *bytes* were read fine but their *content* is wrong, such as
+a number column containing `lots`. You can still report it as an
+`io::Error`, so the function keeps one error type:
 
 ```rust
 io::Error::new(io::ErrorKind::InvalidData, format!("line {n}: not a number: {value}"))
 ```
 
-(An expression.) `InvalidData` is the kind for "the data is malformed". The
-message is what `to_string()` and `{}` print.
+(An expression.) `InvalidData` is the kind for "the data is malformed".
+The message is what `to_string()` and `{}` print.
 
-## Run it
+> Try it: predict what `count_lines_and_words` returns for `"\n\n"`: how
+> many lines, and how many words?
+
+## Optional: run it
 
 ```rust
 use std::io::{self, BufRead, Write};
@@ -290,27 +322,49 @@ are `Option`s, because a path need not have an extension.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `count_lines_and_words(reader)`, for any `BufRead`: the number of lines and
-  of whitespace-separated words. An empty line counts as a line with no
-  words, and a last line without a newline still counts:
-  `"one two\n\nthree  four five\n"` is `(3, 5)`, `"no newline"` is `(1, 2)`,
-  `""` is `(0, 0)`.
-- `write_report(out, rows)`, for any `Write`: one line per row, the name
-  left-aligned in 10 columns and the value right-aligned in 5 (`{:<10}` and
-  `{:>5}`), so `("apples", 12)` is `"apples       12\n"`; then `flush()`
-- `sum_column(path, column)`: the sum, as `f64`, of column number `column`
-  (from 0) of a comma-separated file whose first line is a header:
-  - skip the header, and skip empty lines
-  - values may be whole or decimal: `90`, `82.5`
-  - a value that does not parse is an error of kind `InvalidData` whose
-    message contains `line <n>`, counting the file's lines from 1 with the
-    header as line 1 (so the third line of the file is `line 3`)
-  - a missing file is the `NotFound` error from `File::open`, passed up with
-    `?`
-- `append_log(path, line)`: add `line` and a newline to the end of the file,
-  creating it if needed; calling it twice gives `"started\nstopped\n"`
-- `copy_upper(src, dst)`: copy `src` to `dst` with every letter upper-cased,
-  through a `BufReader` and a `BufWriter`, streaming rather than reading the
-  whole file at once; return the number of bytes written and flush at the end
+- `count_lines_and_words(reader)`, for any `BufRead`. It returns the number
+  of lines and of whitespace-separated words. An empty line counts as a
+  line with no words, and a last line without a newline still counts.
+  `"one two\n\nthree  four five\n"` gives `(3, 5)`, `"no newline"` gives
+  `(1, 2)`, and `""` gives `(0, 0)`.
+- `write_report(out, rows)`, for any `Write`. It writes one line per row,
+  then calls `flush()`.
+  - The name is left-aligned in 10 columns, and the value right-aligned in
+    5 (`{:<10}` and `{:>5}`).
+  - So `("apples", 12)` becomes `"apples       12\n"`.
+- `sum_column(path, column)` returns the sum, as `f64`, of column number
+  `column` (from 0) of a comma-separated file whose first line is a header.
+  - Skip the header, and skip empty lines.
+  - Values may be whole or decimal: `90`, `82.5`.
+  - A value that does not parse is an error of kind `InvalidData`, whose
+    message contains `line <n>`. Count the file's lines from 1, with the
+    header as line 1, so the third line of the file is `line 3`.
+  - A missing file is the `NotFound` error from `File::open`, passed up
+    with `?`.
+- `append_log(path, line)` adds `line` and a newline to the end of the
+  file, creating it if needed. Calling it twice gives
+  `"started\nstopped\n"`.
+- `copy_upper(src, dst)` copies `src` to `dst` with every letter
+  upper-cased.
+  - Go through a `BufReader` and a `BufWriter`, streaming rather than
+    reading the whole file at once.
+  - Return the number of bytes written, and flush at the end.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Nearly every I/O call returns `io::Result`; use `?` throughout.
+- Write logic against `Read`, `BufRead` and `Write`, so tests can pass
+  `&[u8]` and `Vec<u8>` instead of files.
+- Wrap files in `BufReader` and `BufWriter`, stream large input, and call
+  `flush()?` yourself so a failed final write is reported.
+- `File::create` truncates and `OpenOptions` appends; `err.kind()` says why
+  an operation failed, and `io::Error::new(InvalidData, ...)` reports bad
+  content.
+
+Next: lesson 9, *Parsing an expression language*, turns text into a tree
+and evaluates it.

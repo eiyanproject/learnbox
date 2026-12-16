@@ -1,5 +1,6 @@
 #[macro_export]
 macro_rules! hashmap {
+    // One rule covers no pairs, several pairs, and a trailing comma.
     ($($key:expr => $value:expr),* $(,)?) => {{
         #[allow(unused_mut)]
         let mut map = ::std::collections::HashMap::new();
@@ -14,6 +15,7 @@ macro_rules! max_of {
         $x
     };
     ($x:expr, $($rest:expr),+ $(,)?) => {{
+        // Evaluate each argument once into a local, then compare.
         let a = $x;
         let b = $crate::max_of!($($rest),+);
         if a > b { a } else { b }
@@ -25,6 +27,7 @@ macro_rules! count {
     () => {
         0usize
     };
+    // One for the first token tree, plus the count of the rest.
     ($head:tt $($tail:tt)*) => {
         1usize + $crate::count!($($tail)*)
     };

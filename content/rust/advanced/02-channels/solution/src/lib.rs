@@ -12,7 +12,7 @@ pub fn collect_from_producers(producers: usize, per_producer: usize) -> Vec<Stri
             }
         });
     }
-    drop(tx);
+    drop(tx); // otherwise the loop below waits for this sender forever
     let mut all: Vec<String> = rx.into_iter().collect();
     all.sort();
     all
@@ -35,6 +35,8 @@ impl WorkerPool {
                 let receiver = Arc::clone(&receiver);
                 thread::spawn(move || {
                     loop {
+                        // Its own statement: the lock guard drops at the semicolon,
+                        // so other workers can receive while this job runs.
                         let job = receiver.lock().unwrap().recv();
                         match job {
                             Ok(job) => job(),
@@ -52,7 +54,7 @@ impl WorkerPool {
     }
 
     pub fn shutdown(self) {
-        drop(self.sender);
+        drop(self.sender); // first: each worker's recv then ends with Err
         for worker in self.workers {
             worker.join().unwrap();
         }

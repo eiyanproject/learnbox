@@ -11,6 +11,27 @@ hints:
   - "`pipeline`: stage 1 thread sends numbers, stage 2 thread receives, squares and forwards, and the main thread collects. Each stage owns its sender and drops it when done."
 ---
 
+## What you'll learn
+
+The hard part of threads is getting results and instructions from one to
+another. A channel moves each value from thread to thread, so nothing is
+shared and there is nothing to fight over.
+
+After this lesson you can:
+
+- send values between threads with `mpsc` channels, and end a receiving
+  loop by dropping every sender;
+- use a bounded `sync_channel` for back-pressure;
+- build a worker pool that runs boxed jobs concurrently and shuts down
+  cleanly;
+- chain threads into a pipeline.
+
+Builds on: lesson 1, *Threads*, and Intermediate lesson 8, *Closures in
+depth* (boxed `FnOnce` jobs).
+
+This lesson covers channels from the standard library. It does not cover
+`Arc` and `Mutex` in depth (lesson 3, *Shared state*) or async channels.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -70,16 +91,17 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Threads that work alone need no coordination. The hard part is getting results and
-instructions from one thread to another. There are two broad approaches:
-let threads **share** some memory and take turns with it (lesson 3), or let
-them **send** each other values, so each value has one owner at a time and
-nothing is shared at all. The Go language's motto sums up the second:
-"Do not communicate by sharing memory; share memory by communicating."
+Threads that work alone need no coordination. The hard part is getting
+results and instructions from one thread to another. There are two broad
+approaches. Threads can **share** some memory and take turns with it
+(lesson 3, *Shared state*). Or they can **send** each other values, so each
+value has one owner at a time and nothing is shared at all. The Go
+language's motto sums up the second: "Do not communicate by sharing memory;
+share memory by communicating."
 
-A **channel** is a queue between threads: one end, the **sender**, puts
+A **channel** is a queue between threads. One end, the **sender**, puts
 values in; the other, the **receiver**, takes them out in the same order.
-Sending a value **moves** it, so ownership travels with the message: the
+Sending a value **moves** it, so ownership travels with the message. The
 sending thread can no longer touch it, and there is nothing for two threads
 to fight over.
 
@@ -123,11 +145,14 @@ here `String`, is worked out from what is sent.
 
 That last rule is why the `drop(tx)` line matters. The loop ends only when
 **every** sender is gone. The three clones are dropped when their threads
-finish, but the original `tx` belongs to the main thread, which is itself
+finish. But the original `tx` belongs to the main thread, which is itself
 sitting in the loop. Forget the `drop`, and the main thread waits for a
-message from itself, forever. No error, no panic: the program hangs.
-This is the most common channel bug, and the first thing to check when a
-channel program freezes.
+message from itself, forever. No error, no panic: the program hangs. This is
+the most common channel bug, and the first thing to check when a channel
+program freezes.
+
+> Try it: predict what happens if the three producer threads are spawned
+> with `tx` instead of `tx.clone()`. Which error does the compiler give?
 
 `mpsc::sync_channel(n)` makes a channel with room for only `n` messages:
 `send` blocks when it is full until the receiver catches up. That gives
@@ -154,12 +179,12 @@ Each part of that type has a reason:
 - `'static`: the worker keeps it for an unknown time, so it must not borrow
   anything that could expire.
 
-The pool has one channel and several workers, but a channel has only one
+The pool has one channel and several workers. But a channel has only one
 `Receiver`, and it cannot be cloned. So the workers **share** it, behind
-`Arc<Mutex<Receiver<Job>>>`: `Arc` lets several threads own it, and `Mutex`
-lets only one at a time call `recv`. (Both are explained properly in lesson
-3; here it is enough that `rx.lock().unwrap()` gives one worker exclusive
-use of the receiver until the lock is released.)
+`Arc<Mutex<Receiver<Job>>>`. `Arc` lets several threads own it, and `Mutex`
+lets only one at a time call `recv`. Both are explained properly in lesson
+3, *Shared state*. Here it is enough that `rx.lock().unwrap()` gives one
+worker exclusive use of the receiver until the lock is released.
 
 ```text
                          ┌──> worker 1 ─┐
@@ -169,7 +194,7 @@ use of the receiver until the lock is released.)
 
 ### Hold the lock only while receiving
 
-The obvious way to write the worker loop has a subtle bug:
+The first way you might write the worker loop has a subtle bug:
 
 ```rust
 while let Ok(job) = rx.lock().unwrap().recv() {
@@ -202,7 +227,7 @@ loop {
 }
 ```
 
-The exercise's tests time the pool and fail with "jobs ran one at a time" if
+The task's tests time the pool, and fail with "jobs ran one at a time" if
 the lock is held during the job.
 
 ## Clean shutdown
@@ -217,11 +242,11 @@ its thread ends, so `join` returns. In order:
 
 Do it the other way round and you wait for workers that are waiting for
 jobs. Writing it as `fn shutdown(self)`, taking the pool **by value**, has a
-bonus: after `pool.shutdown()`, `pool` has been moved, so calling
+bonus. After `pool.shutdown()`, `pool` has been moved, so calling
 `pool.execute(...)` afterwards is a compile error, not a runtime surprise.
-Inside it, `drop(self.sender);` followed by `for worker in self.workers {
-worker.join().unwrap(); }` is fine: owning `self`, the method may move its
-fields out one at a time.
+Inside it, `drop(self.sender);` then
+`for worker in self.workers { worker.join().unwrap(); }` is fine. Owning
+`self`, the method may move its fields out one at a time.
 
 ## Pipelines
 
@@ -239,7 +264,10 @@ dropped. Stage 2's `for n in num_rx` loop then ends, so its thread ends,
 dropping *its* sender, and the collector's loop ends in turn. No stage needs
 to know how many items there are.
 
-## Run it
+> Try it: predict what the collector receives if stage 2 forgets to send
+> for odd numbers. Does the pipeline still shut down?
+
+## Optional: run it
 
 ```rust
 use std::sync::mpsc;
@@ -295,21 +323,41 @@ channels close. The bounded channel held one message, so the second
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `collect_from_producers(producers, per_producer)`: start `producers`
-  threads; thread `id` sends `per_producer` messages `"p<id>-<n>"`, `n` from
-  0. Return all messages, **sorted**: `(3, 2)` gives `p0-0, p0-1, p1-0, p1-1,
-  p2-0, p2-1`. With 0 producers the result is empty; it must not hang.
+- `collect_from_producers(producers, per_producer)` starts `producers`
+  threads. Thread `id` sends `per_producer` messages `"p<id>-<n>"`, with `n`
+  from 0. It returns all messages, **sorted**: `(3, 2)` gives `p0-0, p0-1,
+  p1-0, p1-1, p2-0, p2-1`. With 0 producers the result is empty; it must not
+  hang.
 - `WorkerPool`:
-  - `new(size)` starts `size` worker threads; `size` 0 must **panic**
-    (`assert!(size > 0)`)
-  - `execute(&self, job)` sends a job to the workers
-  - `shutdown(self)` returns only after **every** submitted job has finished
-  - jobs must run **concurrently**: the tests run eight 100 ms jobs on four
-    workers and require it to take under 600 ms, so hold the receiver's
-    lock only while receiving
-- `pipeline(n)`: stage 1 (a thread) sends `1..=n`, stage 2 (another thread)
-  squares each number and passes it on, and the function collects the
-  results in order: `pipeline(5)` is `[1, 4, 9, 16, 25]`, `pipeline(0)` is
-  empty
+  - `new(size)` starts `size` worker threads. `size` 0 must **panic**
+    (`assert!(size > 0)`).
+  - `execute(&self, job)` sends a job to the workers.
+  - `shutdown(self)` returns only after **every** submitted job has
+    finished.
+  - Jobs must run **concurrently**. The tests run eight 100 ms jobs on four
+    workers and require it to take under 600 ms. So hold the receiver's lock
+    only while receiving.
+- `pipeline(n)` runs two stages. Stage 1 (a thread) sends `1..=n`; stage 2
+  (another thread) squares each number and passes it on. The function
+  collects the results in order and returns them: `pipeline(5)` returns
+  `[1, 4, 9, 16, 25]`, and `pipeline(0)` returns an empty `Vec`.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A channel moves each value from a sender to the receiver, in order; clone
+  the sender for each producer.
+- `recv` returns `Err` once every sender is dropped and the queue is empty;
+  forgetting to drop one sender hangs the program.
+- A worker pool shares one receiver behind `Arc<Mutex<...>>`, and must take
+  the job out in its own statement so the lock is released before the job
+  runs.
+- Dropping the sender, then joining the workers, shuts a pool down after
+  every job; stages linked by channels shut down in turn.
+
+Next: lesson 3, *Shared state*, shares changeable data between threads with
+`Arc`, `Mutex`, `RwLock` and atomics.

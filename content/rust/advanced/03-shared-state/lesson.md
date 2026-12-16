@@ -11,6 +11,27 @@ hints:
   - "`transfer(from, to, amount)` must lock both accounts in a consistent order (by `id`) to avoid deadlock, then check the balance and move the money while holding both locks."
 ---
 
+## What you'll learn
+
+A bank balance, a request counter, settings every thread reads: some data
+must be seen and changed by many threads at once. The thread-safe types
+for that mirror `Rc` and `RefCell`.
+
+After this lesson you can:
+
+- share a value between threads with `Arc`;
+- change it safely with `Mutex`, holding the lock for a whole
+  check-and-change;
+- let many threads read at once with `RwLock`, and count without locks
+  using atomics;
+- avoid deadlocks with a global lock order.
+
+Builds on: lesson 1, *Threads*, lesson 2, *Channels*, and Intermediate
+lesson 5, *Smart pointers*.
+
+This lesson covers locks and atomic counters. It does not cover memory
+orderings beyond `Relaxed` (Pro lesson 4, *Atomics and lock-free code*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,7 +95,7 @@ owner at a time. Some data does not fit that model: a bank balance that many
 threads deposit into, a counter of requests served, settings every thread
 reads. Several threads need to see and change **the same** value. This
 lesson covers the tools for that, which mirror the single-threaded ones from
-Intermediate lesson 5:
+Intermediate lesson 5, *Smart pointers*:
 
 | Single-threaded | Thread-safe | Job |
 |---|---|---|
@@ -122,9 +143,9 @@ error[E0382]: borrow of moved value: `counter`
 ```
 
 Like `Rc`, `Arc` gives only shared (`&`) access to the value inside.
-Changing it needs one of the types below. (Scoped threads, lesson 1, can
-borrow without `Arc`; `Arc` is for `thread::spawn` and for data that must
-outlive any one function.)
+Changing it needs one of the types in the next sections. (Scoped threads,
+lesson 1, can borrow without `Arc`. `Arc` is for `thread::spawn`, and for
+data that must outlive any one function.)
 
 ## Mutex: one thread at a time
 
@@ -191,8 +212,8 @@ Two threads withdrawing 80 from a balance of 100 can interleave like this:
 | | lock, subtract 80, unlock | **-60** |
 
 Both checks passed before either subtraction. This is called a **race
-condition** (not a data race: there was no unsynchronised access, so the
-compiler cannot catch it), and the fix is to check and change under **one**
+condition**. It is not a data race: there was no unsynchronised access, so
+the compiler cannot catch it. The fix is to check and change under **one**
 lock:
 
 ```rust
@@ -207,8 +228,12 @@ fn withdraw(&self, amount: i64) -> bool {
 ```
 
 Naming the guard (`let mut balance = ...`) keeps the lock held until the
-end of the function. The exercise's tests run ten threads withdrawing at
-once and check that exactly the available money is paid out.
+end of the function. The task's tests run ten threads withdrawing at once,
+and check that exactly the available money is paid out.
+
+> Try it: in the broken `withdraw`, predict the final balance if both
+> threads in the interleaving withdraw 80 from 100. What does the fixed
+> version give?
 
 ## RwLock: many readers or one writer
 
@@ -226,7 +251,7 @@ settings.write().unwrap().insert(k, v);       // exclusive: waits until no one r
 
 (A fragment.) It is worth it when reads vastly outnumber writes, as with
 configuration. When reads and writes are about equal, or locks are held only
-briefly, a `Mutex` is simpler and often just as fast.
+briefly, a `Mutex` is simpler and often as fast.
 
 ## Atomics: lock-free counters and flags
 
@@ -244,8 +269,8 @@ REQUESTS.load(Ordering::Relaxed)              // read the current value
 ```
 
 (A fragment.) Note that `fetch_add` takes `&self`: atomics can be changed
-through a shared reference, which is why one can live in a `static` (a
-global variable) or an `Arc` and be updated from every thread.
+through a shared reference. That is why one can live in a `static` (a
+global variable) or an `Arc`, and be updated from every thread.
 
 A plain `counter += 1` is really three steps: read, add, write back. Two
 threads can both read 5 and both write 6, losing one count. `fetch_add` does
@@ -254,9 +279,9 @@ the three steps as one.
 `Ordering` here has nothing to do with sorting. It controls how this
 operation is ordered relative to *other* memory operations around it, as
 seen from other threads. `Relaxed`, the weakest, only guarantees the
-operation itself is atomic, which is all a statistics counter needs. The
-Pro track's atomics lesson explains the stronger orderings and when they
-matter.
+operation itself is atomic, which is all a statistics counter needs. Pro
+lesson 4, *Atomics and lock-free code*, explains the stronger orderings,
+and when they matter.
 
 ## Deadlocks
 
@@ -273,20 +298,23 @@ Each waits for the other, forever: a **deadlock**.
 That is exactly what happens to a `transfer(from, to)` that always locks
 `from` first, the moment two threads transfer in opposite directions.
 
-The standard cure is a **global lock order**: whenever code needs more than
+The standard cure is a **global lock order**. Whenever code needs more than
 one lock, it always takes them in the same order, for example by an id
-number. Then both threads try `x` first (say it has the lower id), one of
+number. Then both threads try `x` first (say it has the lower id). One of
 them gets it, and the other waits *before* holding anything, so the cycle
 cannot form.
 
-Rust prevents data races at compile time, but **not** deadlocks or the race
-condition above: those are about the logic of your program, which the
-compiler cannot see. (One more consequence: locking the same `Mutex` twice
-in one thread also deadlocks, or panics, since the second `lock()` waits for
-a lock that thread itself holds. So `transfer` from an account to itself
-must not lock both.)
+> Try it: two threads run `transfer(x, y)` and `transfer(y, x)` with the
+> id order in place. Predict which lock each thread asks for first.
 
-## Run it
+Rust prevents data races at compile time, but **not** deadlocks or the race
+condition in *Hold the lock for the whole operation*. Those are about the
+logic of your program, which the compiler cannot see. One more consequence:
+locking the same `Mutex` twice in one thread also deadlocks, or panics. The
+second `lock()` waits for a lock that thread itself holds. So `transfer`
+from an account to itself must not lock both.
+
+## Optional: run it
 
 ```rust
 use std::collections::HashMap;
@@ -345,28 +373,50 @@ mutex and through the atomic. Once the threads finished, their `Arc`
 clones were dropped, leaving 1. The two read guards existed at the same
 time without blocking each other; `drop((r1, r2))` released both. The last
 thread panicked while holding `m`'s lock, so `m` is poisoned. (Its panic
-message goes to standard error, so it is not shown above.)
+message goes to standard error, so it is not in the output.)
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `BankAccount`: a cloneable handle to one shared account; every clone sees
-  the same balance (the tests deposit from 8 threads at once)
-  - `new(id, balance)`, `deposit(&self, amount)`, `balance(&self)`
-  - `withdraw(&self, amount) -> bool`: takes the money and returns `true`,
-    or, if the balance is less than `amount`, returns `false` and changes
-    nothing. Check and subtract under **one** lock: the tests make 2000
+- `BankAccount`, a cloneable handle to one shared account. Every clone sees
+  the same balance; the tests deposit from 8 threads at once.
+  - `new(id, balance)` returns an account; `deposit(&self, amount)` adds
+    to it; `balance(&self)` returns the balance.
+  - `withdraw(&self, amount) -> bool` takes the money and returns `true`.
+    If the balance is less than `amount`, it returns `false` and changes
+    nothing. Check and subtract under **one** lock. The tests make 2000
     withdrawals of 1 from 10 threads against a balance of 1000, and require
     exactly 1000 to succeed.
-- `transfer(from, to, amount) -> bool`: moves `amount` from `from` to `to`,
-  or returns `false` and changes nothing if `from` has too little. Hold both
-  locks for the whole check-and-move, so no one sees the money in neither
-  account or both. It must **not deadlock** when two threads transfer between
-  the same two accounts in opposite directions (the tests do 20,000 each way):
-  lock the account with the smaller `id` first.
-- `HitCounter`: cloneable, all clones counting together, with `hit()` and
-  `total()`, lock-free: the tests check your source mentions `AtomicU64`
-- `ConfigStore`: cloneable, backed by an `RwLock`, with
-  `get(&self, key) -> Option<String>` (a copy of the value) and
-  `set(&self, key, value)`
+- `transfer(from, to, amount) -> bool` moves `amount` from `from` to `to`
+  and returns `true`. It returns `false` and changes nothing if `from` has
+  too little.
+  - Hold both locks for the whole check-and-move, so no one sees the money
+    in neither account, or in both.
+  - It must **not deadlock** when two threads transfer between the same two
+    accounts in opposite directions; the tests do 20,000 each way. Lock the
+    account with the smaller `id` first.
+- `HitCounter`, cloneable, all clones counting together, with `hit()` and
+  `total()`. It must be lock-free: the tests check your source mentions
+  `AtomicU64`.
+- `ConfigStore`, cloneable and backed by an `RwLock`.
+  `get(&self, key) -> Option<String>` returns a copy of the value, and
+  `set(&self, key, value)` stores one.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `Arc` is `Rc` with an atomic count: clone it, then `move` the clone into
+  each thread.
+- A `Mutex` holds the data inside; the guard releases the lock when
+  dropped. Hold one guard for the whole check-and-change, or a race
+  condition slips in.
+- `RwLock` allows many readers or one writer; atomics such as `AtomicU64`
+  change one number through `&self` with no lock.
+- Taking several locks in one global order, such as by id, prevents
+  deadlocks; the compiler cannot catch deadlocks for you.
+
+Next: lesson 4, *Generics and typestate*, uses the type system to make
+wrong orders of calls fail to compile.

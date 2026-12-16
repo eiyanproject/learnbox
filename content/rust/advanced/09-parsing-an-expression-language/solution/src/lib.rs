@@ -87,6 +87,7 @@ impl<'a> Parser<'a> {
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
         let mut left = self.term()?;
+        // A loop, not recursion: each new term folds into the left side.
         while let Some(Token::Plus | Token::Minus) = self.peek() {
             let op = self.next()?;
             let right = self.term()?;
@@ -110,6 +111,7 @@ impl<'a> Parser<'a> {
             Token::Num(n) => Ok(Expr::Num(n)),
             Token::Minus => Ok(Expr::Neg(Box::new(self.factor()?))),
             Token::LParen => {
+                // Back to the lowest precedence inside brackets.
                 let inner = self.expr()?;
                 match self.next()? {
                     Token::RParen => Ok(inner),
@@ -124,6 +126,7 @@ impl<'a> Parser<'a> {
 pub fn parse(tokens: &[Token]) -> Result<Expr, ParseError> {
     let mut parser = Parser { tokens, pos: 0 };
     let expr = parser.expr()?;
+    // Anything left over was not part of the expression.
     if parser.pos != tokens.len() {
         return Err(ParseError::TrailingInput);
     }

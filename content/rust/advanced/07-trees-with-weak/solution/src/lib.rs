@@ -17,7 +17,7 @@ impl Node {
     }
 
     pub fn parent(&self) -> Option<Rc<Node>> {
-        self.parent.borrow().upgrade()
+        self.parent.borrow().upgrade() // None for the root, or once the parent is freed
     }
 
     pub fn children(&self) -> Vec<Rc<Node>> {
@@ -26,6 +26,7 @@ impl Node {
 }
 
 pub fn add_child(parent: &Rc<Node>, child: Rc<Node>) {
+    // Weak up, strong down: the child never keeps its parent alive.
     *child.parent.borrow_mut() = Rc::downgrade(parent);
     parent.children.borrow_mut().push(child);
 }

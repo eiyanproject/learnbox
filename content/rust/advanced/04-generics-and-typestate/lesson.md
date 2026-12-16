@@ -11,6 +11,29 @@ hints:
   - "`largest_by<T, K, F>(items: &[T], key: F) -> Option<&T> where F: Fn(&T) -> K, K: PartialOrd`: loop, keeping the best item and its key."
 ---
 
+## What you'll learn
+
+"You must set the URL before sending" is usually a run-time check that
+someone forgets. With the right types, breaking that rule does not compile
+at all, and costs nothing when the program runs.
+
+After this lesson you can:
+
+- write long bounds readably with `where` clauses;
+- give a trait associated constants and functions without `self`, and call
+  them through a type parameter;
+- tag a type with `PhantomData` so values of different meanings cannot be
+  mixed up;
+- build a typestate API, where each state is a type and each method exists
+  only in the right state.
+
+Builds on: Beginner lesson 12, *Generics and lifetimes*, and Intermediate
+lesson 3, *Traits in depth*.
+
+This lesson covers compile-time checks built from generics. It does not
+cover macros that generate such code (lesson 5, *Declarative macros*) or
+API design as a whole (Pro lesson 8, *Designing a library API*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -75,9 +98,12 @@ right now. The goal is the most useful trick in Rust API design: turning a
 rule that would be a run-time check ("you must set the URL before sending")
 into one the compiler enforces, so breaking it does not compile at all.
 
-It takes four tools, each small on its own: `where` clauses for readable
-bounds, **associated constants** on traits, **`PhantomData`** for types that
-exist only to tag a value, and **typestate**, which combines them.
+It takes four tools, each small on its own:
+
+- `where` clauses for readable bounds;
+- **associated constants** on traits;
+- **`PhantomData`** for types that exist only to tag a value;
+- **typestate**, which combines them.
 
 ## where clauses
 
@@ -93,9 +119,9 @@ where
 ```
 
 (A signature.) It means exactly the same as
-`fn summarize<T, K, F: Fn(&T) -> K, K: Ord + Clone>(...)`, but reads as
+`fn summarize<T, K, F: Fn(&T) -> K, K: Ord + Clone>(...)`. But it reads as
 "for item type `T`, key type `K` and key function `F`, where `F` turns a
-`&T` into a `K` and `K` can be sorted". `where` can also express bounds the
+`&T` into a `K`, and `K` can be sorted". `where` can also express bounds the
 inline form cannot, such as bounds on a type that is not a parameter
 (`where Vec<T>: Debug`).
 
@@ -132,11 +158,14 @@ label::<Km>(1500.0)     // "1.5 km"
   caller names it with the turbofish: `label::<Km>(...)`. Without it:
   ``error[E0283]: type annotations needed``.
 
-Functions without `self` work the same way: a trait method
-`fn name() -> &'static str` is called as `Km::name()`, or, when the
-compiler needs to be told which trait it comes from,
-`<Km as Unit>::name()`. The constant is fixed when the program is compiled,
-so there is no cost at run time.
+Functions without `self` work the same way. A trait method
+`fn name() -> &'static str` is called as `Km::name()`. When the compiler
+needs to be told which trait it comes from, write `<Km as Unit>::name()`.
+The constant is fixed when the program is compiled, so there is no cost at
+run time.
+
+> Try it: predict what `label::<Mile>(5.0)` needs from a new unit `Mile`,
+> and what the compiler says if you leave out `::<Mile>`.
 
 ## PhantomData
 
@@ -161,11 +190,11 @@ error[E0392]: type parameter `T` is never used
   = help: consider removing `T`, referring to it in a field, or using a marker such as `PhantomData`
 ```
 
-The compiler insists every type parameter is used by some field. (It works
+The compiler insists every type parameter is used by some field. It works
 out how `Id<T>` may be converted between different `T`s, a property called
-**variance**, from how the fields use `T`, and with no such field it would be
-guessing.) The `help:` names the answer: `std::marker::PhantomData<T>`, a field
-type that **acts as if** it held a `T`, while holding nothing:
+**variance**, from how the fields use `T`. With no such field it would be
+guessing. The `help:` names the answer: `std::marker::PhantomData<T>`, a
+field type that **acts as if** it held a `T`, while holding nothing:
 
 ```rust
 use std::marker::PhantomData;
@@ -179,10 +208,11 @@ type UserId = Id<User>;
 type OrderId = Id<Order>;      // a different type from UserId
 ```
 
-(A fragment.) `PhantomData` is **zero-sized**: it takes no memory, so an
+(A fragment.) `PhantomData` is **zero-sized**: it takes no memory. So an
 `Id<User>` is exactly as big as a `u64`, and copying one costs the same. It
 is created with the plain value `PhantomData`. The leading `_` in `_kind` is
-the convention for a field that is never read. And now the mix-up is caught:
+the convention for a field that is never read. And now the mix-up is
+caught:
 
 ```text
 error[E0308]: mismatched types
@@ -195,11 +225,12 @@ error[E0308]: mismatched types
 
 ## Typestate: states as types
 
-Many objects go through **states** with rules about what is allowed in
-each: a connection must be opened before it is read; a request needs a URL
+Many objects go through **states**, with rules about what is allowed in
+each. A connection must be opened before it is read; a request needs a URL
 before it can be sent; a file must not be written after it is closed. The
-usual way to enforce these is a field like `state: State` and a check at the
-top of every method, which fails at run time, if it is remembered at all.
+usual way to enforce these is a field like `state: State`, and a check at
+the top of every method. That fails at run time, if it is remembered at
+all.
 
 **Typestate** encodes each state as a separate **type**, and puts each
 method only on the state where it makes sense:
@@ -267,7 +298,10 @@ Since `PhantomData` is zero-sized, all of this costs nothing at run time: a
 compiling. A typestate builder is used as a chain, each call returning the
 next state: `Request::new().url("/x").header("A", "1").send()`.
 
-## Run it
+> Try it: predict the error for `Conn::new().send("hi")`, and for
+> calling `connect` twice on the same value.
+
+## Optional: run it
 
 ```rust
 use std::marker::PhantomData;
@@ -349,31 +383,52 @@ removed duplicates.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- trait `Shape` with an associated constant `const SIDES: u32` and an
-  associated function `fn name() -> &'static str` (no `self`); implement it
-  for `Triangle` (3, `"triangle"`) and `Square` (4, `"square"`)
-- `total_sides::<A, B>()`: `A`'s sides plus `B`'s, with no arguments at
-  all: `total_sides::<Triangle, Square>()` is 7
-- `Meters<T>` (given) uses `PhantomData<T>` as a tag, so `Meters<Height>`
-  and `Meters<Width>` are different types. Add `Meters::new(value)` (for any
-  `T`), `value()`, and a free function
-  `area(h: Meters<Height>, w: Meters<Width>) -> f64` that multiplies them.
-  The tests check a `Meters` is no bigger than an `f64`.
-- the typestate `Request` builder:
-  - `Request::new()` (given) starts in state `Empty`
+- A trait `Shape` with an associated constant `const SIDES: u32` and an
+  associated function `fn name() -> &'static str` (no `self`). Implement it
+  for `Triangle` (3, `"triangle"`) and `Square` (4, `"square"`).
+- `total_sides::<A, B>()` returns `A`'s sides plus `B`'s, with no arguments
+  at all: `total_sides::<Triangle, Square>()` returns 7.
+- Methods for `Meters<T>`, which is given. It uses `PhantomData<T>` as a
+  tag, so `Meters<Height>` and `Meters<Width>` are different types.
+  - `Meters::new(value)` (for any `T`) returns a new value, and `value()`
+    returns the number.
+  - A free function `area(h: Meters<Height>, w: Meters<Width>) -> f64`
+    returns the two multiplied.
+  - The tests check a `Meters` is no bigger than an `f64`.
+- The typestate `Request` builder:
+  - `Request::new()` (given) starts in state `Empty`;
   - `.url(u)`, only on `Request<Empty>`, consumes it and returns a
-    `Request<HasUrl>`
+    `Request<HasUrl>`;
   - `.header(k, v)` and `.send()` exist **only** on `Request<HasUrl>`.
-    `header` takes `self` and returns `Self`, so calls can be chained.
-  - `send()` returns `"GET <url> [<k>: <v>, ...]"`, headers in the order they
-    were added, separated by `", "`: `"GET https://example.com [Accept: json,
-    X-Id: 7]"`, or `"GET /health []"` with no headers
-  - the tests read your source, and fail if `fn send` or `fn header`
-    appear inside the `impl Request<Empty>` block
-- `largest_by(items, key)`, with the `where` clause given: the item whose
-  key is largest, as `Some(&item)`; `None` for an empty slice.
-  `largest_by(&["pear", "fig", "banana", "kiwi"], |w| w.len())` is
-  `Some(&"banana")`. `K` is only `PartialOrd`, so compare keys with `>`
-  rather than sorting.
+    `header` takes `self` and returns `Self`, so calls can be chained;
+  - `send()` returns `"GET <url> [<k>: <v>, ...]"`, with headers in the
+    order they were added, separated by `", "`. For example
+    `"GET /a [Accept: json, X-Id: 7]"`, or `"GET /health []"` with no
+    headers;
+  - the tests read your source, and fail if `fn send` or `fn header` appear
+    inside the `impl Request<Empty>` block.
+- `largest_by(items, key)`, with the `where` clause given. It returns the
+  item whose key is largest, as `Some(&item)`, and `None` for an empty
+  slice. `largest_by(&["pear", "fig", "banana", "kiwi"], |w| w.len())`
+  returns `Some(&"banana")`. `K` is only `PartialOrd`, so compare keys with
+  `>` rather than sorting.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A `where` clause moves bounds after the signature, and can bound types
+  that are not parameters.
+- Associated constants and functions without `self` belong to the type;
+  call them as `T::SIDES`, naming `T` with a turbofish when nothing else
+  says it.
+- `PhantomData<T>` is a zero-sized field that uses `T`, so a tag type can
+  keep `Id<User>` and `Id<Order>` apart at no cost.
+- Typestate puts each method in an `impl` for one state; transitions take
+  `self` by value, so calls in the wrong order do not compile.
+
+Next: lesson 5, *Declarative macros*, writes code that writes code, with
+`macro_rules!`.

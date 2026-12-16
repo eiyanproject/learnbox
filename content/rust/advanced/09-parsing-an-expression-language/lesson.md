@@ -11,6 +11,30 @@ hints:
   - "`eval`: division by zero is `Err(EvalError::DivisionByZero)`. After parsing the whole expression, leftover tokens are `ParseError::TrailingInput`."
 ---
 
+## What you'll learn
+
+Compilers, query languages and calculators all start by turning text into
+a tree. Rust's enums, `match`, `Box` and `?` fit that job closely, and by
+the end you have a working calculator.
+
+After this lesson you can:
+
+- tokenize text with a `Peekable` iterator, keeping byte positions for
+  errors;
+- read a small grammar, and write a recursive-descent parser for it with
+  correct precedence;
+- keep operators left-associative by looping instead of recursing;
+- evaluate a recursive syntax tree, and report errors that say what went
+  wrong and where.
+
+Builds on: Intermediate lesson 4, *Implementing iterators*, Intermediate
+lesson 6, *Patterns in depth*, and Intermediate lesson 2, *Designing
+errors*.
+
+This lesson covers hand-written parsers. It does not cover parser crates
+such as `nom`, or parsing without copying (Pro lesson 6, *Zero-copy
+parsing*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -73,11 +97,11 @@ again, with examples, where the lesson uses it.
 ---
 
 Every compiler, query language, configuration format and calculator starts
-the same way. The input is a string of characters, and before the
-program can do anything with `2 * (3 + 4.5)`, it has to work out what that
-string *means*: that `4.5` is one number, that the addition happens first
-because of the brackets, and that the multiplication then uses its result.
-That happens in two steps:
+the same way. The input is a string of characters. Before the program can
+do anything with `2 * (3 + 4.5)`, it has to work out what that string
+*means*. `4.5` is one number; the addition happens first because of the
+brackets; and the multiplication then uses its result. That happens in two
+steps:
 
 1. **Tokenizing** (also called lexing): cut the characters into meaningful
    pieces, **tokens**, such as numbers and operators, dropping spaces.
@@ -109,10 +133,10 @@ pub enum Token {
 ```
 
 Most tokens are one character, decided by looking at that character alone.
-A number is the exception: `4.5` is three characters, and the tokenizer only
-knows the number has ended when it sees the next character is not a digit or
-`.`. It needs to **look at** that next character without **using it up**,
-since the character after a number (`)` here) is the start of the next
+A number is the exception: `4.5` is three characters. The tokenizer only
+knows the number has ended when it sees the next character is not a digit
+or `.`. It needs to **look at** that next character without **using it
+up**. The character after a number (`)` here) is the start of the next
 token.
 
 `Peekable` gives an iterator exactly that ability. `.peekable()` wraps any
@@ -165,16 +189,19 @@ expr
 result: 1 + (2 * 3)
 ```
 
-Brackets work because `factor` calls `expr` again for what is inside them,
-starting over from the lowest precedence, so `(1 + 2) * 3` groups the
+Brackets work because `factor` calls `expr` again for what is inside them.
+That starts over from the lowest precedence, so `(1 + 2) * 3` groups the
 addition first.
+
+> Try it: trace `2 * 3 + 4` through `expr`, `term` and `factor`. Which
+> function builds the `*` node, and which builds the `+`?
 
 ### Left associativity: loop, do not recurse
 
-`8 - 3 - 2` must mean `(8 - 3) - 2`, which is 3, not `8 - (3 - 2)`, which is
-7: operators of equal precedence group from the **left**. The `( ... )*`
-repetition becomes a `while` loop that keeps folding into the left-hand
-side:
+`8 - 3 - 2` must mean `(8 - 3) - 2`, which is 3, not `8 - (3 - 2)`, which
+is 7. Operators of equal precedence group from the **left**. The
+`( ... )*` repetition becomes a `while` loop that keeps folding into the
+left-hand side:
 
 ```text
 left = 8
@@ -183,9 +210,9 @@ see -, right = 2:  left = ((8 - 3) - 2)
 no more - or +:    return left
 ```
 
-Writing it instead as `expr = term "-" expr`, with the function calling
-itself for the right-hand side, would build `8 - (3 - 2)`, the wrong tree.
-The exercise's tests check the tree shape for `1 - 2 - 3`.
+Suppose you wrote it instead as `expr = term "-" expr`, with the function
+calling itself for the right-hand side. That would build `8 - (3 - 2)`, the
+wrong tree. The task's tests check the tree shape for `1 - 2 - 3`.
 
 ## The syntax tree
 
@@ -202,22 +229,25 @@ pub enum Expr {
 ```
 
 `Binary` stores the operator as its `Token` (`Plus`, `Star`, ...) between
-the two operands. Evaluating it is a recursive `match`: a `Num` is its value,
-a `Neg` is minus the value of its operand, and a `Binary` evaluates both
-sides, then applies the operator. The same tree could just as well be
-printed, simplified, or turned into machine code; that separation is why
-compilers are built this way.
+the two operands. Evaluating it is a recursive `match`:
+
+- a `Num` is its value;
+- a `Neg` is minus the value of its operand;
+- a `Binary` evaluates both sides, then applies the operator.
+
+The same tree could as well be printed, simplified, or turned into machine
+code; that separation is why compilers are built this way.
 
 ## Errors that help
 
-A parser's errors are read by people who just typed something wrong, so they
-should say **what** went wrong and **where**: "unexpected character '$' at
-4" beats "parse error". Give each kind of failure its own enum variant,
-carrying the details, and let `?` pass it up through the recursive calls:
-the moment `factor` finds a problem three calls deep, `?` returns it through
-`term` and `expr` to the caller.
+A parser's errors are read by people who have typed something wrong. So
+they should say **what** went wrong and **where**: "unexpected character
+'$' at 4" beats "parse error". Give each kind of failure its own enum
+variant, carrying the details, and let `?` pass it up through the recursive
+calls. The moment `factor` finds a problem three calls deep, `?` returns it
+through `term` and `expr` to the caller.
 
-The exercise's parser distinguishes:
+The task's parser distinguishes:
 
 | Variant | When | Example |
 |---|---|---|
@@ -230,11 +260,13 @@ The exercise's parser distinguishes:
 `TrailingInput` is checked once, after the top-level `expr` returns: if any
 tokens remain, they were not part of the expression.
 
-## Run it
+> Try it: predict the error for each of `"(1"`, `"1)"` and `")"`.
 
-A smaller version of the same idea, for whole numbers with only `+` and
-`*`, and no brackets or errors: two grammar rules, so two functions, plus a
-tokenizer.
+## Optional: run it
+
+Here is a smaller version of the same idea: whole numbers with only `+` and
+`*`, and no brackets or errors. It has two grammar rules, so two functions,
+plus a tokenizer.
 
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -344,38 +376,58 @@ Add(Num(1), Mul(Num(2), Num(3)))
 ```
 
 The printed tree shows the precedence: the `Mul` sits inside the `Add`, so
-it is evaluated first. The parser keeps a position `pos` into the token list,
-and `peek` looks at the token there without moving on. `number` panics on a
-missing number; the exercise turns each such place into a `ParseError`
-returned with `Err`, which `?` passes up.
+it is evaluated first. The parser keeps a position `pos` into the token
+list, and `peek` looks at the token there without moving on. `number`
+panics on a missing number. The task turns each such place into a
+`ParseError` returned with `Err`, which `?` passes up.
 
 ## Your turn
 
-In `src/lib.rs`, build a calculator for `+ - * /`, brackets, unary minus and
-decimal numbers, using the types in the starter:
+In `src/lib.rs`, build a calculator for `+ - * /`, brackets, unary minus
+and decimal numbers, using the types in the starter:
 
-- `tokenize(input) -> Result<Vec<Token>, ParseError>`:
-  - numbers are digits and dots (`2`, `4.5`), parsed as `f64`; something like
-    `1.2.3` is `InvalidNumber("1.2.3")`, with the text as written
-  - `+ - * / ( )` are one token each; whitespace is skipped; input with only
-    whitespace gives an empty list
-  - any other character is `UnexpectedChar(c, position)`, the position being
-    the character's **byte** index: `"1 + $"` gives `('$', 4)`
-- `parse(tokens) -> Result<Expr, ParseError>`, following the three-rule
-  grammar above:
-  - correct precedence (`1 + 2 * 3` is 7) and left associativity:
-    `1 - 2 - 3` must produce `Binary(Binary(1, Minus, 2), Minus, 3)`
-  - unary minus can repeat: `--4` is `Neg(Neg(4))`, which is 4
-  - the errors from the table above: `UnexpectedEnd` when the tokens run out
-    (including an empty list and a missing `)`), `UnexpectedToken(t)` for a
-    token that cannot start a factor, `TrailingInput` when tokens remain after
-    a complete expression
-- `eval(&Expr) -> Result<f64, EvalError>`: dividing by exactly zero is
-  `Err(DivisionByZero)`, so check the divisor before dividing (floats would
-  otherwise give infinity)
-- `calculate(input)` is given: it chains the three, turning any error into
-  its `Debug` text, such as `"DivisionByZero"` or `"UnexpectedChar('#', 4)"`
+- `tokenize(input) -> Result<Vec<Token>, ParseError>` returns the tokens.
+  - Numbers are digits and dots (`2`, `4.5`), parsed as `f64`. Something
+    like `1.2.3` is `InvalidNumber("1.2.3")`, with the text as written.
+  - `+ - * / ( )` are one token each. Whitespace is skipped; input with
+    only whitespace gives an empty list.
+  - Any other character is `UnexpectedChar(c, position)`, the position
+    being the character's **byte** index: `"1 + $"` gives `('$', 4)`.
+- `parse(tokens) -> Result<Expr, ParseError>` returns the tree, following
+  the three-rule grammar in *A grammar with precedence*.
+  - Precedence must be correct: `1 + 2 * 3` is 7.
+  - Operators are left-associative: `1 - 2 - 3` must produce
+    `Binary(Binary(1, Minus, 2), Minus, 3)`.
+  - Unary minus can repeat: `--4` is `Neg(Neg(4))`, which is 4.
+  - The errors are those in *Errors that help*. `UnexpectedEnd` is for when
+    the tokens run out, including an empty list and a missing `)`.
+    `UnexpectedToken(t)` is for a token that cannot start a factor.
+    `TrailingInput` is for tokens left after a complete expression.
+- `eval(&Expr) -> Result<f64, EvalError>` returns the value. Dividing by
+  exactly zero returns `Err(DivisionByZero)`, so check the divisor before
+  dividing; floats would otherwise give infinity.
+- `calculate(input)` is given. It chains the three, turning any error into
+  its `Debug` text, such as `"DivisionByZero"` or
+  `"UnexpectedChar('#', 4)"`.
 
-A `Parser` struct holding the tokens and a position, with methods `expr`,
-`term`, `factor`, `peek` and `next`, keeps this tidy, as in the program
-above.
+A `Parser` struct holding the tokens and a position keeps this tidy. Give
+it methods `expr`, `term`, `factor`, `peek` and `next`, as in the program in
+*Optional: run it*.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Parsing is two steps: tokenize characters into tokens, then arrange the
+  tokens into a syntax tree.
+- `Peekable::peek` looks at the next item without using it up, which is
+  how a tokenizer knows a number has ended.
+- Recursive descent writes one function per grammar rule; precedence comes
+  from which rule calls which, and a `while` loop keeps operators
+  left-associative.
+- Give each failure its own error variant with its details, and let `?`
+  pass it up through the recursive calls.
+
+Next: lesson 10, *Trait objects and Any*, looks inside `dyn Trait` and
+recovers concrete types at run time.

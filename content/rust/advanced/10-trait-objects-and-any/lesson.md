@@ -11,6 +11,28 @@ hints:
   - "`describe_value(value: &dyn Any)`: try `value.downcast_ref::<i32>()`, then `String`, then `&str`, and fall back to `\"something else\"`."
 ---
 
+## What you'll learn
+
+`Box<dyn Trait>` has come up for shapes, errors and callbacks. Knowing how
+it works explains its rules, and lets you build a plugin system that runs
+code it has never seen.
+
+After this lesson you can:
+
+- choose between static dispatch (generics) and dynamic dispatch
+  (`dyn Trait`);
+- explain a fat pointer and its vtable;
+- tell whether a trait is dyn compatible, and fence off a method with
+  `where Self: Sized`;
+- recover a concrete type from a trait object with `Any` and
+  `downcast_ref`.
+
+Builds on: Beginner lesson 10, *Traits*, Intermediate lesson 3, *Traits in
+depth*, and lesson 4, *Generics and typestate*.
+
+This lesson covers trait objects and `Any`. It does not cover associated
+types, GATs and other trait machinery (Pro lesson 9, *Advanced traits*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -73,11 +95,12 @@ again, with examples, where the lesson uses it.
 `Box<dyn Trait>` has come up several times: for a list of different shapes
 (Beginner lesson 10), for errors of any type (Intermediate lesson 2), for
 stored callbacks (Intermediate lesson 8). This lesson looks at how trait
-objects actually work, which explains their rules: why some traits cannot be
-used as `dyn`, why a `&dyn Trait` is twice the size of a normal reference,
-and how, when you really must, you can get the concrete type back out. The
-exercise is a small plugin system, the classic use of trait objects: code
-that runs plugins it has never seen, including ones written by its users.
+objects actually work, which explains their rules. Why can some traits not
+be used as `dyn`? Why is a `&dyn Trait` twice the size of a normal
+reference? And how, when you really must, do you get the concrete type back
+out? The task is a small plugin system, the classic use of trait objects. It
+is code that runs plugins it has never seen, including ones written by its
+users.
 
 ## Static vs dynamic dispatch
 
@@ -101,10 +124,11 @@ fn render_all(items: &[Box<dyn Widget>]) { ... }  // items may be different type
 ```
 
 (Signatures.) How does that one copy know which `render` to call? A
-reference to a trait object is a **fat pointer**, two pointers side by side:
-one to the value's data, and one to a **vtable** (virtual method table), a
-small table the compiler builds for each type that implements the trait,
-holding the addresses of that type's methods:
+reference to a trait object is a **fat pointer**: two pointers side by
+side. One points to the value's data. The other points to a **vtable**
+(virtual method table), a small table the compiler builds for each type
+that implements the trait. It holds the addresses of that type's
+methods:
 
 ```text
  &dyn Widget ─┬─ data   ─────> Button { label: "OK" }
@@ -118,10 +142,13 @@ A call such as `w.name()` reads the address from the vtable and jumps
 there. That costs one extra lookup, and prevents inlining, but lets
 different types share one function and one `Vec`.
 
-`dyn Widget` itself has no size known at compile time (a `Button` and a
-`Slider` differ), so it always lives behind some pointer: `&dyn Widget`,
+`dyn Widget` itself has no size known at compile time: a `Button` and a
+`Slider` differ. So it always lives behind some pointer: `&dyn Widget`,
 `&mut dyn Widget`, `Box<dyn Widget>`, `Rc<dyn Widget>`, or
 `Arc<dyn Widget + Send + Sync>` to share one across threads.
+
+> Try it: predict `size_of::<&Button>()` and `size_of::<&dyn Widget>()` on a
+> 64-bit machine, then check with *Optional: run it*.
 
 Which to choose:
 
@@ -166,10 +193,10 @@ note: for a trait to be dyn compatible it needs to allow building a vtable
 ```
 
 Called through a `&dyn Shape`, `duplicate` would return a value whose type,
-and so whose size, is unknown, and the caller could not reserve space for
-it. The compiler's current name for the property is **dyn compatibility**;
-older material calls it **object safety**. Roughly, a trait is dyn compatible
-when every method:
+and so whose size, is unknown. The caller could not reserve space for it.
+The compiler's current name for the property is **dyn compatibility**;
+older material calls it **object safety**. Roughly, a trait is dyn
+compatible when every method:
 
 - takes `self` through a pointer: `&self`, `&mut self`, `self: Box<Self>`;
 - does not return `Self` by value or otherwise use `Self` as a plain type;
@@ -200,12 +227,15 @@ fn describe(value: &dyn Any) -> String {
 ```
 
 (A fragment.) Every `'static` type (one containing no short-lived borrows)
-implements `Any` automatically. Each type gets a unique `TypeId`, and
+implements `Any` automatically. Each type gets a unique `TypeId`.
 `downcast_ref::<T>()` compares the value's `TypeId` with `T`'s: if they
 match, you get `Some(&T)`, otherwise `None`. The check is exact: a
 `&dyn Any` holding a `String` is not a `&str`, and `downcast_ref::<&str>()`
-on it is `None`. That is why the exercise's `describe_value` tries `String`
-and `&str` separately. `downcast_mut` is the `&mut` version.
+on it is `None`. That is why the task's `describe_value` tries `String` and
+`&str` separately. `downcast_mut` is the `&mut` version.
+
+> Try it: predict `describe(&7_i64)` with the `describe` from *Optional:
+> run it*, which only checks for `i32`.
 
 To downcast a `&dyn Plugin`, you first need it as a `&dyn Any`. The usual
 pattern is an `as_any` method on the trait, which every implementation fills
@@ -226,16 +256,17 @@ impl Widget for Button {
 (A fragment.) Inside the `impl`, the compiler knows `self` is a `&Button`,
 so it can build the `&dyn Any` with `Button`'s type information. Then
 `widget.as_any().downcast_ref::<Button>()` works on any `&dyn Widget`.
-(Since Rust 1.86 there is also **trait upcasting**: if `Widget` declares `Any`
-as a supertrait, `trait Widget: Any`, a `&dyn Widget` converts to `&dyn Any`
-directly. The `as_any` method is still common, and this exercise uses it:
-the tests define a plugin of their own with an `as_any` method.)
+(Since Rust 1.86 there is also **trait upcasting**. If `Widget` declares
+`Any` as a supertrait, `trait Widget: Any`, a `&dyn Widget` converts to
+`&dyn Any` directly. The `as_any` method is still common, and this task
+uses it: the tests define a plugin of their own with an `as_any`
+method.)
 
-Downcasting is an escape hatch. If you find yourself doing it a lot, the set
-of types is probably closed and known, and an **enum** is the better model:
-`match` is exhaustive and needs no run-time type checks.
+Downcasting is an escape hatch. If you find yourself doing it a lot, the
+set of types is probably closed and known. Then an **enum** is the better
+model: `match` is exhaustive and needs no run-time type checks.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::any::Any;
@@ -297,38 +328,57 @@ slider
 ```
 
 `describe(&"seven")` got a `&&str`, not an `i32`, so the downcast failed.
-The loop called each item's own `name` through its vtable, and only the
+The loop called each item's own `name` through its vtable. Only the
 `Button` downcast succeeded, giving access to its `label`, which `Widget`
-knows nothing about. The last line shows the fat pointer: a `&dyn Widget` is
-two pointers wide (16 bytes on a 64-bit machine), the data and the vtable,
-where a plain reference is one.
+knows nothing about. The last line shows the fat pointer. A `&dyn Widget`
+is two pointers wide (16 bytes on a 64-bit machine): the data and the
+vtable. A plain reference is one.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- trait `Plugin`, dyn compatible, with three methods (the tests implement
-  it for a plugin of their own with exactly these signatures):
+- A trait `Plugin`, dyn compatible, with these three methods. The tests
+  implement it for a plugin of their own with exactly these signatures.
   - `fn name(&self) -> &str`
   - `fn run(&mut self, input: &str) -> String`
   - `fn as_any(&self) -> &dyn Any`
-- three plugins:
-  - `Uppercase`, named `"upper"`: returns the input upper-cased
-  - `Counter`, named `"counter"`: returns the input unchanged, and adds 1 to
-    its public `calls` field on each run (which is why `run` takes
-    `&mut self`)
-  - `Suffix(String)`, named `"suffix"`: returns the input with its string
-    added at the end
+- Three plugins:
+  - `Uppercase`, named `"upper"`, returns the input upper-cased;
+  - `Counter`, named `"counter"`, returns the input unchanged. It adds 1 to
+    its public `calls` field on each run, which is why `run` takes
+    `&mut self`;
+  - `Suffix(String)`, named `"suffix"`, returns the input with its string
+    added at the end.
 - `Registry`:
-  - `register(&mut self, plugin: Box<dyn Plugin>)`
-  - `names(&self) -> Vec<&str>` (or `Vec<String>`), in registration order
-  - `run_all(&mut self, input: &str) -> String`: runs every plugin in order,
-    each one getting the previous one's output; with no plugins, the input
-    comes back unchanged. Counter, then Uppercase, then Suffix("!") turn
-    `"hello"` into `"HELLO!"`.
-  - `find::<T>(&self) -> Option<&T>`: the first registered plugin whose
-    concrete type is `T`, through `as_any` and `downcast_ref`; `None` if
-    there is none. `T` needs the bounds `Plugin + 'static`.
-- `describe_value(&dyn Any) -> String`: `"i32 42"` for an `i32`,
+  - `register(&mut self, plugin: Box<dyn Plugin>)` adds a plugin;
+  - `names(&self) -> Vec<&str>` (or `Vec<String>`) returns the names, in
+    registration order;
+  - `run_all(&mut self, input: &str) -> String` runs every plugin in order,
+    each one getting the previous one's output, and returns the last
+    output. With no plugins, the input comes back unchanged. Counter, then
+    Uppercase, then Suffix("!") turn `"hello"` into `"HELLO!"`;
+  - `find::<T>(&self) -> Option<&T>` returns the first registered plugin
+    whose concrete type is `T`, through `as_any` and `downcast_ref`, or
+    `None` if there is none. `T` needs the bounds `Plugin + 'static`.
+- `describe_value(&dyn Any) -> String` returns `"i32 42"` for an `i32`,
   `"String hello"` for a `String`, `"&str hi"` for a `&str`, and
-  `"something else"` for anything else
+  `"something else"` for anything else.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Generics are dispatched at compile time, one copy per type; `dyn Trait`
+  is dispatched at run time through a vtable, one copy for all types.
+- A `&dyn Trait` is a fat pointer, data plus vtable, and `dyn Trait` always
+  lives behind a pointer.
+- A trait is dyn compatible when its methods take `self` by pointer, do not
+  return `Self`, and have no type parameters; `where Self: Sized` fences
+  off the rest.
+- `Any` and `downcast_ref` recover the exact concrete type; if you need it
+  often, an enum is the better model.
+
+Next: the Pro track starts with lesson 1, *Unsafe Rust*, which looks at
+what the compiler's guarantees rest on.

@@ -11,6 +11,26 @@ hints:
   - "`count_matches`: scoped threads can borrow `words` and `needle` without `Arc`: `s.spawn(|| chunk.iter().filter(|w| **w == needle).count())`."
 ---
 
+## What you'll learn
+
+A computer has several cores, and threads let one program use them at once.
+Rust turns the classic threading bug, the data race, into a compile error,
+using the ownership rules you already know.
+
+After this lesson you can:
+
+- spawn threads, join them, and collect their results or their panics;
+- move owned data into a thread with `move`;
+- split work across scoped threads that borrow local data;
+- read `Send` and `Sync` errors, and know which types are single-threaded.
+
+Builds on: Intermediate lesson 8, *Closures in depth* (`move`), and
+Intermediate lesson 10, *Lifetimes in depth* (`'static`).
+
+This lesson covers threads themselves. It does not cover passing messages
+between them (lesson 2, *Channels*) or sharing changeable data (lesson 3,
+*Shared state*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,9 +94,10 @@ again, with examples, where the lesson uses it.
 
 So far every program did one thing at a time. A modern computer has several
 **cores**, each able to run code at the same time as the others. A
-**thread** is an independent sequence of instructions within one program;
-with several threads, a program can use several cores at once, finishing
-CPU-heavy work sooner, or keep responding while it waits for something slow.
+**thread** is an independent sequence of instructions within one program.
+With several threads, a program can use several cores at once. It finishes
+CPU-heavy work sooner, or keeps responding while it waits for something
+slow.
 
 Threads have a famous danger: the **data race**. Two threads touch the same
 memory at the same time, at least one of them writing, without anything to
@@ -142,8 +163,8 @@ help: to force the closure to take ownership of `name` (and any other referenced
 The `note:` names the rule behind it: `spawn` requires its closure to be
 `'static` (Intermediate lesson 10), "holds no borrows that could expire".
 `move` makes the closure own `name`, which satisfies that. After the move,
-`name` belongs to the new thread, and the original function can no longer
-use it, so the two threads can never touch it at the same time.
+`name` belongs to the new thread. The original function can no longer use
+it, so the two threads can never touch it at the same time.
 
 ## Scoped threads: borrowing is fine again
 
@@ -164,12 +185,15 @@ let total = thread::scope(|s| {
 ```
 
 (A fragment.) `thread::scope` runs its closure with a **scope** `s`, and
-threads started with `s.spawn` belong to it. The promise is: `thread::scope`
-does not return until every thread spawned in it has finished (it joins any
-you did not join yourself). Since the threads cannot outlive the scope, and
-the scope cannot outlive `data`, the threads may **borrow** `data`, `left` and
-`right`. There is no `move`, no `Arc`, and no cloning, and `data` is still
-usable afterwards.
+threads started with `s.spawn` belong to it. The promise: `thread::scope`
+does not return until every thread spawned in it has finished. It joins any
+you did not join yourself. The threads cannot outlive the scope, and the
+scope cannot outlive `data`. So the threads may **borrow** `data`, `left`
+and `right`. There is no `move`, no `Arc`, and no cloning, and `data` is
+still usable afterwards.
+
+> Try it: predict whether the scoped example still compiles with
+> `data.push(4);` added inside the scope, after the two spawns.
 
 ```text
  main:    data ──────────────────────────────────────────────── still usable
@@ -186,19 +210,19 @@ a background worker.
 ## Send and Sync: how the compiler knows
 
 The borrow rules handle *references* across threads. Some types are unsafe
-to use from two threads for other reasons: `Rc` (Intermediate lesson 5)
-updates its counter with an ordinary `+= 1`, and two threads cloning the
-same `Rc` at once could each read 3 and both write 4, losing a count and
-freeing the value too early. The compiler tracks this with two **marker
-traits**, traits with no methods that only say something about a type:
+to use from two threads for other reasons. `Rc` (Intermediate lesson 5)
+updates its counter with an ordinary `+= 1`. Two threads cloning the same
+`Rc` at once could each read 3 and both write 4, losing a count and freeing
+the value too early. The compiler tracks this with two **marker traits**,
+traits with no methods that only say something about a type:
 
 - `Send`: a value of this type can be **moved** to another thread.
 - `Sync`: a value of this type can be **shared** between threads by
   reference. (Precisely: `T` is `Sync` if `&T` is `Send`.)
 
 You never implement these by hand for normal code. The compiler implements
-them automatically for every type whose fields are all `Send` (or all
-`Sync`), and `thread::spawn` requires its closure, and so everything it
+them automatically for every type whose fields are all `Send`, or all
+`Sync`. `thread::spawn` requires its closure, and so everything it
 captures, to be `Send`. Most types are both: numbers, `String`, `Vec<T>` of
 `Send` items, your own structs of those. The exceptions are the types built
 for single-threaded use:
@@ -243,7 +267,10 @@ one possibly shorter: `[1, 2, 3, 4, 5].chunks(2)` gives `[1, 2]`, `[3, 4]`,
 rounded **up**: `len.div_ceil(t)`. And `chunks(0)` panics, so an empty slice
 needs a size of at least 1, which `.max(1)` guarantees.
 
-## Run it
+> Try it: predict the chunk sizes for 10 items and 4 threads, and for 3
+> items and 8 threads.
+
+## Optional: run it
 
 ```rust
 use std::thread;
@@ -282,7 +309,7 @@ true
 ```
 
 Five items in at most two chunks gave sizes 3 and 2. The last line's panic
-does not appear above because its message goes to **standard error**, not
+is not in that output, because its message goes to **standard error**, not
 standard output:
 
 ```text
@@ -296,22 +323,39 @@ as an `Err`.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `parallel_sum(nums, threads)`: split `nums` into **at most** `threads`
-  chunks, sum each chunk in its own scoped thread, and add the results. It
-  must also work when there are more threads than numbers (`&[1, 2, 3]`
-  with 8 threads is 6) and for an empty slice (0).
-- `spawn_workers(n)`: spawn `n` threads with `thread::spawn`, thread `i`
-  returning `"worker <i> done"`; join them all, and return the messages in
-  order of `i`, whatever order the threads happened to finish in. Spawn all
-  of them first, then join; spawning and joining one at a time would run
-  them one after another.
-- `count_matches(words, needle, threads)`: how many items of `words` equal
-  `needle` exactly, counted in scoped threads that **borrow** `words` and
-  `needle`, again at most `threads` chunks
-- `panicking_worker_is_reported()`: spawn a thread that panics, and return
-  `true` if `join` reported the panic (as an `Err`). The test silences the
+- `parallel_sum(nums, threads)` splits `nums` into **at most** `threads`
+  chunks, sums each chunk in its own scoped thread, and returns the total.
+  It must also work when there are more threads than numbers (`&[1, 2, 3]`
+  with 8 threads gives 6), and for an empty slice (0).
+- `spawn_workers(n)` spawns `n` threads with `thread::spawn`, thread `i`
+  returning `"worker <i> done"`. It joins them all, and returns the messages
+  in order of `i`, whatever order the threads happened to finish in. Spawn
+  all of them first, then join; spawning and joining one at a time would
+  run them one after another.
+- `count_matches(words, needle, threads)` returns how many items of `words`
+  equal `needle` exactly. It counts in scoped threads that **borrow**
+  `words` and `needle`, again with at most `threads` chunks.
+- `panicking_worker_is_reported()` spawns a thread that panics, and returns
+  `true` if `join` reported the panic as an `Err`. The test silences the
   panic message for you.
 
 The tests also read your source and check it contains `thread::scope`.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `thread::spawn` runs a closure on a new thread; `join` waits for it and
+  returns `Ok(value)`, or `Err` if it panicked.
+- A spawned closure must be `'static`, so `move` hands it ownership of what
+  it uses.
+- `thread::scope` joins every thread before it returns, so its threads may
+  borrow local data: the usual tool for "split the work and wait".
+- `Send` and `Sync` mark what may cross or be shared between threads; `Rc`
+  and `RefCell` are neither, so misuse is a compile error.
+
+Next: lesson 2, *Channels*, passes values between threads instead of
+sharing them.

@@ -11,6 +11,28 @@ hints:
   - "`newtype!`: `($name:ident, $inner:ty) => { #[derive(Debug, Clone, Copy, PartialEq)] pub struct $name(pub $inner); impl From<$inner> for $name { fn from(v: $inner) -> Self { $name(v) } } };`. Export macros with `#[macro_export]`."
 ---
 
+## What you'll learn
+
+`println!`, `vec!` and `#[derive]` do things no function can: any number of
+arguments, new syntax, whole new items. They are macros, and you can write
+your own with `macro_rules!`.
+
+After this lesson you can:
+
+- write a `macro_rules!` macro with several rules, and expand a call by
+  hand;
+- pick fragment specifiers such as `expr`, `ident`, `ty` and `tt`;
+- match repeated input with `$( ... ),*`, and recurse on the rest of a
+  list;
+- keep macros correct: evaluate each argument once, rely on hygiene, and
+  use full `::std` paths.
+
+Builds on: lesson 4, *Generics and typestate*, and Intermediate lesson 6,
+*Patterns in depth*.
+
+This lesson covers declarative macros. It does not cover procedural macros,
+such as custom `derive`, which live in a separate crate.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -78,12 +100,12 @@ fixed number of typed parameters and runs while the program runs, so none of
 these could be functions.
 
 They are **macros**: code that writes code, at compile time. A macro call
-(the `!` marks one) is replaced, before the program is type-checked, by the
-code the macro produces; this is called **expansion**. This lesson covers
-**declarative macros**, written with `macro_rules!`, which work by matching
-the *syntax* you give them against patterns and producing new syntax. (The
+(the `!` marks one) is replaced by the code the macro produces, before the
+program is type-checked. This is called **expansion**. This lesson covers
+**declarative macros**, written with `macro_rules!`. They work by matching
+the *syntax* you give them against patterns, and producing new syntax. (The
 other kind, procedural macros, such as `derive`, are Rust programs that run
-inside the compiler, and are a topic for a separate crate.)
+inside the compiler. They are a topic for a separate crate.)
 
 ## The shape of a macro
 
@@ -118,9 +140,11 @@ build.
 `crate_name::square!`, or after `use crate_name::square;`. Without it, a
 `macro_rules!` macro can only be used further down in the same crate.
 
-There is no "macro step" you can look at by default, but you can reason about
-expansion by hand: replace the call with the transcriber, substituting the
-matched pieces.
+There is no "macro step" you can look at by default. But you can reason
+about expansion by hand: replace the call with the transcriber, substituting
+the matched pieces.
+
+> Try it: expand `square!(2 + 1)` by hand, then predict its value.
 
 ## Fragment specifiers
 
@@ -157,10 +181,10 @@ fn main() {
 ```
 
 `square_text!(3 + 1)` is `(3 + 1) * (3 + 1)`, 16, as you would hope.
-`double_tt!(3 + 1)` pasted the tokens `3 + 1 * 2`, and since `*` binds
-tighter than `+`, that is 5. (In C, where macros paste text, `square` has
-exactly this bug, and C programmers wrap every argument in parentheses by
-habit.) Prefer `expr` for expressions.
+`double_tt!(3 + 1)` pasted the tokens `3 + 1 * 2`. Since `*` binds tighter
+than `+`, that is 5. (In C, where macros paste text, `square` has exactly
+this bug, and C programmers wrap every argument in parentheses by habit.)
+Prefer `expr` for expressions.
 
 A matcher can also contain plain tokens, which must appear literally in the
 call: `($key:expr => $value:expr)` expects an expression, then `=>`, then
@@ -220,10 +244,10 @@ Step by step, for `my_vec![1, 2, 3,]`:
 }
 ```
 
-The **double braces** `{{ ... }}` matter. The outer pair belongs to the rule
-syntax; the inner pair is part of the output, making it a **block
-expression**: a block whose value is its last expression, `v`. That lets the
-macro declare local variables and still be used where one value is
+The **double braces** `{{ ... }}` matter. The outer pair belongs to the
+rule syntax; the inner pair is part of the output. It makes the output a
+**block expression**: a block whose value is its last expression, `v`. That
+lets the macro declare local variables and still be used where one value is
 expected, as in `let made = my_vec![1, 2, 3];`.
 
 ## Recursion
@@ -281,8 +305,12 @@ fn main() {
 
 Two arguments, three calls: `next(5, ...)` ran once in the comparison and
 again as the result. The fix is to evaluate each argument into a local
-variable first, inside a block: `{{ let a = $a; let b = $b; if a > b { a }
-else { b } }}`. The exercise's `max_of!` is tested for exactly this.
+variable first, inside a block:
+`{{ let a = $a; let b = $b; if a > b { a } else { b } }}`. The task's
+`max_of!` is tested for exactly this.
+
+> Try it: with the fixed version, predict how many times `next` runs for
+> `max_of!(next(1), next(5), next(3))`.
 
 ## Hygiene
 
@@ -299,11 +327,11 @@ make_v!();
 println!("{v}");      // 5: the macro's v is a different variable
 ```
 
-(A fragment.) Each name keeps track of where it was written, the macro
-definition or the call site, and two names only refer to the same variable
-if both were written in the same place. This is called **hygiene**. It is
-why `my_vec!`'s internal `v`, or the exercise's internal `map`, cannot
-collide with a caller's `map`, which the tests check.
+(A fragment.) Each name keeps track of where it was written: the macro
+definition, or the call site. Two names only refer to the same variable if
+both were written in the same place. This is called **hygiene**. It is why
+`my_vec!`'s internal `v`, or the task's internal `map`, cannot collide with
+a caller's `map`, which the tests check.
 
 Hygiene covers local variables, not paths to items. A macro that writes
 `HashMap::new()` depends on the **caller** having `use
@@ -313,18 +341,18 @@ whatever the caller has imported.
 
 ## Macro or function?
 
-Prefer a function: it has typed parameters, clear error messages, and
+Prefer a function: it has typed parameters and clear error messages, and it
 evaluates each argument once by construction. Reach for a macro only when a
 function cannot do the job:
 
 - a variable number of arguments, possibly of different types (`println!`);
 - new syntax, such as `key => value` pairs;
-- generating **items**: structs, impls, functions (`newtype!` in the
-  exercise defines a whole struct);
+- generating **items**: structs, impls, functions. The task's `newtype!`
+  defines a whole struct;
 - work that must happen at compile time, such as `count!` producing a
   constant.
 
-## Run it
+## Optional: run it
 
 ```rust
 macro_rules! square {
@@ -363,24 +391,47 @@ fn main() {
 
 ## Your turn
 
-In `src/lib.rs`, each macro with `#[macro_export]` (the tests import them by
-name from your crate):
+In `src/lib.rs`, write these macros, each with `#[macro_export]`. The tests
+import them by name from your crate.
 
-- `hashmap!{ "a" => 1, "b" => 2 }` builds a `HashMap` of the pairs. It must
-  accept a trailing comma (`hashmap!{ 1 => "one", }`) and no pairs at all
-  (`hashmap!{}`, where the caller gives the type). The starter has the empty
-  rule; one rule with `$( ... ),* $(,)?` can replace it and cover all three.
-  Use the full path `::std::collections::HashMap`, and keep the internal
-  variable hygienic: the tests pass a caller variable named `map` as a value.
-- `max_of!(a, b, c, ...)`: the largest of one or more expressions, with a
-  base rule and a recursive rule. It works for anything comparable with `>`
-  (numbers, `&str`), and evaluates **each argument exactly once**: the tests
-  count calls.
-- `count!(tokens...)`: how many token trees it was given, as a `usize` that
-  can be used in a `const`: `count!(a b c d)` is 4, `count!()` is 0, and
-  `count!((nested group) [counts] {as one})` is 3, since each bracketed group
-  is one token tree. Recursion with `tt` does it: one plus the count of the
-  rest.
-- `newtype!(Name, InnerType)`: defines `pub struct Name(pub InnerType);`
-  deriving `Debug, Clone, Copy, PartialEq`, plus `impl From<InnerType> for
-  Name`. Use `ident` for the name and `ty` for the type.
+- `hashmap!{ "a" => 1, "b" => 2 }` builds and returns a `HashMap` of the
+  pairs.
+  - It must accept a trailing comma (`hashmap!{ 1 => "one", }`) and no
+    pairs at all (`hashmap!{}`, where the caller gives the type). The
+    starter has the empty rule; one rule with `$( ... ),* $(,)?` can replace
+    it and cover all three.
+  - Use the full path `::std::collections::HashMap`, and keep the internal
+    variable hygienic: the tests pass a caller variable named `map` as a
+    value.
+- `max_of!(a, b, c, ...)` returns the largest of one or more expressions,
+  with a base rule and a recursive rule. It works for anything comparable
+  with `>` (numbers, `&str`), and evaluates **each argument exactly once**:
+  the tests count calls.
+- `count!(tokens...)` returns how many token trees it was given, as a
+  `usize` that can be used in a `const`.
+  - `count!(a b c d)` gives 4, and `count!()` gives 0.
+  - `count!((nested group) [counts] {as one})` gives 3, since each
+    bracketed group is one token tree.
+  - Recursion with `tt` does it: one plus the count of the rest.
+- `newtype!(Name, InnerType)` defines `pub struct Name(pub InnerType);`
+  deriving `Debug, Clone, Copy, PartialEq`, plus
+  `impl From<InnerType> for Name`. Use `ident` for the name and `ty` for the
+  type.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A `macro_rules!` macro is a list of `(matcher) => { transcriber }` rules,
+  tried in order; the call is replaced by the first match's output.
+- Fragment specifiers say what each `$name` matches; `expr` keeps an
+  expression's grouping, while `tt` pastes tokens one by one.
+- `$( ... ),*` matches and repeats lists, and a rule that calls the macro
+  on the rest of its input handles them one at a time.
+- Write `{{ let a = $a; ... }}` so each argument runs once; hygiene keeps a
+  macro's local names apart from the caller's, and `::std::` paths work
+  anywhere.
+
+Next: lesson 6, *Conversions*, uses `From`, `TryFrom`, `AsRef` and friends
+to turn one type into another.

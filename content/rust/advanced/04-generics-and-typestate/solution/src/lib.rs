@@ -23,7 +23,7 @@ impl Shape for Square {
 }
 
 pub fn total_sides<A: Shape, B: Shape>() -> u32 {
-    A::SIDES + B::SIDES
+    A::SIDES + B::SIDES // read from the types; no values needed
 }
 
 pub struct Height;
@@ -62,11 +62,13 @@ impl Request<Empty> {
         Request { url: String::new(), headers: Vec::new(), _state: PhantomData }
     }
 
+    // A transition: takes self by value, so the Empty request is used up.
     pub fn url(self, url: &str) -> Request<HasUrl> {
         Request { url: url.to_string(), headers: self.headers, _state: PhantomData }
     }
 }
 
+// header and send exist only once a URL is set.
 impl Request<HasUrl> {
     pub fn header(mut self, key: &str, value: &str) -> Self {
         self.headers.push((key.to_string(), value.to_string()));
