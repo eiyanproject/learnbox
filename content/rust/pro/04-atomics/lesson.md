@@ -166,7 +166,7 @@ The pattern that matters most is a **release** store paired with an
 ```rust
 // thread A
 payload.store(42, Ordering::Relaxed);  // no ordering of its own
-ready.store(true, Ordering::Release);  // publish everything written above
+ready.store(true, Ordering::Release);  // publish everything written before it
 
 // thread B
 if ready.load(Ordering::Acquire) {     // if we see the flag...

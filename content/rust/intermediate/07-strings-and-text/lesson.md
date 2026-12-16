@@ -93,9 +93,9 @@ again, with examples, where the lesson uses it.
 Text is where many programs meet the real world: names with accents, files
 in other languages, emoji in chat messages. Rust's `String` and `&str` are
 **always valid UTF-8**, a guarantee checked when the text is created, and
-everything about them follows from that. Some operations that look easy in
+everything about them follows from that. Some operations that look trivial in
 other languages, such as "the character at position 3", are explicit here
-on purpose. In UTF-8 they are not easy. This lesson collects the tools for
+on purpose. In UTF-8 they are not trivial. This lesson collects the tools for
 working with text correctly, which the task then tests with accented and
 Japanese text.
 
@@ -343,7 +343,7 @@ byte 2 is not a boundary. Character number 2 (counting from 0) is the first
 
 ## Your turn
 
-In `src/lib.rs`, write the functions below. The tests use accented and
+In `src/lib.rs`, write these functions. The tests use accented and
 Japanese text throughout, so anything that counts bytes where it means
 characters will fail.
 
