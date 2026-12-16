@@ -27,9 +27,10 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
-// MaxChunk is the most characters one chunk holds: about 15-20 s of speech.
-// Short chunks start playing sooner, and rendering memory grows with length.
-const MaxChunk = 300
+// MaxChunk is the most characters one chunk holds: about 10-13 s of speech.
+// Rendering memory grows with length: under the voice service's real unit,
+// chunks of ~300 characters went past its 1000 MB cap and were killed.
+const MaxChunk = 200
 
 // FirstChunk is the most a section's first chunk holds. It is short so play
 // starts within seconds: rendering runs at about real time on one core, so
