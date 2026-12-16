@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GlossMatcher, cellTerms, splitText } from "./glossmatch.ts";
+import { GlossMatcher, cellTerms, codeKey, splitText } from "./glossmatch.ts";
 
 const m = new GlossMatcher([
   { text: "scope", code: false },
@@ -72,7 +72,7 @@ test("inline code matches a whole term", () => {
   };
   assert.equal(code("io::Result<T>"), "io::Result<T>");
   assert.equal(code("io::result<t>"), null); // backticked: exact
-  assert.equal(code("io::Result<String>"), null);
+  assert.equal(code("io::Result<String>"), "io::Result<T>"); // same name
   assert.equal(code("Local Scope"), "local scope"); // plain: any case
   assert.equal(code(" scope "), "scope");
   assert.equal(code("scope.x"), null);
@@ -104,4 +104,38 @@ test("cellTerms trims and drops blanks", () => {
   assert.deepEqual(cellTerms([{ text: " artifact bucket ", code: false }, { text: " ", code: false }]), [
     { text: "artifact bucket", code: false },
   ]);
+});
+
+test("codeKey is a code term's name", () => {
+  assert.equal(codeKey("format!(...)"), "format!");
+  assert.equal(codeKey('format!("move {x},{y}")'), "format!");
+  assert.equal(codeKey("format!"), "format!");
+  assert.equal(codeKey("io::Result<T>"), "io::Result");
+  assert.equal(codeKey("h.join().unwrap()"), "h.join");
+  assert.equal(codeKey("ls -la"), "ls");
+  assert.equal(codeKey("aws codepipeline get-pipeline --name N"), "aws codepipeline get-pipeline");
+  assert.equal(codeKey("use std::thread;"), "use std::thread");
+  assert.equal(codeKey("v * 2"), "v * 2");
+  assert.equal(codeKey("a - b"), "a - b");
+  assert.equal(codeKey("[1, 2]"), "[1, 2]");
+});
+
+test("inline code matches a code term by its name", () => {
+  const cm = new GlossMatcher([
+    { text: "format!(...)", code: true },
+    { text: "h.join().unwrap()", code: true },
+    { text: "h.join().is_err()", code: true },
+    { text: "aws s3 ls --recursive", code: true },
+  ]);
+  const code = (s: string) => {
+    const i = cm.matchCode(s);
+    return i < 0 ? null : cm.terms[i].text;
+  };
+  assert.equal(code("format!"), "format!(...)");
+  assert.equal(code('format!("{x}")'), "format!(...)");
+  assert.equal(code("Format!"), null); // code keeps its case
+  assert.equal(code("h.join().is_err()"), "h.join().is_err()"); // exact first
+  assert.equal(code("h.join()"), "h.join().unwrap()"); // then the first by name
+  assert.equal(code("aws s3 ls"), "aws s3 ls --recursive");
+  assert.equal(code("formatted"), null);
 });

@@ -1189,6 +1189,55 @@ details.raw summary::-webkit-details-marker {
   margin: 22px 0;
 }
 
+/* Chapter 0, folded (components/glossary.ts) */
+.prose details.chapter0 > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 8px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 4px;
+}
+
+.prose details.chapter0 > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prose details.chapter0 > summary:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: 3px;
+}
+
+.prose details.chapter0 > summary h2 {
+  margin: 0;
+}
+
+.prose details.chapter0 > summary:hover h2 {
+  color: var(--cy);
+}
+
+.ch0-count {
+  color: var(--mut);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ch0-chevron {
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-right: 2px solid var(--mut);
+  border-bottom: 2px solid var(--mut);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+  flex: none;
+}
+
+.prose details.chapter0[open] > summary .ch0-chevron {
+  transform: rotate(45deg);
+}
+
 /* glossary boxes: a Chapter 0 term in the text (components/glossary.ts) */
 .gloss {
   border-bottom: 1px dotted var(--cy);
@@ -1198,6 +1247,20 @@ details.raw summary::-webkit-details-marker {
 
 .gloss:hover,
 .gloss[data-open] {
+  background: var(--cyw);
+}
+
+/* a code term: the code's own background would hide the span's underline */
+.gloss:has(> code) {
+  border-bottom: 0;
+}
+
+.gloss > code {
+  border-bottom: 1px dotted var(--cy);
+}
+
+.gloss:hover > code,
+.gloss[data-open] > code {
   background: var(--cyw);
 }
 

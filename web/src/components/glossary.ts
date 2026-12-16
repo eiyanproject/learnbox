@@ -4,9 +4,11 @@
 // Esc. Screen readers get the meaning as the term's description, from a
 // hidden copy, so the visible box is aria-hidden.
 //
-// Terms come from the tables under the "Chapter 0" heading (the bold text of
-// each row's first cell; a backticked one is code), and that section itself is
-// left alone. Code blocks, links, headings and drill editors get no boxes;
+// Terms come from the tables under the "Chapter 0" heading: the bold text of
+// each row's first cell (a backticked one is code), or, in a row with no bold,
+// each code span in it (the "names" and "commands" tables). That section
+// itself gets no boxes, and it is folded into a <details>, closed, so the
+// lesson text starts at once. Code blocks, links, headings and drill editors get no boxes;
 // an inline code span gets one when it is a term. Matching rules are in
 // glossmatch.ts.
 
@@ -42,13 +44,16 @@ function entries(section: Element[]): Entry[] {
       const [termCell, meaning] = row.querySelectorAll("td");
       if (!termCell || !meaning) continue;
       const bold = [...termCell.querySelectorAll("strong")];
+      const codes = [...termCell.querySelectorAll("code")];
       const terms: GlossTerm[] = bold.length
         ? bold.map((b) => {
             const code = b.querySelector("code");
             const text = (b.textContent ?? "").trim();
             return { text, code: !!code && (code.textContent ?? "").trim() === text };
           })
-        : [{ text: (termCell.textContent ?? "").trim(), code: !!termCell.querySelector("code") }];
+        : codes.length
+          ? codes.map((c) => ({ text: (c.textContent ?? "").trim(), code: true }))
+          : [{ text: (termCell.textContent ?? "").trim(), code: false }];
       for (const t of terms) {
         if (!t.text) continue;
         const key = t.code ? "`" + t.text : t.text.toLowerCase();
@@ -66,7 +71,25 @@ export function addGlossary<T extends HTMLElement>(root: T): T {
   const section = chapterZero(root);
   const list = entries(section);
   if (list.length) new Glossary(root, new Set(section), list);
+  if (section.length) fold(section, list.length);
   return root;
+}
+
+/** Puts Chapter 0 in a closed <details> whose summary is its heading. */
+function fold(section: Element[], words: number) {
+  const [head, ...rest] = section;
+  const details = document.createElement("details");
+  details.className = "chapter0";
+  const summary = document.createElement("summary");
+  const chevron = document.createElement("span");
+  chevron.className = "ch0-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  const count = document.createElement("span");
+  count.className = "ch0-count";
+  if (words) count.textContent = `${words} terms`;
+  head.before(details);
+  summary.append(head, count, chevron);
+  details.append(summary, ...rest);
 }
 
 class Glossary {

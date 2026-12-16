@@ -4,8 +4,9 @@
 // A plain term matches in any case, as a whole word, with a plural -s, -es or
 // (for a final y) -ies, and the longest term wins where two start at the same
 // place: "local scope" before "scope". A backticked term matches only an
-// inline code span that is exactly it. An inline code span that is a plain
-// term, in any case, matches too.
+// inline code span: one that is exactly it, or failing that one with the same
+// name (codeKey), so `format!("{x}")` finds the term `format!(...)`. An
+// inline code span that is a plain term, in any case, matches too.
 //
 // No imports: the tests run this under plain node.
 
@@ -41,6 +42,19 @@ function pattern(term: string): string {
   return pre + body + post;
 }
 
+/**
+ * A code term's name: a command without its options ("ls -la" is "ls"), then
+ * a call or generic without its arguments ("format!(...)" is "format!",
+ * "io::Result<T>" is "io::Result"). Anything else is itself.
+ */
+export function codeKey(s: string): string {
+  let t = s.trim().replace(/;$/, "");
+  const opt = /\s+--?[A-Za-z]/.exec(t);
+  if (opt && opt.index > 0) t = t.slice(0, opt.index);
+  const call = /^([\p{L}\p{N}_:.!@$&]+?)[(<[]/u.exec(t);
+  return call ? call[1] : t;
+}
+
 export function cellTerms(terms: GlossTerm[]): GlossTerm[] {
   return terms.map((t) => ({ text: t.text.trim(), code: t.code })).filter((t) => t.text !== "");
 }
@@ -53,6 +67,7 @@ export class GlossMatcher {
   private order: number[] = [];
   private codeExact = new Map<string, number>();
   private codeLower = new Map<string, number>();
+  private codeKeys = new Map<string, number>();
 
   constructor(terms: GlossTerm[]) {
     const seen = new Set<string>();
@@ -61,8 +76,11 @@ export class GlossMatcher {
       if (seen.has(key)) continue;
       seen.add(key);
       const i = this.terms.push(t) - 1;
-      if (t.code) this.codeExact.set(t.text, i);
-      else this.codeLower.set(t.text.toLowerCase(), i);
+      if (t.code) {
+        this.codeExact.set(t.text, i);
+        const k = codeKey(t.text);
+        if (!this.codeKeys.has(k)) this.codeKeys.set(k, i);
+      } else this.codeLower.set(t.text.toLowerCase(), i);
     }
     this.order = this.terms
       .map((t, i) => (t.code ? -1 : i))
@@ -87,7 +105,7 @@ export class GlossMatcher {
   /** The term an inline code span is, or -1. */
   matchCode(s: string): number {
     const t = s.trim();
-    return this.codeExact.get(t) ?? this.codeLower.get(t.toLowerCase()) ?? -1;
+    return this.codeExact.get(t) ?? this.codeLower.get(t.toLowerCase()) ?? this.codeKeys.get(codeKey(t)) ?? -1;
   }
 }
 
