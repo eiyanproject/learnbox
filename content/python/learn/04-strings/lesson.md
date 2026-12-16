@@ -5,11 +5,32 @@ order: 4
 files: [strings.py]
 run: python -i strings.py
 hints:
-  - "`initials`: split the name into words with `.split()`, take `word[0]` of each, join them and `.upper()` the result. A loop is fine, and so is `\"\".join(...)`."
-  - "`is_palindrome`: clean the text first. Keep only letters with `ch.isalpha()`, lower-case it, then compare it with its reverse `text[::-1]`."
-  - "`mask_card`: `\"*\" * (len(number) - 4) + number[-4:]`."
-  - "`slugify`: `.strip()`, `.lower()`, then `\"-\".join(text.split())` turns any run of spaces into a single dash."
+  - "Each function builds a new string and returns it; the string you were given never changes. Start a result as `\"\"` and add to it, or use a method that returns a new string."
+  - "`initials`: `.split()` gives the words. Loop over them, add `word[0]` to a result string, and `.upper()` it at the end."
+  - "`is_palindrome`: clean the text first. Loop over `text.lower()` and add `ch` only `if ch.isalpha():`. Then compare the cleaned text with its reverse, `cleaned[::-1]`."
+  - "`mask_card`: one `*` for every character except the last four, then those four: `\"*\" * (len(number) - 4) + number[-4:]`."
+  - "`slugify`: `.lower()`, then `\"-\".join(text.split())`. `split()` with no argument drops every run of spaces, at the ends too."
 ---
+
+## What you'll learn
+
+Names, messages, file contents and web pages are all text, and most
+programs spend much of their time cleaning and reshaping it.
+
+After this lesson you can:
+
+- pick out characters and parts of a string with indexes and slices;
+- clean and reshape text with methods such as `strip()`, `lower()`,
+  `split()` and `join()`;
+- go through a string one character at a time and build a new string;
+- build strings with `+` and `*`.
+
+Builds on: lesson 2, *Variables and numbers* (`+=`), and lesson 3,
+*Functions* (`return` and f-strings).
+
+This lesson covers strings. It does not cover lists in depth (lesson 7,
+*Lists and tuples*); `for` and `if` appear only as a short preview here and
+are taught in lessons 5 and 6.
 
 ## Chapter 0: the words in this lesson
 
@@ -57,6 +78,7 @@ again, with examples, where the lesson uses it.
 | `+`, `*` on strings | join two strings; repeat a string: `"ab" * 3` is `'ababab'` |
 | `str(x)` | converts a value to text, so it can be joined with `+` |
 | `for ch in s:` | runs the block once per character, with `ch` set to it |
+| `if test:` | runs the block under it only when `test` is `True` (a preview; lesson 5 covers it) |
 | `f"{x:.2f}"`, `{x:>5}`, `{x:.0%}` | two decimals; right-aligned in 5 characters (`<` left, `^` centre); as a percentage |
 
 ### Errors
@@ -112,8 +134,8 @@ positions as sitting *between* the characters:
 0   1   2   3   4   5   6   7   8
 ```
 
-`word[0:5]` is everything between mark 0 and mark 5. A nice result of this
-rule is that `stop - start` is the length of the slice, and `word[:5]` plus
+`word[0:5]` is everything between mark 0 and mark 5. A useful result of this
+rule: `stop - start` is the length of the slice, and `word[:5]` plus
 `word[5:]` always gives back the whole word.
 
 A third number, `[start:stop:step]`, is the step: how far to move each time.
@@ -135,6 +157,9 @@ IndexError: string index out of range
 Strings cannot be changed in place: once a string exists, its characters
 stay as they are. `word[0] = "L"` is an error. You build a new string
 instead, for example `"L" + word[1:]`, and point a variable at that.
+
+> Try it: with `word = "learnbox"` at the `>>>` prompt, predict
+> `word[2:5]`, `word[-3:]` and `word[::2]`, then check each one.
 
 ## Common methods
 
@@ -177,6 +202,10 @@ brackets). With an argument, it cuts at every place that text appears. With no
 argument, it cuts at any run of spaces, tabs or newlines and drops empty
 pieces, which is usually what you want for words. `join()` goes the other way:
 the string before the dot is the glue that is placed between the pieces.
+
+> Try it: predict `"  Ada  Lovelace ".lower().split()`, then
+> `"_".join("a b c".split())`. Each method works on the result of the one
+> before it.
 
 Some methods answer a yes-or-no question about what a string contains. They
 return `True` only if **every** character in the string passes, and `False`
@@ -246,11 +275,31 @@ c
 ```
 
 The loop runs its indented body once for each character, with `ch` set to
-that character each time. You will see `for` loops properly in a later
-lesson; for now, this is enough to go through a string one character at a
-time.
+that character each time. `for` works the same way on the list that
+`split()` gives you: once for each word. Lesson 6, *Loops*, covers `for`
+properly; this is enough to go through a string or a list of words.
 
-## Formatting numbers inside f-strings
+To keep only some of the characters, put an `if` inside the loop. The line
+indented under `if` runs only when the test after `if` is `True`. Lesson 5,
+*Conditionals*, covers `if` in full. Here it builds a new string from the
+digits alone:
+
+```python
+digits = ""
+for ch in "R2-D2":
+    if ch.isdigit():
+        digits += ch
+print(digits)
+```
+
+```output
+22
+```
+
+`digits` starts as an empty string, `""`, and `+=` adds one character to it
+each time a digit turns up. The original string is not changed.
+
+## Optional: formatting numbers inside f-strings
 
 Inside an f-string's braces, a colon after the value starts a **format
 specification**: instructions for how the value should be written out. The
@@ -276,15 +325,35 @@ sign, and `.0` before it asks for no decimal places.
 
 In `strings.py`, write:
 
-- `initials(full_name)`: the first letter of each word, upper-cased and
-  joined with nothing in between: `initials("ada lovelace")` returns `"AL"`
-- `is_palindrome(text)`: `True` if the text reads the same backwards,
-  **ignoring case, spaces and punctuation**. `"Never odd or even"` is one:
-  keep only its letters, lower-cased, and you get `neveroddoreven`, which is
-  the same in both directions.
-- `mask_card(number)`: the same string with every character except the last
-  four replaced by `*`, so the result is as long as the input:
-  `mask_card("4111111111111111")` returns `"************1111"`
-- `slugify(title)`: the words in lower case, joined by single hyphens, with
-  no spaces left anywhere: `slugify("  Hello World  From Python ")` returns
-  `"hello-world-from-python"`
+- `initials(full_name)` returns the first letter of each word, upper-cased
+  and joined with nothing in between: `initials("ada lovelace")` returns
+  `"AL"`. Extra spaces between the words make no difference.
+- `is_palindrome(text)` returns `True` if the text reads the same
+  backwards, **ignoring case, spaces and punctuation**, and `False`
+  otherwise. `"Never odd or even"` is one: keep only its letters,
+  lower-cased, and you get `neveroddoreven`, which is the same in both
+  directions.
+- `mask_card(number)` returns the same string with every character except
+  the last four replaced by `*`, so the result is as long as the input:
+  `mask_card("4111111111111111")` returns `"************1111"`.
+- `slugify(title)` returns the words in lower case, joined by single
+  hyphens, with no spaces left anywhere:
+  `slugify("  Hello World  From Python ")` returns
+  `"hello-world-from-python"`.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `s[i]` is one character and `s[start:stop]` a slice; the start is
+  included, the stop is not, and `s[::-1]` reverses.
+- Strings never change. Methods such as `strip()`, `lower()` and `replace()`
+  return a new string, so assign the result to keep it.
+- `split()` cuts text into a list of words; `"glue".join(words)` puts them
+  back together.
+- A `for` loop with `+=` builds a new string one piece at a time, and an
+  `if` inside it keeps only the pieces you want.
+
+Next: lesson 5, *Conditionals*, makes decisions with `if`, `elif` and
+`else`.

@@ -5,11 +5,33 @@ order: 3
 files: [functions.py]
 run: python -i functions.py
 hints:
-  - "A function without `return` gives back `None`. Every function here needs a `return`."
-  - "`def greet(name, greeting=\"Hello\"):` makes `greeting` optional. Build the text with an f-string."
-  - "For `bmi`, the formula is `weight_kg / height_m ** 2`. `**` happens before `/`, then `round(..., 1)`."
-  - "For `split_bill`: `share = round(total / people, 2)`, then `return share, round(total - share * people, 2)`."
+  - "Every function here must hand its answer back with `return`. A function that only calls `print()` gives the test `None`."
+  - "`def greet(name, greeting=\"Hello\"):` makes `greeting` optional. Build the text with an f-string: `f\"{greeting}, {name}!\"`."
+  - "For `bmi`, the formula is `weight_kg / height_m ** 2`. `**` happens before `/`; then wrap it all in `round(..., 1)`."
+  - "`split_bill` returns two values: work out the share first, then use it to work out the leftover, and `return share, leftover`."
+  - "`share = round(total / people, 2)`, then `return share, round(total - share * people, 2)`."
 ---
+
+## What you'll learn
+
+The moment you need the same calculation twice, you want a function: write
+it once, give it a name, and call it with new values. Every **Check** from
+here on tests functions you write.
+
+After this lesson you can:
+
+- define a function with parameters, and call it with arguments;
+- `return` a value instead of printing it;
+- give a parameter a default value, and call a function with keyword
+  arguments;
+- return two values and unpack them into two names.
+
+Builds on: lesson 2, *Variables and numbers*: variables, arithmetic and
+`round()`.
+
+This lesson covers defining and calling functions. It does not cover
+functions that make decisions (lesson 5, *Conditionals*) or functions that
+take any number of arguments (Intermediate lesson 1, *Functions in depth*).
 
 ## Chapter 0: the words in this lesson
 
@@ -38,8 +60,8 @@ again, with examples, where the lesson uses it.
 | **positional argument** | an argument matched to a parameter by its position |
 | **keyword argument** | an argument matched by name in the call: `greet(name="Ana")` |
 | **f-string** (`f"..."`) | text where `{...}` is worked out as code and the result put in |
-| **tuple** | a fixed group of values in brackets, `(4, 9)`; how a function returns several values |
-| **unpacking** | giving each value of a group its own name: `low, high = min_max(9, 4)` |
+| **tuple** | a fixed group of values in brackets, `(3, 2)`; how a function returns several values |
+| **unpacking** | giving each value of a group its own name: `whole, rest = divide(17, 5)` |
 | **docstring** | a string as the first line of a function's body, describing what it does |
 | **triple quotes** (`"""`) | a string that may run over several lines |
 
@@ -51,7 +73,6 @@ again, with examples, where the lesson uses it.
 | `return` | hands a value back and ends the function at once |
 | `print(...)` | shows something to a human; it does **not** give a value back to the code |
 | `round(value, digits)` | rounds to that many decimal places |
-| `if` | runs the block under it only when a condition is true (used in `min_max`; a later lesson explains it) |
 | `help(function)` | shows a function's docstring and parameters; press `q` to leave |
 | `function.__doc__` | where Python keeps the docstring |
 | `pass` | a statement that does nothing; a placeholder for a body that cannot be empty |
@@ -109,6 +130,9 @@ names they arrive under.
 Variables created inside a function exist only while that call runs. Code
 outside the function cannot see them; it only gets what is returned.
 
+> Try it: add `area` to `functions.py` for a moment, press Run, and at the
+> `>>>` prompt predict `area(2, 5) + area(1, 1)` before you press Enter.
+
 ## print is not return
 
 This trips up almost everyone at least once. Both of the functions below seem
@@ -136,6 +160,10 @@ None
 
 `print` shows something to a human. `return` gives a value to the code.
 Tests, and other functions, can only use what you `return`.
+
+> Try it: at the prompt, define `def double(n):` with the body
+> `return n * 2`. Predict `double(double(3))`, then check. Would it still
+> work if the body were `print(n * 2)`?
 
 `None` is Python's value for "nothing here". A function that ends without
 reaching a `return` gives back `None` automatically. That is why `x` above is
@@ -168,6 +196,9 @@ instead matches by name, which is called a **keyword argument**. Keyword
 arguments can come in any order, and they make a call easier to read when a
 function takes several values.
 
+> Try it: predict what `greet("Bo", greeting="Hey")` returns, then type
+> the `greet` definition at the prompt and call it.
+
 The `f"..."` is an **f-string** (f for formatted). Anything inside `{}` in
 it is worked out as Python code, and the result is put into the text at that
 point. Without the `f` in front, the braces are ordinary characters and
@@ -187,32 +218,30 @@ Separate the values with commas after `return`, and unpack them where you
 call the function:
 
 ```pycon
->>> def min_max(a, b):
-...     if a < b:
-...         return a, b
-...     return b, a
+>>> def divide(a, b):
+...     return a // b, a % b
 ...
->>> low, high = min_max(9, 4)
->>> low
-4
->>> high
-9
+>>> whole, rest = divide(17, 5)
+>>> whole
+3
+>>> rest
+2
 ```
 
-Strictly speaking the function still returns one value: `return a, b` packs
-the two values into a **tuple**, a fixed group of values written in brackets.
-`low, high = ...` then unpacks the tuple into two names, one value each. You
-can see the tuple if you do not unpack it:
+Strictly speaking the function still returns one value: `return a // b, a %
+b` packs the two values into a **tuple**, a fixed group of values written in
+brackets. `whole, rest = ...` then unpacks the tuple into two names, one
+value each. You can see the tuple if you do not unpack it:
 
 ```pycon
->>> min_max(9, 4)
-(4, 9)
+>>> divide(17, 5)
+(3, 2)
 ```
 
 Tuples get a lesson of their own later. For now, "return several values with
 commas, unpack them with commas" is all you need.
 
-## Docstrings
+## Optional: docstrings
 
 A string placed as the very first line of a function's body is its
 **docstring**: a description of what the function does. Python stores it with
@@ -230,7 +259,7 @@ description can run over several lines if it needs to.
 ```
 
 `area.__doc__` is where Python keeps the docstring; `help(area)` shows the
-same text, laid out with the function's parameters above it. A function
+same text, laid out with the function's parameters before it. A function
 without a docstring has `None` there.
 
 ## Your turn
@@ -239,20 +268,37 @@ Write the four functions in `functions.py`. Each one currently has `pass` as
 its body. `pass` is a statement that does nothing; it is there because a
 body cannot be empty. Replace it with your code.
 
-- `square(n)` returns `n` times `n`: `square(4)` is `16`
-- `greet(name, greeting="Hello")` returns text like `"Hello, Ana!"`. A second
-  argument replaces the word Hello: `greet("Ana", "Welcome")` is
-  `"Welcome, Ana!"`
-- `bmi(weight_kg, height_m)` returns weight divided by height squared,
-  **rounded to 1 decimal place**: `bmi(70, 1.75)` is `22.9`
-- `split_bill(total, people)` splits a bill evenly and returns **two values**:
+- `square(n)` returns `n` multiplied by itself: `square(4)` is `16`.
+- `greet(name, greeting="Hello")` returns a greeting for `name`, such as
+  `"Hello, Ana!"`. A second argument replaces the word Hello:
+  `greet("Ana", "Welcome")` is `"Welcome, Ana!"`.
+- `bmi(weight_kg, height_m)` returns the weight divided by the height
+  squared, **rounded to 1 decimal place**: `bmi(70, 1.75)` is `22.9`.
+- `split_bill(total, people)` splits a bill evenly and returns **two
+  values**:
 
-  1. the **share**: what each person pays, which is `total / people` rounded
-     to 2 decimals
+  1. the **share**: what each person pays, which is `total / people`
+     rounded to 2 decimals;
   2. the **leftover**: what is still unpaid after everyone has paid that
-     share, which is `total - share * people`, also rounded to 2 decimals
+     share, which is `total - share * people`, also rounded to 2 decimals.
 
   The leftover exists because the share was rounded. Split 100 between 3
   people and each pays `33.33`. Three of those come to 99.99, so 0.01 of the
   bill is left: `split_bill(100, 3)` returns `(33.33, 0.01)`. When the bill
   divides exactly, nothing is left: `split_bill(90, 3)` returns `(30.0, 0.0)`.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `def name(parameters):` defines a function; the indented body runs only
+  when the function is called with arguments.
+- `return` hands a value back to the caller. `print()` only shows it, and a
+  function with no `return` gives back `None`.
+- A parameter with a default can be left out; keyword arguments
+  (`greeting="Hi"`) match by name, in any order.
+- `return a, b` returns a tuple; `x, y = f()` unpacks it.
+
+Next: lesson 4, *Strings*, looks inside text: picking out characters,
+changing case and formatting numbers.

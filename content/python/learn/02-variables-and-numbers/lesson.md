@@ -5,10 +5,31 @@ order: 2
 files: [shopping.py]
 run: python -i shopping.py
 hints:
-  - "A total is price times quantity: `apples_total = apple_price * apple_count`."
-  - "`//` divides and rounds down to a whole number; `%` gives what is left over."
-  - "`round(value, 2)` rounds to two decimal places."
+  - "Every answer is a formula built from the variables at the top of the file, such as `apple_price * apple_count`. Never type in a number you worked out by hand."
+  - "A total is price times quantity: `apples_total = apple_price * apple_count`. Add the two totals, then round."
+  - "`//` divides and rounds down to a whole number; `%` gives what is left over. `eggs // 6` full boxes, `eggs % 6` eggs left."
+  - "`round(value, 2)` rounds to two decimal places: `total = round(apples_total + bread_total, 2)`, and the same for `change`."
 ---
+
+## What you'll learn
+
+Almost every program keeps values and calculates with them: a bill, a
+score, a time. This lesson gives values names and does the arithmetic.
+
+After this lesson you can:
+
+- store values in variables and update them with `=` and `+=`;
+- calculate with `+`, `-`, `*`, `/`, `//`, `%` and `**`, and say whether
+  the result is an `int` or a `float`;
+- split an amount into whole groups and a remainder with `//` and `%`;
+- round a float to a fixed number of decimal places with `round()`.
+
+Builds on: lesson 1, *Hello, Python*: running a file, `print()`, and
+reading a traceback.
+
+This lesson covers numbers and variables. It does not cover working with
+text (lesson 4, *Strings*) or comparing values with `==` (lesson 5,
+*Conditionals*).
 
 ## Chapter 0: the words in this lesson
 
@@ -172,9 +193,13 @@ Splitting 130 minutes into hours and minutes:
 10 minutes. The same pair turns up whenever you split things into groups of
 a fixed size.
 
-"Round down" for `//` means towards the smaller number, which matters once
+"Round down" for `//` means towards the smaller number. That matters once
 negative numbers are involved: `-7 // 2` is `-4`, not `-3`, because -4 is
-below -3.5.
+smaller than -3.5.
+
+> Try it: predict `17 // 5`, `17 % 5` and `17 / 5`, then type each one at
+> the `>>>` prompt (type `python` in the terminal to start it). Which of the
+> three is a `float`?
 
 ### Which operation happens first
 
@@ -194,7 +219,7 @@ costs nothing:
 
 ### Floats are close, not exact
 
-A float is stored in binary (base 2), and many simple decimal fractions,
+A float is stored in binary (base 2), and many ordinary decimal fractions,
 such as 0.1, have no exact binary form, the same way 1/3 has no exact form as
 a decimal (0.3333...). Python stores the nearest number it can, and the tiny
 difference sometimes shows up in a result:
@@ -243,6 +268,9 @@ next one. In maths `count = count + 1` would be nonsense, but here it means
 
 `+=` is shorthand for "add to this variable". There are matching shorthands
 for the other operators: `-=`, `*=`, `/=`, `//=` and `%=`.
+
+> Try it: predict the value of `score` after these three lines, then type
+> them at the prompt: `score = 10`, `score *= 3`, `score -= 4`.
 
 ## Converting between types
 
@@ -294,16 +322,33 @@ If you change the file, the prompt does not see the change. Leave it and press
 
 `shopping.py` has prices and quantities. Fill in the variables so that:
 
-- `apples_total` is the cost of the apples (price times count)
-- `bread_total` is the cost of the bread
-- `total` is the two added together, **rounded to 2 decimal places**
-- `change` is `paid - total`, rounded to 2 decimal places
-- `boxes` is how many **full** boxes of 6 you can fill with `eggs`
-- `loose_eggs` is how many eggs are left over once those boxes are full
+- `apples_total` is the cost of the apples: the price times the count.
+- `bread_total` is the cost of the bread, worked out the same way.
+- `total` is the two totals added together, **rounded to 2 decimal
+  places**.
+- `change` is the money handed back: `paid` minus `total`, rounded to 2
+  decimal places.
+- `boxes` is how many **full** boxes of 6 you can fill from `eggs`.
+- `loose_eggs` is how many eggs are left over once those boxes are full.
 
 Leave the prices and quantities as they are; one of the tests checks that
 they have not changed. Compute every answer from those variables, for
 example `apple_price * apple_count`, rather than typing in a number you
-worked out by hand: a formula keeps working if a price changes, a typed
+worked out by hand. A formula keeps working if a price changes; a typed
 number does not. Use `//` for `boxes` so that it is a whole number (an
 `int`); the tests check its type as well as its value.
+
+Press **Run**, type `total` at the `>>>` prompt to see your value, and press
+**Check** when the numbers look right. You pass when every test passes.
+
+## Key points
+
+- `=` attaches a name to a value; the right-hand side is worked out first,
+  so `count = count + 1` and `count += 1` both add one.
+- `/` always gives a `float`. `//` gives the whole number of times one
+  number fits in another, and `%` what is left over.
+- Floats are close, not exact: round money with `round(value, 2)`.
+- Build answers from variables, not from numbers worked out by hand.
+
+Next: lesson 3, *Functions*, wraps a calculation in a name so you can run
+it again with different values.

@@ -5,9 +5,28 @@ order: 1
 files: [hello.py]
 run: python hello.py
 hints:
+  - "Press Run first. The starter stops with an error: read the last line of the traceback, which names the word Python does not know."
   - "Each `print()` call writes one line. Two lines of output need two calls, one under the other."
-  - "The text must match exactly, including the capital letters, the comma and the full stop (period) at the end: `print(\"Hello, learnbox!\")`"
+  - "The text must match exactly, including the capital letters, the comma and the full stop (period) at the end: `print(\"Hello, learnbox!\")` then `print(\"Python is running.\")`"
 ---
+
+## What you'll learn
+
+Every lesson in this course works the way this one does: you write a file,
+run it, and read what it prints. This lesson sets up that loop.
+
+After this lesson you can:
+
+- run a Python file with the Run button or the `python` command;
+- write `print()` calls that produce exact lines of output;
+- read the last line of a traceback and fix a `NameError`.
+
+Builds on: nothing; this is the first lesson. You need no Python yet: the
+editor, the terminal and the buttons are explained as you go.
+
+This lesson covers running a file and printing text. It does not cover
+storing values or doing arithmetic; those start in lesson 2, *Variables and
+numbers*.
 
 ## Chapter 0: the words in this lesson
 
@@ -134,6 +153,9 @@ Two words
 Each call ends its line, so the next call starts on a new one. That is why
 two lines of output take two `print()` calls.
 
+> Try it: before you run it, predict what `print("a", "b", "c")` writes.
+> Add the line to `hello.py`, press Run, and compare. Then delete it again.
+
 Text in quotes is a **string**: Python's word for a piece of text. The quotes
 mark where the text starts and stops; they are not part of the text, and
 `print()` does not show them. Single and double quotes mean the same thing,
@@ -158,9 +180,10 @@ there.
 ## When something goes wrong
 
 Mistakes are normal, and Python tells you about them. When it cannot run a
-line it prints a **traceback**: a few lines of report ending with the kind of
-error and a short message. Read the last line first; it says what went wrong.
-The lines above it say where, including the file name and line number.
+line, it prints a **traceback**: a few lines of report that end with the kind
+of error and a short message. Read the last line first; it says what went
+wrong. The lines before it say where, including the file name and line
+number.
 
 The two errors you will meet most often at the start are:
 
@@ -170,6 +193,10 @@ The two errors you will meet most often at the start are:
   `prnt("hi")`, or text that is missing its quotes.
 
 Fix the line it points at, save (automatic here), and run again.
+
+> Try it: press Run now. The starter stops with an error on purpose. Find
+> the error's name on the last line, and the line number a little earlier.
+> Leave the fix for *Your turn*.
 
 ## The interactive prompt
 
@@ -186,7 +213,7 @@ hi
 ```
 
 In this lesson, lines that start with `>>>` are what you type, and the lines
-under them are what Python answers. Do not type the `>>>` itself.
+that follow them are what Python answers. Do not type the `>>>` itself.
 
 The prompt is the fastest way to try a small idea or check how something
 behaves. Nothing you type there is saved, though, so real programs go in a
@@ -202,6 +229,23 @@ Hello, learnbox!
 Python is running.
 ```
 
+The starter has one mistake in it on purpose. Press **Run** first, read the
+last line of the traceback, and fix that line. Then change the text until
+the output matches.
+
 The tests compare your output with these lines character for character, so
-capital letters, spaces and punctuation all count. Press **Run** to see the
-output, then **Check** when it looks right.
+capital letters, spaces and punctuation all count. You pass when every
+**Check** test passes.
+
+## Key points
+
+- Python runs a file from top to bottom, one statement at a time. Press
+  **Run**, or type `python hello.py` in the terminal.
+- `print()` writes its arguments and then ends the line, so two lines need
+  two calls.
+- Text needs quotes. Without them Python looks for a name, and stops with a
+  `NameError` when there is none.
+- Read a traceback from its last line: first what went wrong, then where.
+
+Next: lesson 2, *Variables and numbers*, stores values under names and
+does arithmetic with them.
