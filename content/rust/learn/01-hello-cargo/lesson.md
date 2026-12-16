@@ -197,7 +197,7 @@ Piece by piece:
   signed whole number. The return type comes after `->`.
 - The **last expression without a semicolon** is the return value. Adding a
   `;` turns it into a statement that returns nothing. The compiler then says
-  it expected `i32` and found `()`: the error in *Reading an error*.
+  it expected `i32` and found `()`: the error in *Reading a compiler error*.
 - `return x;` also exists, for leaving early.
 
 That last rule is Rust's distinction between two things. An **expression**
