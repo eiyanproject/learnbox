@@ -5,11 +5,32 @@ order: 5
 files: [decisions.py]
 run: python -i decisions.py
 hints:
+  - "Python runs the first branch whose condition is true and skips the rest, so the order of your checks decides the answer. Deal with the special cases first and `return` straight away."
   - "Check the most specific case first. For `grade`, test `score >= 90` before `score >= 80`."
-  - "A year is a leap year if it divides by 4, except centuries, which must also divide by 400: `year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)`."
+  - "\"Divides by 4\" is `year % 4 == 0`. A leap year divides by 4, and either does not divide by 100 or does divide by 400: `year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)`."
   - "`ticket_price`: handle the free cases first (under 3, or 65 and over), then the child price, then the weekend surcharge on the adult price."
-  - "`describe_number` builds its answer from two separate questions: sign first, then even or odd. Zero is its own answer."
+  - "`describe_number` builds its answer from two separate questions: sign first, then even or odd. Zero is its own answer, so return it before anything else."
 ---
+
+## What you'll learn
+
+Real programs react: a discount over a certain total, a refusal for a wrong
+password, a different price at the weekend. Each of those is a decision.
+
+After this lesson you can:
+
+- choose what runs with `if`, `elif` and `else`, with the checks in the
+  right order;
+- compare values with `==`, `!=`, `<`, `<=`, `>`, `>=` and chained
+  comparisons;
+- combine conditions with `and`, `or` and `not`;
+- return early from a function to deal with special cases first.
+
+Builds on: lesson 3, *Functions* (`return`), and lesson 2, *Variables and
+numbers* (`%` for "divides by").
+
+This lesson covers making decisions. It does not cover repeating code; that
+is lesson 6, *Loops*.
 
 ## Chapter 0: the words in this lesson
 
@@ -40,8 +61,8 @@ again, with examples, where the lesson uses it.
 | Name | What it does |
 |---|---|
 | `if condition:` | runs its block only when the condition is true |
-| `elif condition:` | "else if": checked only when every condition above it was false |
-| `else:` | runs when every condition above was false |
+| `elif condition:` | "else if": checked only when every condition before it was false |
+| `else:` | runs when every condition before it was false |
 | `==`, `!=` | equal; not equal |
 | `<`, `<=`, `>`, `>=` | less than; less or equal; greater than; greater or equal |
 | `=` | assignment, not comparison; in a condition it is a `SyntaxError` |
@@ -87,15 +108,18 @@ the same way as a function body.
 
 - `if` asks the first question.
 - `elif` (short for "else if") asks another question, but only if every
-  question above it was answered no. You can have as many as you need.
-- `else` has no question. Its block runs when every question above was
+  question before it was answered no. You can have as many as you need.
+- `else` has no question. Its block runs when every question before it was
   answered no.
 
 Python checks the conditions from the top and runs the **first** block whose
 condition is true, then skips the rest of the chain, even if later conditions
-would also be true. Here 31 is above 30, so `Hot` is printed, and the
-`> 20` check is never made, although 31 is above 20 too. That is why the
+would also be true. Here 31 is more than 30, so `Hot` is printed, and the
+`> 20` check is never made, although 31 is more than 20 too. That is why the
 order of the checks matters.
+
+> Try it: predict what the chain prints when `temperature` is `25`, and
+> when it is `20`. Then try both in a file or at the `>>>` prompt.
 
 `elif` and `else` are both optional. An `if` on its own runs its block or
 skips it:
@@ -111,7 +135,7 @@ print("done")
 done
 ```
 
-15 is not above 30, so `Hot` is skipped and only the unindented line after
+15 is not more than 30, so `Hot` is skipped and only the unindented line after
 the `if` runs.
 
 ## Comparisons
@@ -155,14 +179,14 @@ True
 ```
 
 You can chain comparisons the way you would on paper. `18 <= age < 65` means
-"age is at least 18 and below 65":
+"age is at least 18 and under 65":
 
 ```pycon
 >>> age = 30
 >>> 18 <= age < 65
 True
 >>> age = 70
->>> 18 <= age < 65      # 70 is at least 18, but not below 65
+>>> 18 <= age < 65      # 70 is at least 18, but not under 65
 False
 ```
 
@@ -200,7 +224,7 @@ if not logged_in:
 Each side of `and` and `or` must be a complete condition. A very common
 mistake is to write `day == "Sat" or "Sun"`, which reads well in English but
 means `(day == "Sat") or ("Sun")`. A non-empty string such as `"Sun"` always
-counts as true (see Truthiness below), so the condition passes for every
+counts as true (see the Truthiness section), so the condition passes for every
 day of the week, even ones that are not days at all:
 
 ```pycon
@@ -219,6 +243,9 @@ In `x and y`, if `x` is false the whole thing must be false, so `y` is never
 checked; in `x or y`, if `x` is true, `y` is skipped. This is called
 **short-circuiting**, and it lets you guard a risky check with a safe one:
 `count > 0 and total / count > 10` never divides by zero.
+
+> Try it: predict `5 > 3 and 2 > 4`, `5 > 3 or 2 > 4` and `not 5 > 3`, then
+> check them at the prompt.
 
 When `and` and `or` are mixed, `and` is worked out first, the way `*` is
 worked out before `+`. So `a or b and c` means `a or (b and c)`. Rather than
@@ -293,9 +320,11 @@ Reading it from the top: nothing to send costs 0, and the function ends
 there. Otherwise, a parcel under 1 kg costs 5, and the function ends there.
 Only a parcel of 1 kg or more reaches the last line, which charges 5 for the
 first kilogram plus 2 for each kilogram after it: 3 kg is 5 + 2 * 2 = 9.
-Because the earlier
-`return`s have already dealt with the small cases, the last line needs no
-`if` of its own.
+Because the earlier `return`s have already dealt with the small cases, the
+last line needs no `if` of its own.
+
+> Try it: predict `shipping(1)` and `shipping(-2)` before you work them
+> out at the prompt. Which line returns each answer?
 
 ## The conditional expression
 
@@ -321,22 +350,24 @@ else:
     label = "odd"
 ```
 
-Use the one-line form for short, simple choices. When either side needs real
+Use the one-line form for short choices between two values. When either side needs real
 work, the full `if` statement is clearer.
 
 ## Your turn
 
 In `decisions.py`, write:
 
-- `grade(score)`: `"A"` for 90 and up, `"B"` for 80 to 89, `"C"` for 70 to 79,
-  `"D"` for 60 to 69, `"F"` below 60
-- `is_leap_year(year)`: `True` or `False`. A year that divides by 4 is a leap
-  year, with one exception: a year that also divides by 100 is only a leap
-  year if it divides by 400 as well. So 2024 is a leap year, 1900 is not
-  (it divides by 100 but not by 400), and 2000 is. "Divides by 4" means
-  there is no remainder, which in Python is `year % 4 == 0`.
-- `ticket_price(age, weekend)`: the price of one ticket. `weekend` is `True`
-  or `False`.
+- `grade(score)` returns a letter for a score out of 100: `"A"` for 90 and
+  up, `"B"` for 80 to 89, `"C"` for 70 to 79, `"D"` for 60 to 69, and `"F"`
+  for anything under 60.
+- `is_leap_year(year)` returns `True` if the year is a leap year and `False`
+  if not. A year that divides by 4 is a leap year, with one exception: a
+  year that also divides by 100 is only a leap year if it divides by 400 as
+  well. So 2024 is a leap year, 1900 is not (it divides by 100 but not by
+  400), and 2000 is. "Divides by 4" means there is no remainder, which in
+  Python is `year % 4 == 0`.
+- `ticket_price(age, weekend)` returns the price of one ticket. `weekend` is
+  `True` or `False`. The prices are in this table:
 
   | Age | Price |
   |---|---|
@@ -347,9 +378,24 @@ In `decisions.py`, write:
 
   Only the 13 to 64 price changes at the weekend: `ticket_price(12, True)` is
   still `8`.
-- `describe_number(n)`: `"zero"` for 0. For any other whole number, two
-  words separated by a single space: `positive` or `negative`, then `even`
-  or `odd`. (Negative numbers can be even or odd too: `-9 % 2` is `1` in
-  Python, so the same `% 2` test works for them.)
-  `describe_number(4)` is `"positive even"` and `describe_number(-9)` is
-  `"negative odd"`.
+- `describe_number(n)` returns a description of a whole number: `"zero"` for
+  0, and for any other number two words separated by a single space,
+  `positive` or `negative` and then `even` or `odd`. (Negative numbers can
+  be even or odd too: `-9 % 2` is `1` in Python, so the same `% 2` test
+  works for them.) `describe_number(4)` is `"positive even"` and
+  `describe_number(-9)` is `"negative odd"`.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `if` / `elif` / `else` runs the first block whose condition is true and
+  skips the rest, so put the most specific check first.
+- `==` compares and `=` assigns; comparisons chain, as in `18 <= age < 65`.
+- `and` needs both sides true, `or` needs one; write the comparison out on
+  both sides (`day == "Sat" or day == "Sun"`).
+- In a function, deal with special cases first and `return` at once; the
+  last line then handles only the normal case.
+
+Next: lesson 6, *Loops*, repeats work with `for` and `while`.

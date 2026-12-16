@@ -5,11 +5,31 @@ order: 6
 files: [loops.py]
 run: python -i loops.py
 hints:
+  - "Each function follows the same pattern: set up a result before the loop, change it inside the loop, and `return` it after the loop. Check what your result starts as, and that the `return` is not indented into the loop."
   - "`sum_to(n)`: start `total = 0`, loop `for i in range(1, n + 1)`, add each `i`."
   - "`fizzbuzz(n)` builds a list: `result = []`, then `result.append(...)` inside the loop. Check divisible-by-15 first."
   - "`collatz_steps(n)`: `while n != 1:` apply the rule and count how many times the loop runs."
-  - "`first_repeated(words)`: keep a `seen` list or set; for each word, if it is already in `seen`, return it straight away."
+  - "`first_repeated(words)`: keep a `seen` list; for each word, if it is already `in seen`, return it straight away, otherwise append it. After the loop, `return None`."
 ---
+
+## What you'll learn
+
+Computers are worth having because they repeat work without getting tired:
+adding up a thousand prices, checking every word in a document. Loops are
+how you ask for that.
+
+After this lesson you can:
+
+- run a block once for every item with `for`, and count with `range()`;
+- build up a total or a list as a loop goes round;
+- repeat until something changes with `while`;
+- stop a loop early with `break` or `return`.
+
+Builds on: lesson 5, *Conditionals* (`if` and `%`), lesson 3, *Functions*
+(`return`), and the `for` preview in lesson 4, *Strings*.
+
+This lesson covers loops. It does not cover building a list in one line
+(lesson 9, *Comprehensions*) or sets (lesson 8, *Dicts and sets*).
 
 ## Chapter 0: the words in this lesson
 
@@ -118,6 +138,9 @@ included:
 `range(5)` gives five numbers, 0 to 4, so `for i in range(5):` runs its body
 exactly five times. To count from 1 to n inclusive, write `range(1, n + 1)`.
 
+> Try it: predict `list(range(3, 10, 3))` and `list(range(4, 0, -2))`, then
+> check them at the `>>>` prompt.
+
 A range does not store its numbers; it hands them out one at a time as the
 loop asks for them, which is why `range(1_000_000)` costs no memory. If you
 type `range(5)` at the prompt, Python only shows `range(0, 5)`. Wrapping it in
@@ -147,6 +170,10 @@ it inside and it would be reset every time round. And `print(total)` is *not*
 indented, so it runs once, after the loop has finished; indent it and you
 would see every intermediate total instead.
 
+> Try it: change the loop to multiply instead of add (`total *= n`) for the
+> numbers 1 to 5. What must `total` start at now? Predict the result, then
+> run it.
+
 ## Building a list
 
 The same pattern builds a list: start with an empty list, `[]`, and `append`
@@ -163,12 +190,12 @@ print(squares)
 [0, 1, 4, 9, 16]
 ```
 
-## enumerate
+## Optional: enumerate
 
 A `for` loop gives you each item but not its position. When you need both,
 wrap the sequence in `enumerate()`. Each time round it hands you a pair, the
 position and the item, and writing two names after `for` unpacks the pair,
-the same way `low, high = ...` unpacked a returned pair. Positions count from
+the same way `whole, rest = ...` unpacked a returned pair in lesson 3. Positions count from
 0 unless you pass `start=` to choose where to begin:
 
 ```python
@@ -204,6 +231,9 @@ The condition is checked *before* each round, including the first. `n` goes
 body runs once more and `n` becomes 1024. The next check, `1024 < 1000`, is
 false, so the loop stops and the line after it prints 1024. If the condition
 is false from the start, the body never runs at all.
+
+> Try it: if `n` started at 3 instead of 1, how many times would the body
+> run, and what would be printed? Work it out round by round, then run it.
 
 Something in the body must eventually make the condition false. If nothing
 does, the loop never ends: an **infinite loop**. Forgetting the line that
@@ -248,29 +278,50 @@ function. That is often the neatest way to stop early: return the answer the
 moment you find it, and put the "not found" result after the loop, where it
 is only reached if the loop ran to the end without returning.
 
+> Try it: predict what the first loop prints if you change `range(2, 100)`
+> to `range(8, 100)`, and what the second prints if `% 2 == 0` becomes
+> `% 3 == 0`.
+
 ## Your turn
 
 In `loops.py`, write:
 
-- `sum_to(n)`: the sum 1 + 2 + ... + n, so `sum_to(4)` is 10 and `sum_to(0)`
-  is 0. Use a loop, even though `sum(range(...))` exists.
-- `fizzbuzz(n)`: a list of strings, one for each number from 1 to n.
-  Multiples of 3 become `"Fizz"`, multiples of 5 become `"Buzz"`, multiples
-  of both (that is, of 15) become `"FizzBuzz"`, and every other number
-  becomes its number as text, such as `"4"`:
+- `sum_to(n)` returns the sum 1 + 2 + ... + n: `sum_to(4)` is 10 and
+  `sum_to(0)` is 0. Use a loop, even though `sum(range(...))` exists.
+- `fizzbuzz(n)` returns a list of strings, one for each number from 1 to
+  n. Multiples of 3 become `"Fizz"`, multiples of 5 become `"Buzz"`,
+  multiples of both (that is, of 15) become `"FizzBuzz"`, and every other
+  number becomes its number as text, such as `"4"`:
   `fizzbuzz(5)` is `["1", "2", "Fizz", "4", "Buzz"]`. Check for 15 first:
-  15 is also a multiple of 3, so a "multiple of 3" check placed earlier would
-  catch it and give `"Fizz"`.
-- `collatz_steps(n)`: start from `n` and apply one rule over and over until
-  you reach 1. If the number is even, halve it; if it is odd, replace it with
-  `3 * n + 1`. Return how many times you applied the rule. From 6 the numbers
-  go 3, 10, 5, 16, 8, 4, 2, 1, which is eight steps, so `collatz_steps(6)` is
-  8. `collatz_steps(1)` is 0: it is already there. You do not know in advance
-  how many steps it will take, which makes this a job for `while`. Use `//`
-  to halve, so the number stays an `int`.
-- `first_repeated(words)`: go through the list in order and return the first
-  word you have already seen, or `None` if no word repeats. Keep a record of
-  the words you have passed so far, and check each new word against it before
-  adding it.
-  `first_repeated(["a", "b", "c", "b", "a"])` is `"b"`: `b` is the first to
-  turn up a second time, even though `a` appeared earlier.
+  15 is also a multiple of 3, so a "multiple of 3" check placed earlier
+  would catch it and give `"Fizz"`.
+- `collatz_steps(n)` returns how many steps it takes to get from `n` down
+  to 1 with this rule: if the number is even, halve it; if it is odd,
+  replace it with `3 * n + 1`. From 6 the numbers go 3, 10, 5, 16, 8, 4, 2,
+  1, which is eight steps, so `collatz_steps(6)` is 8. `collatz_steps(1)`
+  is 0: it is already there. You do not know in advance how many steps it
+  will take, which makes this a job for `while`. Use `//` to halve, so the
+  number stays an `int`.
+- `first_repeated(words)` returns the first word in the list that has
+  already appeared earlier in it, or `None` if no word repeats. Keep a list
+  of the words you have passed so far, and check each new word against it
+  before adding it; `in` works on a list the same way it does on a string.
+  `first_repeated(["a", "b", "c", "b", "a"])` is `"b"`: `b` is the first
+  to turn up a second time, even though `a` appeared earlier.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `for item in collection:` runs the body once per item; `range(start,
+  stop)` counts, and the stop value is not included.
+- To build a result, set it up before the loop (`total = 0`, `result =
+  []`), change it inside, and use it after.
+- `while condition:` repeats until the condition is false; something in the
+  body must change it, or the loop never ends.
+- `break` leaves a loop early; inside a function, `return` does too, and
+  the "not found" answer goes after the loop.
+
+Next: lesson 7, *Lists and tuples*, looks closely at the lists you have
+been building.

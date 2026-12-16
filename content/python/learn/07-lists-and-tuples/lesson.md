@@ -5,11 +5,33 @@ order: 7
 files: [lists.py]
 run: python -i lists.py
 hints:
-  - "`sorted()` returns a new list; `.sort()` changes the list in place and returns `None`. The task asks you not to change the input, so use `sorted()` or a copy."
-  - "`second_largest`: remove duplicates with `set(numbers)`, sort, and take `[-2]`. Check the length first."
-  - "`chunk(items, size)`: `range(0, len(items), size)` gives the start of each chunk; slice `items[start:start + size]`."
-  - "`rotate(items, k)`: `k = k % len(items)` handles large k. Then `items[-k:] + items[:-k]` rotates right. Watch out for an empty list and for `k == 0`."
+  - "None of these functions may change the list they are given. Build a new list and return it: `sorted()`, slices and `append` on a new list are all safe; `.sort()`, `.remove()` and `.pop()` on the input are not."
+  - "`second_largest`: `sorted(set(numbers))` gives each value once, smallest first. If that has fewer than 2 items, return `None`; otherwise take `[-2]`."
+  - "`chunk(items, size)`: `range(0, len(items), size)` gives the start of each chunk; append the slice `items[start:start + size]` to a result list."
+  - "`rotate(items, k)`: return `[]` for an empty list first, then `k = k % len(items)`. `items[-k:] + items[:-k]` rotates right, but check `k == 0`: `items[-0:]` is the whole list."
+  - "`bounding_box`: loop over the points, collecting every x in one list and every y in another, then use `min()` and `max()` on each."
 ---
+
+## What you'll learn
+
+Most data comes in groups: the scores in a game, the lines of a file, the
+points on a map. Lists hold a group in order, and tuples hold a small fixed
+group whose positions mean something.
+
+After this lesson you can:
+
+- change a list with `append`, `insert`, `remove`, `pop` and index
+  assignment;
+- sort with `sorted()` and copy a list, leaving the original unchanged;
+- pack values into a tuple and unpack them into names;
+- build and index a list of lists.
+
+Builds on: lesson 6, *Loops* (building a list with `append`), and lesson 4,
+*Strings* (indexing and slicing).
+
+This lesson covers lists and tuples. It does not cover dictionaries or sets
+(lesson 8, *Dicts and sets*; `set()` appears once here as a preview) or
+building a list in one line (lesson 9, *Comprehensions*).
 
 ## Chapter 0: the words in this lesson
 
@@ -108,6 +130,10 @@ Note the difference: `remove` works by **value** ("take out the 88"), while
 `pop` and `scores[0] = ...` work by **position**. `pop(0)` would remove the
 first item instead of the last.
 
+> Try it: with `scores = [99, 72, 95]` at the `>>>` prompt, predict the list
+> after `scores.insert(1, 50)` and then `scores.pop(0)`. What does `pop(0)`
+> hand back?
+
 Indexing and slicing work exactly as they do on strings: `scores[0]`,
 `scores[-1]`, `scores[1:3]`, `scores[::-1]`. A slice of a list is a new list.
 
@@ -186,6 +212,9 @@ the parameter is one more name for the caller's list. A function that calls
 Unless that is the point of the function, work on a copy or build a new list,
 and leave the original as you found it.
 
+> Try it: predict `a` at the end of `a = [1, 2]`, `b = a[:]`,
+> `b.append(3)`. Then predict it again with `b = a` in place of `b = a[:]`.
+
 ## Tuples
 
 A **tuple** is like a list that cannot change: once it is made, you cannot
@@ -240,7 +269,7 @@ values that form one thing together (a point, a date, an RGB colour).
 
 ## Lists of lists
 
-A list can hold other lists, which is a simple way to store a table or a
+A list can hold other lists, which is a common way to store a table or a
 grid. The first index picks the row, and a second index picks the item
 within that row:
 
@@ -258,7 +287,9 @@ within that row:
 `grid[1][2]` is worked out from left to right: `grid[1]` is the row
 `[4, 5, 6]`, and `[2]` of that row is `6`.
 
-## zip
+> Try it: predict `grid[0][-1]`, `grid[-1][0]` and `len(grid)`, then check.
+
+## Optional: zip
 
 `zip()` walks two (or more) lists side by side. Each time round it gives you
 a tuple with one item from each list, taken from the same position, which
@@ -282,22 +313,40 @@ In `lists.py`, write these without changing the list you are given. Some of
 the tests check that the original list is the same afterwards, so return a
 new list rather than sorting or editing the input:
 
-- `second_largest(numbers)`: the second largest **distinct** value, or `None`
-  if there is none. Equal numbers count once: `[4, 9, 9, 2]` gives `4`, not
-  `9`, and `[7, 7]` gives `None`. (`set(numbers)`, from the next lesson,
-  keeps one of each value; `sorted()` accepts a set and returns a list.)
-- `chunk(items, size)`: split the list into smaller lists of `size` items
-  each, in order; the last one may be shorter if the items do not divide
-  evenly: `chunk([1, 2, 3, 4, 5], 2)` gives `[[1, 2], [3, 4], [5]]`
-- `rotate(items, k)`: move every item `k` places to the right. Items pushed
-  off the right-hand end come back in at the left:
+- `second_largest(numbers)` returns the second largest **distinct** value,
+  or `None` if there is none. Equal numbers count once: `[4, 9, 9, 2]` gives
+  `4`, not `9`, and `[7, 7]` gives `None`. (`set(numbers)`, from the next
+  lesson, keeps one of each value; `sorted()` accepts a set and returns a
+  list.)
+- `chunk(items, size)` returns the list split into smaller lists of `size`
+  items each, in order; the last one may be shorter if the items do not
+  divide evenly: `chunk([1, 2, 3, 4, 5], 2)` gives `[[1, 2], [3, 4], [5]]`.
+- `rotate(items, k)` returns a new list with every item moved `k` places to
+  the right. Items pushed off the right-hand end come back in at the left:
   `rotate([1, 2, 3, 4, 5], 2)` gives `[4, 5, 1, 2, 3]`. Rotating a list of 5
   by 5 brings it back to where it started, so a `k` larger than the list
   only matters by its remainder, `k % len(items)`. Rotating an empty list
   gives an empty list; handle that before the `%`, since `% 0` is a
   division by zero.
-- `bounding_box(points)`: `points` is a list of `(x, y)` tuples. Return two
-  tuples, `((min_x, min_y), (max_x, max_y))`: the smallest x and smallest y
-  found anywhere in the list, then the largest of each.
+- `bounding_box(points)` returns the smallest box around a list of `(x, y)`
+  points, as two tuples, `((min_x, min_y), (max_x, max_y))`: the smallest x
+  and smallest y found anywhere in the list, then the largest of each.
   `bounding_box([(1, 5), (3, 2), (2, 8)])` gives `((1, 2), (3, 8))`. Neither
   corner has to be one of the points.
+
+Press **Run** and try each function at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- A list can change: `append`, `insert`, `remove`, `pop` and `items[i] =`
+  all change the list itself.
+- `sorted(items)` returns a new list; `items.sort()` changes the list and
+  returns `None`.
+- `b = a` gives one list two names; `a.copy()` or `a[:]` makes a separate
+  list. A function given a list can change the caller's list.
+- A tuple is a fixed group (`(x, y)`); `x, y = point` unpacks it, and a list
+  of lists is indexed row first: `grid[row][col]`.
+
+Next: lesson 8, *Dicts and sets*, looks values up by a key instead of by
+position.
