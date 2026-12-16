@@ -5,11 +5,35 @@ order: 1
 files: [shapes.py]
 run: python -i shapes.py
 hints:
-  - "`Shape(ABC)` declares `@abstractmethod def area(self)` and `perimeter`. `describe` is a normal method using them."
-  - "`Rectangle.width` is a `@property` returning `self._width`, with a `@width.setter` that raises `ValueError` for non-positive values and then stores it."
+  - "Write the classes in order: the abstract `Shape`, then `Rectangle`, `Square` and `Circle`. Every size is a property whose setter checks the value before storing it under an underscore name."
+  - "`Shape(ABC)` declares `@abstractmethod def area(self)` and `perimeter`. `describe` is a normal method: `f\"{type(self).__name__} area={self.area():.2f} perimeter={self.perimeter():.2f}\"`."
+  - "`Rectangle.width` is a `@property` returning `self._width`, with a `@width.setter` that raises `ValueError` for values `<= 0` and only then stores the value."
   - "`Square.__init__(self, side)` calls `super().__init__(side, side)`. `from_area` is a `@classmethod` returning `cls(math.sqrt(area))`."
-  - "`Square` keeps its sides equal by overriding the setters: `@Rectangle.width.setter def width(self, v): Rectangle.width.fset(self, v); Rectangle.height.fset(self, v)` (and the same for height)."
+  - "`Square` keeps its sides equal by overriding the setters: `@Rectangle.width.setter def width(self, v): Rectangle.width.fset(self, v); Rectangle.height.fset(self, v)`, and the same for height."
 ---
+
+## What you'll learn
+
+Class hierarchies break in quiet ways: a parent's setup is skipped, a bad
+value is stored, a method is forgotten. This lesson gives you the tools that
+make those mistakes loud and early.
+
+After this lesson you can:
+
+- call the parent's version of a method with `super()`, and read a class's
+  MRO;
+- turn an attribute into a property that checks every value;
+- write an alternative constructor with `@classmethod` that works for
+  subclasses;
+- declare an interface with an abstract base class, so a missing method is
+  an error at once.
+
+Builds on: Beginner lesson 12, *Classes*, Intermediate lesson 3,
+*Decorators*, and Intermediate lesson 6, *Dataclasses and enums*.
+
+This lesson covers inheritance, properties and ABCs. It does not cover
+dunder methods for operators and containers (lesson 2, *The data model*)
+or how properties work inside (lesson 3, *Descriptors and __slots__*).
 
 ## Chapter 0: the words in this lesson
 
@@ -71,12 +95,14 @@ again, with examples, where the lesson uses it.
 
 ---
 
-The Beginner section introduced classes and a first taste of inheritance.
+Beginner lesson 12 introduced classes and a first taste of inheritance.
 This lesson covers the tools that make class hierarchies hold up in real
-code: how `super()` really decides which method runs, attributes that check
-their own values, methods that belong to the class rather than to an
-instance, and abstract base classes that make a forgotten method an
-immediate error instead of a surprise later on.
+code:
+
+- how `super()` really decides which method runs;
+- attributes that check their own values;
+- methods that belong to the class rather than to an instance;
+- abstract base classes, which make a forgotten method an immediate error.
 
 ## Inheritance and super()
 
@@ -107,7 +133,7 @@ not define itself, and **overrides** the ones it does:
 ```
 
 `Dog` has no `introduce` of its own, so the one from `Animal` runs. Inside
-it, `self.speak()` looks the method up on the actual object, which is a
+it, `self.speak()` looks the method up on the actual object. That is a
 `Dog`, so it gets `Dog`'s `speak`. This is the point of overriding: code
 written in the parent automatically uses the subclass's version.
 
@@ -118,9 +144,12 @@ setup, and `Dog` then adds its own part.
 `super()` does not literally mean "my parent". It means "the next class in
 the **method resolution order**", the list described in the next section.
 With single inheritance (one parent each) that is always the parent. With
-multiple inheritance it can be a sibling class, and that is what lets
-several classes each add their part to the same method, each calling
-`super()` to pass control on.
+multiple inheritance it can be a sibling class. That lets several classes
+each add their part to the same method, each calling `super()` to pass
+control on.
+
+> Try it: remove the `super().__init__(name)` line from `Dog`, and predict
+> what `rex.introduce()` does now. Check at the `>>>` prompt.
 
 ## The MRO
 
@@ -140,11 +169,11 @@ class keeps it in `__mro__`:
 
 Attribute lookup walks this list from the left and stops at the first class
 that has the name. Python computes the order with an algorithm called C3
-linearisation, which guarantees two rules: a class always comes before its
-parents, and parents keep the order they were listed in. So `B` comes before
-`C` (listed first), and `A` comes after both (it is their parent), even though
-`B` inherits from it directly. `object` is the root of every class and always
-comes last.
+linearisation. It keeps two rules: a class always comes before its parents,
+and parents keep the order they were listed in. So `B` comes before `C`,
+because it was listed first. `A` comes after both, because it is their
+parent, even though `B` inherits from it directly. `object` is the root of
+every class and always comes last.
 
 When you are unsure which method will run in a hierarchy, print `__mro__`
 rather than guessing.
@@ -152,10 +181,10 @@ rather than guessing.
 ## Properties
 
 You often start a class with a plain attribute, `self.balance = 0`, and
-later need to check every value assigned to it. Changing every caller to use
-a `set_balance()` method would be a lot of churn. A **property** looks like
-an attribute from the outside but runs a method on every read or write, so
-you can add validation later without changing any caller:
+later need to check every value assigned to it. Changing every caller to
+use a `set_balance()` method would be a lot of churn. A **property** looks
+like an attribute from the outside but runs a method on every read or
+write. You can add validation later without changing any caller:
 
 ```pycon
 >>> class Account:
@@ -186,9 +215,9 @@ ValueError: balance cannot be negative
 
 How it fits together:
 
-- `@property` above `def balance(self)` turns the method into a property.
+- `@property` before `def balance(self)` turns the method into a property.
   Reading `acc.balance` calls it, with no brackets at the call site.
-- `@balance.setter` above a second `def balance(self, value)` adds the
+- `@balance.setter` before a second `def balance(self, value)` adds the
   method that runs on assignment, `acc.balance = ...`. Both methods must
   have the same name as the property.
 - The value itself is stored under a different name, `_balance`. It has to
@@ -201,6 +230,9 @@ A property with no setter is read-only: assigning to it raises
 `AttributeError`. The leading underscore on `_balance` is the Python
 convention for "internal, do not touch from outside the class". Nothing
 enforces it; it is a signal to other programmers.
+
+> Try it: predict what `Account(-1)` does, and what `acc._balance = -1`
+> does. Why does one check the value and the other not?
 
 ## classmethod and staticmethod
 
@@ -228,19 +260,18 @@ True
 
 - A **class method** receives the class itself as its first argument,
   called `cls` by convention, instead of an instance. Its most common use is
-  an **alternative constructor**: another way to build an object, here from a
-  string such as `"2026-09-18"`. `text.split("-")` gives
-  `["2026", "09", "18"]`, `map(int, ...)` converts each to a number, and `*`
-  spreads them out as the three arguments to `cls(...)`.
+  an **alternative constructor**: another way to build an object, here from
+  a string such as `"2026-09-18"`. `text.split("-")` gives
+  `["2026", "09", "18"]`, and `map(int, ...)` converts each to a number.
+  `*` spreads them out as the three arguments to `cls(...)`.
 - A **static method** receives neither the instance nor the class. It is an
-  ordinary function that lives in the class's namespace because it belongs
-  with the class logically, and is called as `Date.is_leap(2024)`.
+  ordinary function that lives in the class's namespace, because it belongs
+  with the class. It is called as `Date.is_leap(2024)`.
 
-`cls` is the class the method was *called on*, so `SubDate.from_iso(...)` on a
-subclass builds a `SubDate`. That only works if the method builds with
-`cls(...)`; writing `Date(...)` inside it would always produce a plain `Date`,
-even for subclasses. So always build with `cls(...)`, not the hard-coded class
-name.
+`cls` is the class the method was *called on*, so `SubDate.from_iso(...)`
+on a subclass builds a `SubDate`. That only works if the method builds with
+`cls(...)`. Writing `Date(...)` inside it would always produce a plain
+`Date`, even for subclasses.
 
 ## Abstract base classes
 
@@ -249,7 +280,7 @@ Sometimes a base class exists only to say what its subclasses must provide:
 (ABC) declares such an interface. Methods marked `@abstractmethod` have no
 real implementation in the base class; every concrete subclass must
 override them. A class with any unimplemented `@abstractmethod` cannot be
-instantiated:
+created:
 
 ```pycon
 >>> from abc import ABC, abstractmethod
@@ -283,39 +314,60 @@ free:
 {'a': 1, 'b': 2}
 ```
 
-The check happens at construction time. If a subclass forgets one of the
-abstract methods, the mistake shows up the moment someone tries to create
-one, with a message naming the missing method, rather than much later, deep
-in some other code, when the missing method is finally called.
+The check happens when an object is created. If a subclass forgets one of
+the abstract methods, the mistake shows up the moment someone tries to
+create one, with a message naming the missing method. Without the ABC, it
+would show up much later, deep in other code, when the method is finally
+called.
 
-## Composition over inheritance
+> Try it: define `class Disk(Storage): pass` and predict what `Disk()`
+> says. Which method does the message name?
+
+## Optional: composition over inheritance
 
 Inheritance says "is a": a `Dog` is an `Animal`, and can be used anywhere an
 `Animal` is expected. If the honest relationship is "has a", give the class
 an attribute holding the other object instead. That is **composition**. A
-`Car` that *has* an `Engine` (`self.engine = Engine()`) can be tested with a
-fake engine and can swap engines later; a `Car` that *is* an `Engine` cannot.
-Deep inheritance hierarchies are hard to change, because a change to a class
-near the top ripples through everything below it. Reach for inheritance when
+`Car` that *has* an `Engine` (`self.engine = Engine()`) can be tested with
+a fake engine and can swap engines later; a `Car` that *is* an `Engine`
+cannot. Deep inheritance hierarchies are hard to change. A change to a
+class near the top ripples through every class that inherits from it. Reach for inheritance when
 a subclass really is a special kind of its parent, and for composition the
 rest of the time.
 
 ## Your turn
 
-In `shapes.py`:
+In `shapes.py`, write four classes:
 
-- `Shape`: an ABC with abstract `area()` and `perimeter()`, and a concrete
-  `describe()` returning text like `"Rectangle area=12.00 perimeter=14.00"`:
+- `Shape` is an ABC with abstract `area()` and `perimeter()`. Its concrete
+  `describe()` returns text like `"Rectangle area=12.00 perimeter=14.00"`:
   the name of the object's actual class (`type(self).__name__`), then both
   numbers with exactly 2 decimals. A subclass that does not provide both
   methods must not be creatable.
-- `Rectangle(width, height)`: a `Shape`. `width` and `height` are properties
-  (a test checks that `width` really is a `property` on `Rectangle`) that
-  reject values `<= 0` with `ValueError`, including in `__init__`. A rejected
-  value must leave the old one in place.
-- `Square(side)`: a `Rectangle` whose sides always stay equal: setting either
-  `width` or `height` sets both. `Square.from_area(area)` is a classmethod
-  that builds a square with that area (side = square root of the area), and
-  on a subclass of `Square` it must build that subclass.
-- `Circle(radius)`: a `Shape` with `radius` validated the same way. Its
+- `Rectangle(width, height)` is a `Shape`. `width` and `height` are
+  properties that reject values `<= 0` with `ValueError`, in `__init__`
+  too. A rejected value leaves the old one in place. A test checks that
+  `width` really is a `property` on `Rectangle`.
+- `Square(side)` is a `Rectangle` whose sides always stay equal: setting
+  either `width` or `height` sets both. `Square.from_area(area)` is a
+  classmethod that returns a square with that area (side = square root of
+  the area). On a subclass of `Square`, it returns that subclass.
+- `Circle(radius)` is a `Shape` with `radius` checked the same way. Its
   perimeter is the circumference, `2 * math.pi * radius`.
+
+Press **Run** and try your code at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `super().method(...)` calls the next class in the MRO, which is the
+  parent with single inheritance; `Cls.__mro__` shows the order.
+- A property runs a getter on read and a setter on assignment; store the
+  value under another name, such as `_width`.
+- A `@classmethod` gets the class as `cls`; build with `cls(...)` so
+  subclasses get their own type.
+- An ABC with `@abstractmethod` cannot be created until a subclass
+  provides every abstract method.
+
+Next: lesson 2, *The data model*, shows how your classes can work with
+`len`, `in`, `+`, `==` and `for` through dunder methods.

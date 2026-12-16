@@ -5,11 +5,36 @@ order: 5
 files: [functional.py]
 run: python -i functional.py
 hints:
-  - "`compose(*funcs)`: `return functools.reduce(lambda f, g: lambda x: g(f(x)), funcs, lambda x: x)` applies them left to right."
-  - "`to_json_like` is `@functools.singledispatch` with a default that raises `TypeError`, plus `@to_json_like.register` functions for `dict`, `list`, `str`, `int`/`float` (register both), and `bool` (it must come out as `\"true\"`/`\"false\"`)."
-  - "`by_fields(*names)`: `operator.attrgetter(*names)` is a ready-made key function."
-  - "`Report.summary` is a `@functools.cached_property`; count calls in `self.computations` to prove it runs once."
+  - "Each of the five tasks uses one tool from the lesson: `reduce` for `compose`, `partial` for `parse_bits`, `singledispatch` for `to_json_like`, `attrgetter` for `by_fields`, and `cached_property` for `Report.summary`."
+  - "`compose(*funcs)`: `return functools.reduce(lambda f, g: lambda x: g(f(x)), funcs, lambda x: x)` applies them left to right, and the starting `lambda x: x` handles no functions."
+  - "`to_json_like` is `@functools.singledispatch` with a default that raises `TypeError`, plus `@to_json_like.register` functions for `dict`, `list`, `str`, `int` and `float` (register both), `bool` and `type(None)`. The dict and list versions call `to_json_like` on each item."
+  - "`bool` must come out as `\"true\"`/`\"false\"`: register it separately, because `True` is an `int`. `by_fields(*names)` is `return operator.attrgetter(*names)`."
+  - "`Report.summary` is a `@functools.cached_property`; its body does `self.computations += 1` and then returns the dict."
 ---
+
+## What you'll learn
+
+You already pass functions around as values. The `functools` and
+`operator` modules give you ready-made ways to build, combine and cache
+them, so you write less glue code.
+
+After this lesson you can:
+
+- fix some of a function's arguments with `partial`;
+- fold a sequence into one value with `reduce`, and know when a built-in
+  is clearer;
+- replace small lambdas with `itemgetter`, `attrgetter` and
+  `methodcaller`;
+- choose an implementation by the argument's type with `singledispatch`;
+- compute an attribute once with `cached_property`.
+
+Builds on: Intermediate lesson 1, *Functions in depth*, lesson 2, *Scope
+and closures*, and lesson 3, *Decorators*.
+
+This lesson covers `functools` and `operator`. It does not cover caching
+any function's results with `functools.cache` (Intermediate lesson 3,
+*Decorators*, and lesson 10, *Performance*) or process pools (Pro lesson
+4, *Multiprocessing*).
 
 ## Chapter 0: the words in this lesson
 
@@ -70,10 +95,9 @@ again, with examples, where the lesson uses it.
 
 Since the Intermediate section you have been passing functions around as
 values: as `key=` for sorting, into decorators, out of closures. The
-`functools` and `operator` modules are toolboxes for exactly that style.
-They give you ready-made ways to build new functions from old ones, to pick
-an implementation by the type of a value, and to cache an expensive result,
-so you write less glue code and the glue you do write is clearer.
+`functools` and `operator` modules are toolboxes for that style. They
+build new functions from old ones, pick an implementation by the type of a
+value, and cache an expensive result.
 
 ## functools.partial
 
@@ -108,18 +132,21 @@ a new `def`. A general `log(message, level)` becomes
 '[ERROR] disk full'
 ```
 
-A `lambda` could do the same (`lambda m: log(m, level="ERROR")`), but a
-`partial` keeps a readable `repr`, as above, which helps when debugging, and
-it can be **pickled**: saved with the `pickle` module or sent to another
-process, which a lambda cannot. That matters for the process pools in the
-Pro section.
+A `lambda` could do the same: `lambda m: log(m, level="ERROR")`. But a
+`partial` keeps a readable `repr`, which helps when debugging. It can also
+be **pickled**: saved with the `pickle` module or sent to another process,
+which a lambda cannot. That matters for the process pools in Pro lesson 4,
+*Multiprocessing*.
+
+> Try it: make `log_warning` with `partial`, and predict
+> `log_warning("low disk")` and `log_warning`'s repr.
 
 ## functools.reduce
 
 `reduce(func, items, start)` **folds** a sequence into one value. It starts
 with `start`, combines it with the first item using `func`, combines that
 result with the second item, and so on, carrying a running result (the
-**accumulator**, `acc` below) along:
+**accumulator**, `acc` in this example) along:
 
 ```pycon
 >>> from functools import reduce
@@ -129,27 +156,31 @@ result with the second item, and so on, carrying a running result (the
 
 Step by step: `acc` starts at 1. With 1 it becomes 1, with 2 it becomes 2,
 with 3 it becomes 6, and with 4 it becomes 24. It is the accumulator loop
-from the Beginner section, written as one call. Leaving out `start` uses the
-first item instead, which fails on an empty list, so passing it is safer.
+from Beginner lesson 6, *Loops*, written as one call. Leaving out `start`
+uses the first item instead. That fails on an empty list, so passing it is
+safer.
 
 Most folds have a clearer built-in (`sum`, `max`, `"".join`, `any`), and
 those should win when they fit. `reduce` earns its place for combinations
-that have no built-in, like composing functions or merging a list of dicts:
+with no built-in, like composing functions or merging a list of dicts:
 
 ```pycon
 >>> reduce(lambda a, b: a | b, [{"x": 1}, {"y": 2}, {"x": 3}], {})
 {'x': 3, 'y': 2}
 ```
 
-(`a | b` merges two dicts into a new one, and the right-hand side wins on
-duplicate keys, so the later `"x": 3` replaces `"x": 1`.)
+`a | b` merges two dicts into a new one. The right-hand side wins on
+duplicate keys, so the later `"x": 3` replaces `"x": 1`.
+
+> Try it: predict `reduce(lambda acc, x: acc + x, ["a", "b", "c"], "")`,
+> then write the same thing with a built-in.
 
 ## The operator module
 
 `operator` provides function versions of Python's operators and lookups:
-`op.mul(a, b)` is `a * b`, `op.add(a, b)` is `a + b`. They are handy wherever
-a function is expected, faster than the equivalent lambdas, and say what
-they do by name:
+`op.mul(a, b)` is `a * b`, and `op.add(a, b)` is `a + b`. Use them wherever
+a function is expected. They are faster than the matching lambdas, and say
+what they do by name:
 
 ```pycon
 >>> import operator as op
@@ -167,9 +198,9 @@ they do by name:
 - `op.methodcaller("strip")` makes a function that calls `.strip()` on its
   argument, the same as `lambda s: s.strip()`.
 
-`op.attrgetter("last", "first")` does for attributes what `itemgetter` does
-for positions. Given several names, it returns a tuple of them, so it sorts
-by the first attribute and breaks ties with the second:
+`op.attrgetter("last", "first")` does for attributes what `itemgetter`
+does for positions. Given several names, it returns a tuple of them. So it
+sorts by the first attribute and breaks ties with the second:
 
 ```pycon
 >>> from types import SimpleNamespace
@@ -181,22 +212,22 @@ by the first attribute and breaks ties with the second:
 ['Ali', 'Lim']
 ```
 
-(`SimpleNamespace` is a quick object whose attributes you set by keyword;
-it is handy for examples and tests.)
+`SimpleNamespace` is a quick object whose attributes you set by keyword;
+it is handy for examples and tests.
 
 ## singledispatch
 
 Sometimes one operation needs a different implementation for each type of
 value: describing, serialising or printing an int, a list or a dict. The
-usual first attempt is a long `if isinstance(x, int): ... elif isinstance(x,
-list): ...` chain, which has to be edited every time a new type appears.
+usual first attempt is a long chain of
+`if isinstance(x, int): ... elif isinstance(x, list): ...`. It has to be
+edited every time a new type appears.
 
-`@singledispatch` turns a function into a **generic function**: one function
-name, different implementations chosen by the **type of the first
+`@singledispatch` turns a function into a **generic function**: one
+function name, different implementations chosen by the **type of the first
 argument**. The decorated function is the fallback for types nothing else
-handles, and `.register` adds an implementation for a type. It is open to
-extension: other modules can register new types without touching the
-original code.
+handles. `.register` adds an implementation for a type. Other modules can
+register new types without touching the original code.
 
 ```pycon
 >>> from functools import singledispatch
@@ -216,7 +247,7 @@ original code.
 'the number 7'
 >>> describe([1, 2])
 'a list of 2'
->>> describe(True)           # see below
+>>> describe(True)           # bool is an int: see the notes
 'the number True'
 >>> describe("hi")
 Traceback (most recent call last):
@@ -231,26 +262,29 @@ How it reads:
   the type directly: `@describe.register(int)`.
 - The implementations are named `_` by convention, because you never call
   them by name; you always call `describe`, and it picks one.
-- `describe("hi")` has no `str` registration, so the original function runs,
-  which here raises `TypeError`.
+- `describe("hi")` has no `str` registration, so the original function
+  runs. Here it raises `TypeError`.
 
 Dispatch follows the class hierarchy, choosing the most specific
-registration. Watch out: `bool` is a subclass of `int`, so `True` goes to the
-`int` version unless you register `bool` too; once you do, the `bool`
+registration. Watch out: `bool` is a subclass of `int`, so `True` goes to
+the `int` version unless you register `bool` too. Once you do, the `bool`
 version wins for `True` and `False`, being more specific. `None` is not a
 class, so register its type explicitly: `@describe.register(type(None))`.
 `singledispatchmethod` does the same for methods in a class, dispatching on
 the first argument after `self`.
 
 An implementation can call the generic function again on the parts of a
-value, which is how a nested structure is handled: the `list` version can
+value. That is how a nested structure is handled: the `list` version can
 call `describe` on each item, and each item is dispatched by its own type.
+
+> Try it: register a `bool` version that returns `"yes"` or `"no"`, and
+> predict `describe(True)` and `describe(1)` now.
 
 ## cached_property
 
 Some attributes are expensive to compute but never change once the object
-exists: a summary of a large dataset, a parsed file. A `@cached_property` is
-a property computed on first access, then stored on the instance, so every
+exists: a summary of a large dataset, a parsed file. A `@cached_property`
+is a property computed on first access, then stored on the instance. Every
 later read is a plain attribute lookup:
 
 ```pycon
@@ -275,23 +309,23 @@ computing...
 {'n': 3, 'sum': 12}
 ```
 
-`del obj.stats` clears the cache, for when the data underneath has changed.
-The cached value is stored in the instance's `__dict__` under the property's
-name, so it needs an instance `__dict__`, and it does not work with
-`__slots__`.
+`del obj.stats` clears the cache, for when the data underneath has
+changed. The cached value is stored in the instance's `__dict__` under the
+property's name. So it needs an instance `__dict__`, and it does not work
+with `__slots__` (lesson 3).
 
 ## Your turn
 
-In `functional.py`:
+In `functional.py`, write five things:
 
-- `compose(*funcs)`: returns one function that applies `funcs` **left to
+- `compose(*funcs)` returns one function that applies `funcs` **left to
   right**: the first function gets the argument, the next gets its result.
-  `compose(str.strip, str.upper)("  hi ")` is `"HI"`. `compose()` with no
-  functions returns its argument unchanged.
-- `parse_bits`: a `functools.partial` of `int` (a test checks the type) that
-  parses binary strings: `parse_bits("101")` is `5`.
-- `to_json_like(value)`: a `singledispatch` function that returns the JSON
-  text for a value. One implementation per type:
+  `compose(str.strip, str.upper)("  hi ")` returns `"HI"`. `compose()` with
+  no functions returns a function that gives back its argument unchanged.
+- `parse_bits` is a `functools.partial` of `int` (a test checks the type)
+  that parses binary strings: `parse_bits("101")` returns `5`.
+- `to_json_like(value)` is a `singledispatch` function that returns the
+  JSON text for a value. One implementation per type:
 
   | Type | Output |
   |---|---|
@@ -302,17 +336,36 @@ In `functional.py`:
   | `bool` | `true` or `false` |
   | `None` | `null` |
 
-  Any other type, such as a set, raises `TypeError`. Values inside a dict or a
-  list are converted the same way, however deep, by calling `to_json_like`
-  on them: `to_json_like({"b": [1, 2.5, None], "a": True})` is
-  `'{"a": true, "b": [1, 2.5, null]}'`. Remember that `bool` is a subclass of
-  `int`, so it needs its own registration. The result must be valid JSON
-  (a test reads it back with `json.loads`).
-- `by_fields(*names)`: returns a key function for `sorted` that orders
-  objects by those attributes, first name first, built with the `operator`
-  module.
-- `Report(rows)`: `summary` is a `cached_property` returning
-  `{"count": ..., "total": ...}`, the number of rows and their sum.
-  `self.computations` starts at `0` and counts how many times the summary was
-  actually worked out, which should stay at `1` however often it is read
-  (and go up again only after `del report.summary`).
+  Any other type, such as a set, raises `TypeError`. Values inside a dict
+  or a list are converted by calling `to_json_like` on them, however deep:
+  `to_json_like({"b": [1, 2.5, None], "a": True})` returns
+  `'{"a": true, "b": [1, 2.5, null]}'`. `bool` is a subclass of `int`, so
+  it needs its own registration. The result must be valid JSON; a test
+  reads it back with `json.loads`.
+- `by_fields(*names)` returns a key function for `sorted` that orders
+  objects by those attributes, first name first. Build it with the
+  `operator` module.
+- `Report(rows)` has a `cached_property` called `summary` that returns
+  `{"count": ..., "total": ...}`: the number of rows and their sum.
+  `self.computations` starts at `0` and counts how many times the summary
+  was worked out. It stays at `1` however often `summary` is read, and goes
+  up again only after `del report.summary`.
+
+Press **Run** and try your code at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- `partial(func, ...)` is `func` with some arguments filled in; unlike a
+  lambda, it has a readable repr and can be pickled.
+- `reduce(func, items, start)` folds items into one value; prefer `sum`,
+  `max` or `join` when one fits.
+- `itemgetter`, `attrgetter` and `methodcaller` build key functions by
+  name; several names give a tuple.
+- `@singledispatch` picks an implementation by the first argument's type;
+  register `bool` apart from `int`.
+- `@cached_property` computes once per instance; `del obj.name` clears
+  it.
+
+Next: lesson 6, *Generators in depth*, covers sending values into a
+generator, `throw` and `close`, and pipelines of generators.

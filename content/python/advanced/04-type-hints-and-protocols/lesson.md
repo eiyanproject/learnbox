@@ -5,11 +5,34 @@ order: 4
 files: [typed.py]
 run: python -i typed.py
 hints:
+  - "The behaviour is short; most of the work is the annotations. Give every parameter (except `self`) a type, and every function and method a `->` return type, including `-> None`."
   - "`first(items: Sequence[T]) -> T | None`: `return items[0] if items else None`, with `T = TypeVar(\"T\")`."
-  - "`Stack(Generic[T])` wraps a `list[T]`; `pop` raises `IndexError` when empty. Annotate every method."
-  - "`SupportsArea(Protocol)` declares `def area(self) -> float: ...`; decorate it with `@runtime_checkable` so `isinstance` works."
-  - "`parse_config` returns a `Config` `TypedDict` (`host: str`, `port: int`, `debug: bool`). Convert the port with `int(...)` and debug with `value.lower() in (\"1\", \"true\", \"yes\")`."
+  - "`Stack(Generic[T])` wraps a `list[T]`; `pop` raises `IndexError` when empty, and `peek` returns `None` when empty."
+  - "`SupportsArea(Protocol)` declares `def area(self) -> float: ...`; decorate it with `@runtime_checkable` so `isinstance` works. `total_area` is `sum(s.area() for s in shapes)`."
+  - "`parse_config` returns a `Config` `TypedDict` (`host: str`, `port: int`, `debug: bool`). Convert the port with `int(...)` and debug with `raw.get(\"debug\", \"\").lower() in (\"1\", \"true\", \"yes\")`."
 ---
+
+## What you'll learn
+
+`def send(message, retries):` does not say what `message` and `retries`
+are. Type hints write that into the code, so editors and type checkers can
+catch a wrong type before the program runs.
+
+After this lesson you can:
+
+- annotate parameters, return values and variables, including `X | None`;
+- choose general argument types (`Iterable`, `Sequence`) and specific
+  return types;
+- write a generic function and class with `TypeVar` and `Generic`;
+- describe an interface by its methods with a `Protocol`, and a dict's
+  keys with a `TypedDict`.
+
+Builds on: lesson 1, *Inheritance, properties and ABCs*, and Intermediate
+lesson 6, *Dataclasses and enums* (field annotations).
+
+This lesson covers type hints in your code. It does not cover installing
+and running a type checker such as `mypy`; the tests here read your
+annotations with `typing.get_type_hints` instead.
 
 ## Chapter 0: the words in this lesson
 
@@ -71,18 +94,18 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Reading `def send(message, retries):`, you cannot tell whether `message` is
-a string, a dict or an object, or whether `retries` is a count or a flag. You
-have to read the body, or the documentation, or guess. **Type hints** write
-that information into the code itself: what a function expects and what it
-returns.
+Reading `def send(message, retries):`, you cannot tell whether `message`
+is a string, a dict or an object. Nor whether `retries` is a count or a
+flag. You have to read the body, or the documentation, or guess. **Type
+hints** write that information into the code itself: what a function
+expects and what it returns.
 
 Python ignores them at runtime: a wrong type is not an error when the code
-runs. Tools use them instead. Editors use them for autocompletion and inline
-warnings, and **type checkers** such as `mypy` or `pyright` read your whole
-program and report type mistakes, such as passing a `str` where an `int` is
-needed, before the code ever runs. On a large codebase, that catches a whole
-category of bugs for free.
+runs. Tools use them instead. Editors use them for autocompletion and
+inline warnings. **Type checkers** such as `mypy` or `pyright` read your
+whole program and report type mistakes before the code ever runs. Passing a
+`str` where an `int` is needed is one such mistake. On a large codebase, that catches
+a whole category of bugs for free.
 
 ```python
 def greet(name: str, times: int = 1) -> str:
@@ -118,8 +141,8 @@ And Python really does not check them:
 'hi 42 '
 ```
 
-A type checker would flag `greet(42)`; Python itself only stores the
-annotations on the function, where tools (and tests) can read them:
+A type checker would flag `greet(42)`. Python itself only stores the
+annotations on the function, where tools and tests can read them:
 
 ```pycon
 >>> greet.__annotations__
@@ -131,6 +154,9 @@ annotations on the function, where tools (and tests) can read them:
 
 `typing.get_type_hints` is the more reliable of the two, because it also
 resolves annotations written as strings.
+
+> Try it: write `def half(x: int) -> int: return x / 2` and predict `half(3)`.
+> Does Python complain about the float result? What would a type checker say?
 
 ## The useful vocabulary
 
@@ -146,10 +172,10 @@ Mode = Literal["r", "w", "a"]                            # only these values
 def open_file(path: str, mode: Mode = "r") -> None: ...
 ```
 
-(Signatures only: the `...` bodies stand for real code.)
+These are signatures only: the `...` bodies stand for real code.
 
-- `Iterable[float]`: anything you can loop over that gives floats: a list, a
-  tuple, a set, a generator.
+- `Iterable[float]`: anything you can loop over that gives floats, such as
+  a list, a tuple, a set or a generator.
 - `Sequence[T]`: something with a length and indexing, such as a list, tuple
   or string.
 - `Callable[[int], str]`: a function that takes one `int` and returns a
@@ -157,21 +183,20 @@ def open_file(path: str, mode: Mode = "r") -> None: ...
 - `Literal["r", "w", "a"]`: only these exact values are allowed.
 - `Any`: anything at all; the checker stops checking. Use it sparingly.
 - `Mode = Literal[...]` gives a type a name, a **type alias**, so it can be
-  reused and read easily.
+  reused and read at a glance.
 
-Accept the most general type you can (`Iterable`, `Sequence`, `Mapping`) and
-return the most specific one (`list[str]`). A function that only loops over
-its argument should say `Iterable`, so callers can pass a tuple or a
-generator, not only a list. A function that returns a list should say
-`list[str]`, so callers know they can index it, append to it and so on.
+Accept the most general type you can (`Iterable`, `Sequence`, `Mapping`)
+and return the most specific one (`list[str]`). A function that only loops
+over its argument should say `Iterable`, so callers can pass a tuple or a
+generator. A function that returns a list should say `list[str]`, so
+callers know they can index it and append to it.
 
 ## Generics
 
 Some functions work on any type, but connect their types together. `last`
 returns an item of whatever sequence it was given. Writing `-> Any` would
 throw that information away. A `TypeVar` (type variable) is a placeholder
-that links types together: "whatever type goes in, that same type comes
-out":
+that links types together: "whatever type goes in, that type comes out":
 
 ```python
 T = TypeVar("T")
@@ -183,9 +208,9 @@ last([1, 2, 3])      # a checker knows this is int
 last("abc")          # and this is str
 ```
 
-Each call fills in `T` from its argument. With a `list[int]`, `T` is `int`,
-so the checker knows the result is an `int` and can flag `last([1, 2]) + "x"`
-as a mistake.
+Each call fills in `T` from its argument. With a `list[int]`, `T` is
+`int`, so the checker knows the result is an `int`. It can then flag
+`last([1, 2]) + "x"` as a mistake.
 
 Classes can be generic too, by inheriting from `Generic[T]`. A `Box[int]` is
 then a box of ints, and its methods' `T` means `int`:
@@ -217,18 +242,18 @@ class Box(Generic[T]):
 __main__.Box[str]
 ```
 
-(Python 3.12 adds the shorter `def last[T](items: Sequence[T]) -> T` and
-`class Box[T]:` syntax, which creates the type variable for you.)
+Python 3.12 adds the shorter `def last[T](items: Sequence[T]) -> T` and
+`class Box[T]:` syntax, which creates the type variable for you.
 
 ## Protocol: structural typing
 
-An abstract base class (from the first lesson of this section) requires
-subclasses to inherit from it: a class is a `Storage` only if it says
-`class X(Storage)`. A **Protocol** only requires the right methods, whatever
-the class inherits from. This is called **structural typing**: a type is
-judged by its structure, the methods it has, not by its ancestry. That
-matches how Python code is actually written, often called **duck typing**
-("if it walks like a duck and quacks like a duck, it is a duck"):
+An abstract base class (lesson 1) requires subclasses to inherit from it: a
+class is a `Storage` only if it says `class X(Storage)`. A **Protocol** only
+requires the right methods, whatever the class inherits from. This is
+called **structural typing**: a type is judged by the methods it has, not
+by its ancestry. That matches how Python code is actually written, often
+called **duck typing**: "if it walks like a duck and quacks like a duck, it
+is a duck".
 
 ```python
 from typing import Protocol, runtime_checkable
@@ -243,12 +268,12 @@ def shutdown(things: list[Closeable]) -> None:
 ```
 
 `Closeable` says "anything with a `close()` method that returns nothing".
-Files, sockets and your own classes all satisfy `Closeable` without knowing
-it exists. That is the big advantage over an ABC: you can describe an
-interface for classes you did not write and cannot change.
+Files, sockets and your own classes all satisfy `Closeable` without
+knowing it exists. That is the big advantage over an ABC. You can describe
+an interface for classes you did not write and cannot change.
 
 A protocol is mostly for type checkers. `@runtime_checkable` also allows
-`isinstance(x, Closeable)` at runtime, which checks only that the methods
+`isinstance(x, Closeable)` at runtime. That checks only that the methods
 exist, not their arguments or return types:
 
 ```pycon
@@ -267,12 +292,15 @@ True
 False
 ```
 
+> Try it: predict `isinstance(open(__file__), Closeable)` and
+> `isinstance("text", Closeable)`, then check.
+
 ## TypedDict
 
-Some data really is a dict, and should stay one: parsed JSON, configuration,
-rows from an API. A plain `dict[str, Any]` says nothing about which keys it
-has. A `TypedDict` gives it a shape, a fixed set of keys, each with its own
-type:
+Some data really is a dict, and should stay one: parsed JSON,
+configuration, rows from an API. A plain `dict[str, Any]` says nothing
+about which keys it has. A `TypedDict` gives it a shape: a fixed set of
+keys, each with its own type.
 
 ```python
 from typing import TypedDict
@@ -282,9 +310,9 @@ class User(TypedDict):
     age: int
 ```
 
-A checker then knows `user["age"]` is an `int`, and flags `user["agee"]` as a
-missing key. At runtime it is a plain `dict`; the class only exists for the
-checker:
+A checker then knows `user["age"]` is an `int`, and flags `user["agee"]`
+as a missing key. At runtime it is a plain `dict`; the class only exists
+for the checker:
 
 ```pycon
 >>> from typing import TypedDict
@@ -299,25 +327,42 @@ checker:
 
 ## Your turn
 
-In `typed.py`, write the following, with **complete annotations**: every
+In `typed.py`, write the following with **complete annotations**: every
 parameter (except `self`) and every return value of every function and
 method. A test checks this, and also checks the behaviour.
 
-- `first(items)`: the first item, or `None` if `items` is empty. It works on
-  any sequence (`first("xy")` is `"x"`), and is generic over the item type:
-  annotate `items` as a sequence of a `TypeVar`.
-- `Stack[T]`: a generic class (inheriting from `Generic[T]`) with `push(item)`,
-  `pop()` (returns the most recently pushed item, and raises `IndexError` when
-  empty), `peek()` (the top item without removing it, or `None` when empty),
-  and `__len__`.
-- `SupportsArea`: a runtime-checkable `Protocol` with `area() -> float`, so
-  `isinstance(obj, SupportsArea)` is true for any object that has an `area`
+- `first(items)` returns the first item, or `None` if `items` is empty. It
+  works on any sequence (`first("xy")` is `"x"`) and is generic over the
+  item type: annotate `items` as a sequence of a `TypeVar`.
+- `Stack[T]` is a generic class, inheriting from `Generic[T]`. `push(item)`
+  adds an item. `pop()` returns the most recently pushed item, and raises
+  `IndexError` when empty. `peek()` returns the top item without removing
+  it, or `None` when empty. `len(stack)` gives the number of items.
+- `SupportsArea` is a runtime-checkable `Protocol` with `area() -> float`,
+  so `isinstance(obj, SupportsArea)` is true for any object with an `area`
   method.
-- `total_area(shapes)`: the sum of the areas of an iterable of
+- `total_area(shapes)` returns the sum of the areas of an iterable of
   `SupportsArea`; an empty iterable gives `0`.
-- `Config`: a `TypedDict` with `host: str`, `port: int`, `debug: bool`.
-- `parse_config(raw)`: build a `Config` from a `dict[str, str]` like
+- `Config` is a `TypedDict` with `host: str`, `port: int`, `debug: bool`.
+- `parse_config(raw)` returns a `Config` built from a `dict[str, str]` like
   `{"host": "x", "port": "80", "debug": "yes"}`. The port becomes an `int`.
-  `debug` is `True` for `"1"`, `"true"` or `"yes"` in any mix of capitals
-  (`"Yes"` counts), `False` for anything else, and `False` when the key is
-  missing.
+  `debug` is `True` for `"1"`, `"true"` or `"yes"` in any mix of capitals,
+  `False` for anything else, and `False` when the key is missing.
+
+Press **Run** and try your code at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- Type hints say what a function takes and returns; Python stores them
+  but does not check them; type checkers do.
+- Accept general types such as `Iterable` and `Sequence`; return specific
+  ones such as `list[str]`; use `X | None` for maybe-missing values.
+- A `TypeVar` links types: `Sequence[T] -> T` returns the type that went
+  in; `Generic[T]` makes a class generic.
+- A `Protocol` matches any class with the right methods;
+  `@runtime_checkable` lets `isinstance` test for them.
+- A `TypedDict` gives a plain dict a fixed set of typed keys.
+
+Next: lesson 5, *Functional tools*, covers `partial`, `reduce`,
+`singledispatch` and other ways to build functions from functions.

@@ -2,9 +2,11 @@ import functools
 import math
 
 
+# total_ordering builds <=, > and >= from __eq__ and __lt__.
 @functools.total_ordering
 class Vector:
     def __init__(self, items):
+        # A tuple: v[0] = 5 raises TypeError, and it can be hashed.
         self._items = tuple(float(x) for x in items)
 
     def __repr__(self):
@@ -20,11 +22,13 @@ class Vector:
         return item in self._items
 
     def __getitem__(self, index):
+        # A slice gives back a Vector, as slicing a list gives a list.
         if isinstance(index, slice):
             return Vector(self._items[index])
         return self._items[index]
 
     def _check(self, other):
+        # False means "not my type": the operator then returns NotImplemented.
         if not isinstance(other, Vector):
             return False
         if len(self) != len(other):
@@ -46,7 +50,7 @@ class Vector:
             return NotImplemented
         return Vector(a * k for a in self)
 
-    __rmul__ = __mul__
+    __rmul__ = __mul__  # 3 * v: int gives up, then this runs
 
     def __neg__(self):
         return self * -1
@@ -55,12 +59,13 @@ class Vector:
         return math.sqrt(sum(a * a for a in self))
 
     def __bool__(self):
-        return any(self._items)
+        return any(self._items)  # false for all zeros and for no items
 
     def __eq__(self, other):
         return isinstance(other, Vector) and self._items == other._items
 
     def __hash__(self):
+        # Hash what __eq__ compares, so equal vectors have equal hashes.
         return hash(self._items)
 
     def __lt__(self, other):

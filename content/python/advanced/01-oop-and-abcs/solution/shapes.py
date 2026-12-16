@@ -3,12 +3,14 @@ from abc import ABC, abstractmethod
 
 
 def _positive(value):
+    # One check shared by every size property.
     if value <= 0:
         raise ValueError("must be positive")
     return value
 
 
 class Shape(ABC):
+    # Abstract methods: a subclass missing either one cannot be created.
     @abstractmethod
     def area(self): ...
 
@@ -16,11 +18,13 @@ class Shape(ABC):
     def perimeter(self): ...
 
     def describe(self):
+        # type(self) is the real class, so a Square says "Square".
         return f"{type(self).__name__} area={self.area():.2f} perimeter={self.perimeter():.2f}"
 
 
 class Rectangle(Shape):
     def __init__(self, width, height):
+        # Assigning through the properties checks the values here too.
         self.width = width
         self.height = height
 
@@ -30,6 +34,7 @@ class Rectangle(Shape):
 
     @width.setter
     def width(self, value):
+        # _positive raises before the store, so a bad value keeps the old one.
         self._width = _positive(value)
 
     @property
@@ -51,6 +56,8 @@ class Square(Rectangle):
     def __init__(self, side):
         super().__init__(side, side)
 
+    # Reuse Rectangle's properties, but replace their setters so that
+    # setting one side sets both. fset is Rectangle's own checking setter.
     @Rectangle.width.setter
     def width(self, value):
         Rectangle.width.fset(self, value)
@@ -63,6 +70,7 @@ class Square(Rectangle):
 
     @classmethod
     def from_area(cls, area):
+        # cls, not Square: called on a subclass, it builds that subclass.
         return cls(math.sqrt(area))
 
 

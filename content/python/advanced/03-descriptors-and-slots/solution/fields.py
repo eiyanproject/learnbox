@@ -1,19 +1,21 @@
 class Field:
     def __set_name__(self, owner, name):
+        # Called once per attribute when the owning class is created.
         self.name = name
         self.storage = f"_{name}"
 
     def __get__(self, obj, objtype=None):
         if obj is None:
-            return self
+            return self  # read on the class, e.g. Product.price
         return getattr(obj, self.storage)
 
     def __set__(self, obj, value):
+        # Validate first: a bad value raises before the old one is replaced.
         self.validate(value)
         setattr(obj, self.storage, value)
 
     def validate(self, value):
-        pass
+        pass  # subclasses override this; the base accepts anything
 
 
 class String(Field):
@@ -29,6 +31,7 @@ class String(Field):
 
 class Positive(Field):
     def validate(self, value):
+        # bool is a subclass of int, so it must be ruled out first.
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise TypeError(f"{self.name} must be a number")
         if value <= 0:
@@ -44,6 +47,8 @@ class NonNegativeInt(Field):
 
 
 class Product:
+    # The slots are the descriptors' private storage names; the public
+    # names belong to the descriptors, so they cannot be slots too.
     __slots__ = ("_name", "_price", "_quantity")
 
     name = String(40)

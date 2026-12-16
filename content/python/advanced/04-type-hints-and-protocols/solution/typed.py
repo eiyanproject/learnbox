@@ -1,12 +1,15 @@
 from typing import Generic, Iterable, Protocol, Sequence, TypedDict, TypeVar, runtime_checkable
 
+# One placeholder type, shared by first() and Stack.
 T = TypeVar("T")
 
 
 def first(items: Sequence[T]) -> T | None:
+    # Sequence, not list: strings and tuples work too. T | None: may be empty.
     return items[0] if items else None
 
 
+# Generic[T] lets callers write Stack[int], and the checker tracks T.
 class Stack(Generic[T]):
     def __init__(self) -> None:
         self._items: list[T] = []
@@ -26,13 +29,15 @@ class Stack(Generic[T]):
         return len(self._items)
 
 
+# Any class with area() matches, without inheriting from SupportsArea.
+# runtime_checkable makes isinstance() check for the method.
 @runtime_checkable
 class SupportsArea(Protocol):
     def area(self) -> float: ...
 
 
 def total_area(shapes: Iterable[SupportsArea]) -> float:
-    return sum(s.area() for s in shapes)
+    return sum(s.area() for s in shapes)  # sum of nothing is 0
 
 
 class Config(TypedDict):
@@ -45,5 +50,6 @@ def parse_config(raw: dict[str, str]) -> Config:
     return Config(
         host=raw["host"],
         port=int(raw["port"]),
+        # A missing key reads as "", which is not in the tuple: False.
         debug=raw.get("debug", "").lower() in ("1", "true", "yes"),
     )

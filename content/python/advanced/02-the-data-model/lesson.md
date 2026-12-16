@@ -5,11 +5,35 @@ order: 2
 files: [vector.py]
 run: python -i vector.py
 hints:
+  - "Every feature is one dunder method, and most pass the work on to a tuple of floats stored in `__init__`. Add them a few at a time and run the tests after each."
   - "Store the numbers as a tuple in `__init__`: `self._items = tuple(float(x) for x in items)`. `__len__`, `__iter__` and `__getitem__` then delegate to it."
   - "`__getitem__` with a slice should return a `Vector`: `if isinstance(index, slice): return Vector(self._items[index])`."
-  - "`__add__`: return `NotImplemented` if `other` is not a `Vector`; raise `ValueError` on a length mismatch; otherwise `Vector(a + b for a, b in zip(self, other))`. `__mul__` with a number scales; define `__rmul__ = __mul__` for `3 * v`."
-  - "`__eq__` compares tuples, `__hash__` is `hash(self._items)`, and `@functools.total_ordering` builds the other comparisons from `__eq__` and `__lt__` (compare by `abs()`)."
+  - "`__add__`: return `NotImplemented` if `other` is not a `Vector`; raise `ValueError` on a length mismatch; otherwise `Vector(a + b for a, b in zip(self, other))`. `__mul__` with a number scales; write `__rmul__ = __mul__` for `3 * v`."
+  - "`__eq__` compares the tuples, `__hash__` is `hash(self._items)`, `__bool__` is `any(self._items)`, and `@functools.total_ordering` builds the other comparisons from `__eq__` and `__lt__`, which compares `abs(self) < abs(other)`."
 ---
+
+## What you'll learn
+
+`len`, `for`, `+`, `==` and dict keys all work on built-in types through
+special methods. Define the same methods on your own class, and it works
+everywhere a built-in would.
+
+After this lesson you can:
+
+- control how an object shows itself with `__repr__` and `__str__`;
+- make a class work with `len`, `for`, `in`, indexing and slicing;
+- write arithmetic operators, returning `NotImplemented` for types you do
+  not handle;
+- make objects compare, sort and work as dict keys, keeping `__eq__` and
+  `__hash__` in step.
+
+Builds on: lesson 1, *Inheritance, properties and ABCs*, and Intermediate
+lesson 4, *Iterators and generators*.
+
+This lesson covers the data model's dunder methods. It does not cover
+attribute access hooks such as `__get__` (lesson 3, *Descriptors and
+__slots__*) or `__enter__` and `__exit__` (Intermediate lesson 7, *Context
+managers*).
 
 ## Chapter 0: the words in this lesson
 
@@ -82,15 +106,12 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Why does `len()` work on lists, strings, dicts and files alike, and how can
-`+` mean addition for numbers but joining for strings? Because Python's
-syntax is a thin layer over **special methods** (the "dunder" methods, with
-double underscores). `len(x)` calls `x.__len__()`, `x[i]` calls
-`x.__getitem__(i)`, `a + b` calls `a.__add__(b)`. The full set of these
-hooks, and the rules for how Python uses them, is called the **data model**.
-Implement the right ones and your own class works everywhere a built-in
-would: with `len`, `for`, `in`, `+`, `==`, `sorted`, as a dict key, and so
-on.
+Why does `len()` work on lists, strings, dicts and files alike? How can `+`
+mean addition for numbers but joining for strings? Because Python's syntax
+is a thin layer over **special methods**: the "dunder" methods, with double
+underscores. `len(x)` calls `x.__len__()`, `x[i]` calls `x.__getitem__(i)`,
+and `a + b` calls `a.__add__(b)`. The full set of these hooks, and the rules
+for how Python uses them, is called the **data model**.
 
 You never call these methods by name. You define them, and Python calls
 them when your object is used with the matching syntax.
@@ -98,7 +119,8 @@ them when your object is used with the matching syntax.
 ## Representation
 
 Two methods decide how an object turns into text. They are written here as
-one-liners (a sketch of methods from a class, not runnable on its own):
+one-liners. This is a sketch of methods from a class, not runnable on its
+own:
 
 ```python
 def __repr__(self):  return f"Vector({list(self._items)})"   # for developers, repr() and the REPL
@@ -106,15 +128,16 @@ def __str__(self):   return "(1, 2)"                         # for users, str() 
 def __format__(self, spec): ...                              # f"{v:.2f}"
 ```
 
-- `__repr__` is the developer's view: what the `>>>` prompt shows, what
-  `repr()` returns, and what you see in a list of objects or a debugging
-  log. It should be unambiguous, ideally looking like the code that would
-  recreate the object.
-- `__str__` is the user's view: what `print()` and `str()` use. If you do not
-  define it, Python uses `__repr__` instead, so defining only `__repr__` is
+- `__repr__` is the developer's view. It is what the `>>>` prompt shows,
+  what `repr()` returns, and what you see in a list of objects or a log. It
+  should be unambiguous, ideally looking like the code that would recreate
+  the object.
+- `__str__` is the user's view: what `print()` and `str()` use. If you do
+  not define it, Python uses `__repr__` instead. Defining only `__repr__` is
   common and fine.
 - `__format__` receives the text after the colon in an f-string, such as
-  `.2f`, so an object can support format specifications like a number does.
+  `.2f`. An object can then support format specifications like a number
+  does.
 
 ```pycon
 >>> class Temp:
@@ -146,7 +169,7 @@ def __contains__(self, item):  ...   # x in v  (falls back to __iter__)
 ```
 
 Most classes store their items in a built-in list or tuple and pass each
-call on to it, which is called **delegating**:
+call on to it. That is called **delegating**:
 
 ```pycon
 >>> class Playlist:
@@ -170,16 +193,21 @@ True
 ['verse', 'outro']
 ```
 
-`__iter__` must return an iterator (the Iterators lesson), and handing back
-`iter()` of the stored list is the simplest way. `__contains__` is optional:
-without it, `in` walks the items with `__iter__` until it finds a match.
+> Try it: predict `bool(Playlist([]))` and `bool(Playlist(["x"]))`, then check.
+> Which method does `bool` fall back on here?
+
+`__iter__` must return an iterator (Intermediate lesson 4). Handing back
+`iter()` of the stored list is the shortest way. `__contains__` is
+optional: without it, `in` walks the items with `__iter__` until it finds a
+match.
 
 `__getitem__` receives whatever was inside the square brackets. For `p[0]`
-that is the integer `0`. For `p[1:3]` it is a **slice object**, `slice(1, 3,
-None)`, which a list or tuple understands directly. As the last line shows,
-passing it straight on returns a plain list. Lists return lists and strings
-return strings when sliced, so a well-behaved container returns its own type
-for slices too: check `isinstance(index, slice)` and wrap the result.
+that is the integer `0`. For `p[1:3]` it is a **slice object**,
+`slice(1, 3, None)`, which a list or tuple understands directly. As the
+last line shows, passing it on returns a plain list. Lists return lists and
+strings return strings when sliced. A well-behaved container returns its
+own type for slices too: check `isinstance(index, slice)` and wrap the
+result.
 
 ## Arithmetic
 
@@ -208,14 +236,15 @@ types. For `a + b`, Python:
 3. if that also returns `NotImplemented` (or does not exist), raises
    `TypeError`.
 
-That is why `3 * v` needs `__rmul__`. `3 * v` first asks `int.__mul__(3, v)`,
-and an `int` does not know what a `Vector` is, so it returns `NotImplemented`.
-Python then tries `v.__rmul__(3)`, and your class gets its turn.
+That is why `3 * v` needs `__rmul__`. `3 * v` first asks
+`int.__mul__(3, v)`. An `int` does not know what a `Vector` is, so it
+returns `NotImplemented`. Python then tries `v.__rmul__(3)`, and your class
+gets its turn.
 
-Returning `NotImplemented` (a special value, not the `NotImplementedError`
-exception) tells Python "I do not know how to do this, ask the other
-operand". Raising `TypeError` yourself would cut that conversation short and
-stop the other type from ever handling the operation. Only when both sides
+Returning `NotImplemented` tells Python "I do not know how to do this, ask
+the other operand". It is a special value, not the `NotImplementedError`
+exception. Raising `TypeError` yourself would cut that conversation short,
+and the other type could never handle the operation. Only when both sides
 return it does Python raise `TypeError`, with a standard message:
 
 ```pycon
@@ -239,6 +268,9 @@ Traceback (most recent call last):
 TypeError: unsupported operand type(s) for +: 'Meters' and 'int'
 ```
 
+> Try it: predict `Meters(2) * 3`. `Meters` has `__rmul__` but no `__mul__`:
+> which side gets asked first, and what happens?
+
 ## Equality and hashing
 
 ```python
@@ -251,30 +283,33 @@ def __hash__(self):
 
 `__eq__` decides what `==` means. Without it, two objects are only equal if
 they are the very same object. The `isinstance` check makes comparing with
-an unrelated type give `False` rather than crash.
+an unrelated type give `False` instead of crashing.
 
-`__hash__` is what lets an object be a dict key or a set member. A dict files
-each key under a number computed from it, its **hash**, and finds it again
-later by computing the hash again. Two rules follow:
+`__hash__` is what lets an object be a dict key or a set member. A dict
+files each key under a number computed from it, its **hash**. It finds the
+key again later by computing the hash again. Two rules follow:
 
 - Objects that are equal must have equal hashes, or the dict would look in
   the wrong place for one of them. Hashing the same tuple that `__eq__`
-  compares guarantees this.
+  compares makes sure of this.
 - The hash must never change while the object is in a dict or set.
 
-Because of the first rule, defining `__eq__` sets `__hash__` to `None` unless
-you define it too, which makes instances unhashable: Python cannot know that
-its default hash still agrees with your new idea of equality. Because of the
-second, only make objects hashable if they are **immutable**. A dict key
-whose hash changes after it was stored is filed under the old number and can
-never be found again; it is lost in the dict.
+Because of the first rule, defining `__eq__` sets `__hash__` to `None`
+unless you define it too. That makes instances unhashable: Python cannot
+know that its default hash still agrees with your new idea of equality.
+Because of the second rule, only make objects hashable if they are
+**immutable**. A dict key whose hash changes after it was stored is filed
+under the old number. It can never be found again; it is lost in the dict.
+
+> Try it: give `Meters` an `__eq__` and nothing else, then try
+> `{Meters(1)}`. Predict the error first.
 
 ## Ordering
 
-`<` calls `__lt__` ("less than"), `<=` calls `__le__`, `>` calls `__gt__` and
-`>=` calls `__ge__`. Writing all four is repetitive, and they must agree with
-each other. Define `__eq__` and `__lt__`, and the `functools.total_ordering`
-class decorator fills in `<=`, `>` and `>=` from those two:
+`<` calls `__lt__` ("less than"), `<=` calls `__le__`, `>` calls `__gt__`
+and `>=` calls `__ge__`. Writing all four is repetitive, and they must
+agree with each other. Define `__eq__` and `__lt__`, and the
+`functools.total_ordering` class decorator fills in `<=`, `>` and `>=`:
 
 ```pycon
 >>> import functools
@@ -304,7 +339,7 @@ true. Without either, every object is true.
 
 `__call__` makes instances callable like functions: `obj(5)` runs
 `obj.__call__(5)`. It suits objects that are mostly one action but need to
-remember settings.
+remember settings, like a closure from Intermediate lesson 2.
 
 ```pycon
 >>> class Multiplier:
@@ -320,26 +355,46 @@ remember settings.
 
 ## Your turn
 
-In `vector.py`, write an immutable `Vector` of floats. "Immutable" means
+In `vector.py`, write an immutable `Vector` of floats. Immutable means
 nothing can change a `Vector` after it is created, so every operation
 returns a new one:
 
 - `Vector([1, 2, 3])` stores the numbers as floats; its `repr` is
   `Vector([1.0, 2.0, 3.0])`.
-- `len`, iteration, `in`, indexing (including negative indexes), and slicing,
-  where a slice returns a `Vector`. Assigning to an item, `v[0] = 5`, must
-  raise `TypeError` (storing the numbers in a tuple gives you that).
-- `v + w` adds element by element (the lengths must match, else
-  `ValueError`), `v - w` subtracts the same way, `v * k` and `k * v` multiply
-  every element by a number, and `-v` negates every element.
-- `abs(v)` is the Euclidean length, the square root of the sum of the
-  squares: `abs(Vector([3, 4]))` is `5`. `bool(v)` is false only when every
-  element is zero, and for the empty `Vector([])`.
-- `==` and `hash` by value, so `Vector([1, 2]) == Vector([1.0, 2.0])` and two
-  equal vectors count once in a set. A `Vector` never equals a tuple or list,
-  even one with the same numbers.
-- `<`, `<=`, `>` and `>=` compare by length, `abs()`, so `sorted()` orders
-  vectors from shortest to longest.
-- adding a non-`Vector`, such as `Vector([1]) + 1` or `Vector([1]) + [1]`,
-  raises `TypeError`, by returning `NotImplemented` rather than raising it
+- It supports `len`, iteration, `in`, indexing (negative indexes too), and
+  slicing, where a slice returns a `Vector`. Assigning to an item,
+  `v[0] = 5`, raises `TypeError`; storing the numbers in a tuple gives you
+  that.
+- `v + w` adds element by element, and `v - w` subtracts the same way; the
+  lengths must match, else `ValueError`. `v * k` and `k * v` multiply every
+  element by a number, and `-v` negates every element.
+- `abs(v)` returns the length, the square root of the sum of the squares:
+  `abs(Vector([3, 4]))` is `5`. `bool(v)` is false only when every element
+  is zero, and for the empty `Vector([])`.
+- `==` and `hash` work by value, so `Vector([1, 2]) == Vector([1.0, 2.0])`,
+  and two equal vectors count once in a set. A `Vector` never equals a
+  tuple or list, even one with the same numbers.
+- `<`, `<=`, `>` and `>=` compare by `abs()`, so `sorted()` orders vectors
+  from shortest to longest.
+- Adding a non-`Vector`, such as `Vector([1]) + 1` or `Vector([1]) + [1]`,
+  raises `TypeError`: return `NotImplemented` instead of raising it
   yourself.
+
+Press **Run** and try your code at the `>>>` prompt, then **Check**. You
+pass when every test passes.
+
+## Key points
+
+- Python syntax calls dunder methods: `len(x)` is `x.__len__()`, `x[i]`
+  is `x.__getitem__(i)`, `a + b` is `a.__add__(b)`.
+- `__repr__` is the developer's text and `__str__` the user's; defining
+  only `__repr__` is enough for both.
+- Delegate `__len__`, `__iter__` and `__getitem__` to a stored list or
+  tuple, and return your own type for a slice.
+- Return `NotImplemented` for an operand you do not handle, so Python can
+  try the other side's reflected method.
+- Equal objects need equal hashes: hash the same values `__eq__` compares,
+  and only for immutable objects.
+
+Next: lesson 3, *Descriptors and __slots__*, shows the machinery behind
+properties and how to make objects smaller.
