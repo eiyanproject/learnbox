@@ -5,6 +5,7 @@ pub trait Shape {
     fn area(&self) -> f64;
     fn name(&self) -> String;
 
+    // A default method: written once, built on the two required methods.
     fn describe(&self) -> String {
         format!("{} with area {:.2}", self.name(), self.area())
     }
@@ -44,6 +45,7 @@ impl fmt::Display for Square {
     }
 }
 
+// dyn Shape: each box can hold a different type; area() is chosen while running.
 pub fn total_area(shapes: &[Box<dyn Shape>]) -> f64 {
     let mut total = 0.0;
     for shape in shapes {
@@ -53,7 +55,7 @@ pub fn total_area(shapes: &[Box<dyn Shape>]) -> f64 {
 }
 
 pub fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {
-    let mut best = items[0];
+    let mut best = items[0]; // Copy lets us take a value out of the slice
     for &item in items {
         if item > best {
             best = item;

@@ -11,6 +11,28 @@ hints:
   - "`make_adder(n)` returns `impl Fn(i32) -> i32`: `move |x| x + n`. `apply_n`: `let mut x = x; for _ in 0..times { x = f(x); } x`."
 ---
 
+## What you'll learn
+
+Most loops over a collection keep some items, change them and gather the
+result. Iterator chains say that in one line, with no index to get wrong,
+and run as fast as the loop.
+
+After this lesson you can:
+
+- write closures, and tell `Fn`, `FnMut` and `FnOnce` apart;
+- return a closure from a function with `move`;
+- build chains of adapters (`map`, `filter`) ended by a consumer
+  (`collect`, `sum`, `count`);
+- carry a running value with `fold` and `scan`.
+
+Builds on: lesson 10, *Traits* (bounds and default methods), lesson 9,
+*Vec, String and HashMap*, and lesson 5, *Borrowing and slices*.
+
+This lesson covers closures and iterator chains. It does not cover writing
+your own iterator type or lifetimes on references (lesson 12, *Generics
+and lifetimes*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -92,14 +114,14 @@ let squares: Vec<i32> = (1..=5).filter(|n| n % 2 == 1).map(|n| n * n).collect();
 The chain reads as a sentence: from 1 to 5, keep the odd ones, square them,
 collect them. There is no mutable vector, no `push`, and no index to get
 wrong. Rust programmers write this style all the time, and it compiles to
-code as fast as the loop. It needs two ideas: **closures**, the small
-functions in `|n| ...`, and **iterators**, the things that produce values one
-by one. Closures first.
+code as fast as the loop. It needs two ideas. **Closures** are the small
+functions in `|n| ...`; **iterators** produce values one by one. Closures
+first.
 
 ## Closures
 
-A **closure** is a function without a name, written inline, that you can
-store in a variable or pass to another function:
+A **closure** is a function without a name, written inline. You can store it
+in a variable or pass it to another function:
 
 ```rust
 let double = |x: i32| x * 2;
@@ -126,6 +148,9 @@ is_big(11)                             // true
 ```
 
 A `fn` written in the same place could not see `threshold`.
+
+> Try it: predict `is_big(10)`. Then predict what happens if you write
+> `let threshold = 0;` after `is_big` is defined, and call `is_big(5)`.
 
 ::drill 1
 
@@ -156,11 +181,11 @@ consume();
 ```
 
 (A fragment; `drop` takes a value and drops it on the spot.) These are the
-ownership and borrowing rules of lessons 4 and 5, applied to closures: while
+ownership and borrowing rules of lessons 4 and 5, applied to closures. While
 `tick` holds `&mut count`, nothing else may use `count`.
 
 A function that takes a closure says which kind it accepts, as a trait bound
-(lesson 10):
+(lesson 10, *Traits*):
 
 ```rust
 fn twice<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
@@ -171,8 +196,8 @@ twice(|n| n + 3, 1);    // 7: (1 + 3) + 3
 
 `F: Fn(i32) -> i32` reads "`F` is any closure (or function) that takes an
 `i32`, returns an `i32`, and can be called repeatedly". Asking for `FnMut`
-instead would also accept closures that change state, and `FnOnce` would
-accept every closure but allow only one call.
+would also accept closures that change state. `FnOnce` would accept every
+closure, but allow only one call.
 
 ### move, and returning closures
 
@@ -202,8 +227,8 @@ help: to force the closure to take ownership of `n` (and any other referenced va
 
 The closure only reads `n`, so it borrows it. But `n` is a parameter of
 `make_adder`, dropped when `make_adder` returns, and the closure lives on
-after that: it would hold a reference to nothing (lesson 5's dangling
-reference). `move` in front of the closure makes it take its captured
+after that. It would hold a reference to nothing, the dangling reference of
+lesson 5. `move` in front of the closure makes it take its captured
 variables **by value**, so it carries its own copy of `n`:
 
 ```rust
@@ -215,8 +240,9 @@ add5(10)       // 15
 ```
 
 `move` decides *how* variables are captured, not what the closure does with
-them; this one still only reads `n`, so it is still `Fn`. You also need
-`move` when handing a closure to a new thread (Advanced track).
+them. This one still only reads `n`, so it is still `Fn`. You also need
+`move` when handing a closure to a new thread (Advanced lesson 1,
+*Threads*).
 
 ::drill 2
 
@@ -235,8 +261,8 @@ trait Iterator {
 
 (How the standard library defines it, shortened.) Each call to `next` gives
 `Some(value)`, until the sequence is over and it gives `None`. Every other
-iterator method (`map`, `filter`, `sum`, more than seventy of them) is a
-default method built on `next`, the pattern of lesson 10.
+iterator method, more than seventy such as `map`, `filter` and `sum`, is a
+default method built on `next`.
 
 A `for` loop is itself written on top of this. `for x in v { ... }` turns `v`
 into an iterator and is roughly:
@@ -248,8 +274,8 @@ while let Some(x) = iter.next() {
 }
 ```
 
-`while let` is `if let` (lesson 7) in a loop: keep going as long as the
-pattern fits.
+`while let` is `if let` (lesson 7, *Enums and match*) in a loop: keep going
+as long as the pattern fits.
 
 Collections give you iterators in three flavours, which differ in ownership:
 
@@ -278,8 +304,8 @@ Iterator methods come in two groups:
   `position`, `for_each`.
 
 Adapters are **lazy**: they do nothing on their own. They only describe the
-work, and the work happens when a consumer pulls the values through. A
-chain without a consumer computes nothing, and the compiler warns about it:
+work, and the work happens when a consumer pulls the values through. A chain
+without a consumer computes nothing, and the compiler warns about it:
 
 ```rust
 v.iter().map(|n| n * 2);
@@ -310,19 +336,22 @@ chain:
 Each value goes all the way through before the next starts; no in-between
 vector is built.
 
-`collect` can build many kinds of collection, so it must be told which:
-annotate the variable (`let squares: Vec<i32> = ...`) or name it on the call,
-`.collect::<Vec<_>>()`. It can also build a `String` from `char`s, a
+`collect` can build many kinds of collection, so it must be told which.
+Annotate the variable (`let squares: Vec<i32> = ...`) or name it on the
+call, `.collect::<Vec<_>>()`. It can also build a `String` from `char`s, a
 `HashMap` from pairs, or a `HashSet`.
+
+> Try it: predict `(1..=10).filter(|n| n % 3 == 0).map(|n| n * 10).sum::<i32>()`.
+> Then remove `.sum::<i32>()` and read the warning.
 
 ::drill 5 6
 
 ## References in closures
 
 `v.iter()` produces `&i32`. `filter` then hands its closure a reference to
-each item, so it can look without taking it, which makes the closure's
+each item, so it can look without taking it. That makes the closure's
 parameter a `&&i32`, a reference to a reference. Compare it with a number
-directly and the compiler says so:
+directly, and the compiler says so:
 
 ```rust
 v.iter().filter(|n| n > 1)
@@ -344,16 +373,16 @@ v.iter().copied().filter(|n| *n > 1)   // copied() turns each &i32 into an i32 f
 ```
 
 (Each a fragment.) `map` gives its closure the item itself, not a reference
-to it, so after `v.iter()`, `map(|n| n * 2)` sees one `&i32`, and arithmetic
-works on that directly. When in doubt, write the simple version and let the
+to it. So after `v.iter()`, `map(|n| n * 2)` sees one `&i32`, and arithmetic
+works on that directly. When in doubt, write the plain version and let the
 `expected ..., found ...` message tell you how many `&` there are.
 
 ::drill 7 8
 
 ## fold
 
-`fold` is the general consumer: it carries a running value, the
-**accumulator**, through the sequence. You give it a starting value and a
+`fold` is the general consumer. It carries a running value, the
+**accumulator**, through the sequence. You give it a starting value, and a
 closure that combines the accumulator with each item:
 
 ```rust
@@ -369,12 +398,12 @@ let product = (1..=5).fold(1, |acc, n| acc * n);   // 120
 | 5 | 24 | 120 |
 
 `sum`, `count` and `max` are all special cases of `fold`. `scan` is its
-adapter cousin: it carries an accumulator too, but produces each intermediate
-value as it goes, instead of only the final one.
+adapter cousin. It carries an accumulator too, but produces each
+intermediate value as it goes, instead of only the final one.
 
 ::drill 9
 
-## Run it
+## Optional: run it
 
 ```rust
 fn twice<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
@@ -435,18 +464,37 @@ closure ran twice and never saw `3`.
 
 ## Your turn
 
-In `src/lib.rs`, preferably with iterator chains rather than `for` loops:
+In `src/lib.rs`, write these, preferably with iterator chains rather than
+`for` loops:
 
-- `evens_squared(nums)`: the squares of the even numbers, in their original
-  order: `[1, 2, 3, 4, -6]` gives `[4, 16, 36]` (negative even numbers count)
-- `count_long_words(text, min_len)`: how many whitespace-separated words have
-  **at least** `min_len` bytes (`.len()`): in `"a quick brown fox jumps"`,
-  three words have 5 or more
-- `running_totals(nums)`: each item is the sum of everything up to and
-  including that position: `[1, 2, 3, 4]` becomes `[1, 3, 6, 10]`; an empty
-  slice gives an empty vector
-- `make_adder(n)`: returns a closure that adds `n` to its argument (the
-  starter already has the `move`)
-- `apply_n(f, times, x)`: calls `f` on `x`, then on the result, `times` times
-  in all: `apply_n(|x| x * 2, 10, 1)` is 1024, and `times` 0 gives `x`
-  unchanged
+- `evens_squared(nums)` returns the squares of the even numbers, in their
+  original order: `[1, 2, 3, 4, -6]` gives `[4, 16, 36]`. Negative even
+  numbers count.
+- `count_long_words(text, min_len)` returns how many whitespace-separated
+  words have **at least** `min_len` bytes (`.len()`). In
+  `"a quick brown fox jumps"`, three words have 5 or more.
+- `running_totals(nums)` returns a vector whose each item is the sum of
+  everything up to and including that position: `[1, 2, 3, 4]` becomes
+  `[1, 3, 6, 10]`. An empty slice gives an empty vector.
+- `make_adder(n)` returns a closure that adds `n` to its argument. The
+  starter already has the `move`.
+- `apply_n(f, times, x)` calls `f` on `x`, then on the result, `times` times
+  in all, and returns the last result. `apply_n(|x| x * 2, 10, 1)` returns
+  1024, and `times` 0 returns `x` unchanged.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- A closure, `|x| expr`, is an inline function that can capture variables
+  around it. How it captures makes it `Fn`, `FnMut` or `FnOnce`.
+- `move` makes a closure own what it captures, which a returned closure
+  needs: `move |x| x + n`.
+- Adapters such as `map` and `filter` are lazy; nothing runs until a
+  consumer such as `collect`, `sum` or `count` pulls the values.
+- `fold` carries an accumulator to one result; `scan` gives every
+  intermediate value.
+
+Next: lesson 12, *Generics and lifetimes*, writes generic types of your own
+and explains how long a reference may live.

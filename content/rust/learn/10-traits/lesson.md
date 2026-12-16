@@ -11,6 +11,29 @@ hints:
   - "`total_area(shapes: &[Box<dyn Shape>])`: loop and add `shape.area()`. `largest<T: PartialOrd + Copy>`: keep the biggest seen so far, starting from `items[0]`."
 ---
 
+## What you'll learn
+
+Often a function should work for several types, as long as each one can do
+a certain thing. A trait names that ability, so one function can serve them
+all.
+
+After this lesson you can:
+
+- define a trait and implement it for your own types;
+- give a trait a default method built on its required ones;
+- write a generic function with a trait bound, such as
+  `T: PartialOrd + Copy`;
+- store different types in one `Vec<Box<dyn Trait>>`, and implement
+  `Display`.
+
+Builds on: lesson 6, *Structs and methods* (`impl` blocks, `&self`), and
+lesson 4, *Ownership* (`Copy` and `Clone`).
+
+This lesson covers traits and trait objects. It does not cover generic
+structs and lifetimes (lesson 12, *Generics and lifetimes*) or `Box` in
+depth (Intermediate lesson 5, *Smart pointers*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -76,13 +99,13 @@ again, with examples, where the lesson uses it.
 Say you have a `Circle`, a `Square` and a `Triangle`, and want one function
 that prints the area of any of them. The function needs to know only one
 thing about its argument: that it *has* an area. A **trait** names a set of
-abilities like that ("can report its area", "can be printed", "can be
-compared"), and each type says, separately, that it has them and how.
-Traits are close to **interfaces** in Java, C# or Go.
+abilities like that, such as "can report its area" or "can be printed". Each
+type says, separately, that it has them and how. Traits are close to
+**interfaces** in Java, C# or Go.
 
-You have used traits since lesson 4 without writing one: `Copy`, `Clone`,
-`Debug` and `PartialEq` are all traits, and `#[derive]` implements them for
-you. This lesson shows how to define your own and implement them by hand.
+You have used traits since lesson 4, *Ownership*, without writing one.
+`Copy`, `Clone`, `Debug` and `PartialEq` are all traits, and `#[derive]`
+implements them for you. This lesson shows how to define your own and implement them by hand.
 
 ## Defining and implementing a trait
 
@@ -93,7 +116,7 @@ trait Speak {
 ```
 
 (A fragment.) The trait lists method **signatures**, ending in `;` with no
-body: anything that wants to be `Speak` must provide a `speak` method that
+body. Anything that wants to be `Speak` must provide a `speak` method that
 takes `&self` and returns a `String`. Implementing it for a type is an
 `impl Trait for Type` block:
 
@@ -138,8 +161,8 @@ The `...` stands for skipped source lines between the two that matter: line
 give it.
 
 One rule to know now: to call a trait's method, the trait must be in scope.
-Within one file it always is; across modules you `use` it (the modules
-lesson comes next, in the Intermediate track).
+Within one file it always is; across modules you `use` it (Intermediate
+lesson 1, *Modules and visibility*).
 
 ::drill 1 2
 
@@ -158,12 +181,15 @@ trait Speak {
 }
 ```
 
-`Dog.shout()` now works without `Dog` writing anything more: the default
-calls `self.speak()`, which is `Dog`'s own `speak`, and turns `"woof"` into
-`"WOOF!"`. This is a useful pattern: implementers write one small required
-method, and the trait builds the rest on top of it. The standard `Iterator`
-trait works that way: implement `next` and get `map`, `filter`, `sum` and
-dozens more (lesson 11).
+This is a **default method**. `Dog.shout()` now works without `Dog` writing
+anything more. The default calls `self.speak()`, which is `Dog`'s own
+`speak`, and turns `"woof"` into `"WOOF!"`. Implementers write one small
+required method, and the trait builds the rest on top of it. The standard
+`Iterator` trait works that way: implement `next` and get `map`, `filter`,
+`sum` and dozens more (lesson 11, *Iterators and closures*).
+
+> Try it: predict what `Robot { id: 7 }.shout()` returns. Then picture
+> `Robot` writing its own `shout`: which version runs?
 
 ::drill 3
 
@@ -179,7 +205,7 @@ fn announce<T: Speak>(thing: &T) -> String {
 }
 ```
 
-and the short form, for the common simple case, says the same:
+The short form says the same for the common case:
 
 ```rust
 fn announce(thing: &impl Speak) -> String {
@@ -187,10 +213,10 @@ fn announce(thing: &impl Speak) -> String {
 }
 ```
 
-Inside `announce`, the bound is the *only* thing known about `thing`: you
-may call `speak` (and `shout`) on it, and nothing else. In return, any
-type that implements `Speak` can be passed. Pass one that does not, and the
-error names both the type and the bound it fails:
+Inside `announce`, the bound is the *only* thing known about `thing`. You
+may call `speak` and `shout` on it, and nothing else. In return, any type
+that implements `Speak` can be passed. Pass one that does not, and the error
+names both the type and the bound it fails:
 
 ```text
 error[E0277]: the trait bound `Cat: Speak` is not satisfied
@@ -233,16 +259,19 @@ help: consider restricting type parameter `T` with trait `PartialOrd`
 
 `T` could be any type at all, including ones that cannot be compared, so `>`
 is not allowed. `PartialOrd` is the trait behind `<` and `>`. Add it, and the
-next error is about `let mut big = items[0];`: copying a value out of the
-slice needs `Copy` (lesson 4). Bounds combine with `+`, so the full signature
-is `fn largest<T: PartialOrd + Copy>(items: &[T]) -> T`: "comparable, and
-cheap to copy", exactly what this function needs. It then works for `i32`,
-`f64`, `char` and any other such type.
+next error is about `let mut big = items[0];`. Copying a value out of the
+slice needs `Copy`. Bounds combine with `+`, so the full signature is
+`fn largest<T: PartialOrd + Copy>(items: &[T]) -> T`. That reads
+"comparable, and cheap to copy", exactly what this function needs. It then
+works for `i32`, `f64`, `char` and any other such type.
+
+> Try it: predict whether `largest(&[String::from("a")])` compiles. Which
+> part of the bound does `String` miss?
 
 The compiler turns a generic function into a separate, specialised copy for
 each type it is used with (`largest::<i32>`, `largest::<char>`, ...). This is
-called **static dispatch**: which `speak` to call is settled at compile time,
-so a generic call is as fast as a call written for one type.
+called **static dispatch**. Which `speak` to call is settled at compile
+time, so a generic call is as fast as a call written for one type.
 
 ::drill 4 5
 
@@ -262,12 +291,13 @@ for t in &things {
 Two new pieces:
 
 - `dyn Speak` means "some value of a type that implements `Speak`; which
-  type, we find out while the program runs". The type is not known at compile
-  time, and neither is its size: a `Dog` takes 0 bytes, a `Robot` 4.
+  type, we find out while the program runs". The type is not known at
+  compile time, and neither is its size: a `Dog` takes 0 bytes, a `Robot`
+  4.
 - A vector's slots must all be the same size, so the values cannot go in
   directly. `Box::new(value)` moves a value to the heap and gives back a
-  `Box`, a fixed-size pointer that owns it. (Boxes get a full lesson in the
-  Intermediate track.)
+  `Box`, a fixed-size pointer that owns it. (Boxes get a full lesson,
+  Intermediate lesson 5, *Smart pointers*.)
 
 ```text
  things (Vec on the heap)           each Box points at its own value
@@ -275,13 +305,14 @@ Two new pieces:
  [ Box ] ------------------------>  Robot { id: 7 }
 ```
 
-Each `Box<dyn Speak>` also carries a pointer to the right type's `speak`, so
-`t.speak()` looks up which function to call while the program runs. That is
-**dynamic dispatch**: slightly slower than static dispatch, and the price of
-mixing types.
+Each `Box<dyn Speak>` also carries a pointer to the right type's `speak`.
+So `t.speak()` looks up which function to call while the program runs. That
+is **dynamic dispatch**: slightly slower than static dispatch, and the price
+of mixing types.
 
-When to use which: `impl Trait` / `<T: Trait>` when each call deals with one
-type; `dyn Trait` when one collection or variable must hold different types.
+When to use which: `impl Trait` or `<T: Trait>` when each call deals with
+one type. `dyn Trait` when one collection or variable must hold different
+types.
 
 ::drill 6
 
@@ -309,15 +340,15 @@ impl fmt::Display for Robot {
 }
 ```
 
-`fmt` is the one required method. `f` is where the text goes, and `write!`
-works like `format!`, but writes into `f` and returns a `fmt::Result` saying
-whether that worked, which `fmt` passes straight back. In return, `{}` works
-for `Robot`, and so does `.to_string()`: the standard library implements
+`fmt` is the one required method. `f` is where the text goes. `write!` works
+like `format!`, but writes into `f` and returns a `fmt::Result` saying
+whether that worked; `fmt` passes it straight back. In return, `{}` works
+for `Robot`, and so does `.to_string()`. The standard library implements
 `to_string` for every type that implements `Display`.
 
 ::drill 7 8 9
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::fmt;
@@ -395,18 +426,37 @@ running. The same `largest` worked for integers, floats and characters.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- Implement `Shape` for `Circle` (area π × radius², name `"circle"`) and
-  `Square` (area side², name `"square"`)
-- Give the `Shape` trait a **default** method `describe()` returning
-  `"<name> with area <area>"`, the area rounded to 2 decimals (`{:.2}`):
-  `"square with area 4.00"`, `"circle with area 3.14"`. Write it once, in the
-  trait, not in each `impl`.
-- Implement `Display` for `Square`, printing `Square(<side>)`. The side is an
-  `f64`, and `{}` prints `2.0` as `2` and `1.5` as `1.5`, which is exactly
-  what is wanted: `Square(2)`, `Square(1.5)`.
-- `total_area(shapes)`: the sum of all areas in a mixed list of boxed shapes;
-  `0.0` for an empty list
-- `largest(items)`: the largest item of a non-empty slice, for any type that
-  is `PartialOrd + Copy`, as shown above
+- `impl Shape for Circle`: `area` returns π × radius², and `name` returns
+  `"circle"`. `impl Shape for Square`: `area` returns side², and `name`
+  returns `"square"`.
+- A **default** method `describe()` in the `Shape` trait. It returns
+  `"<name> with area <area>"`, with the area rounded to 2 decimals
+  (`{:.2}`): `"square with area 4.00"` or `"circle with area 3.14"`. Write
+  it once, in the trait, not in each `impl`.
+- `impl Display for Square`, printing `Square(<side>)`. The side is an
+  `f64`, and `{}` prints `2.0` as `2` and `1.5` as `1.5`, as wanted:
+  `Square(2)` and `Square(1.5)`.
+- `total_area(shapes)` returns the sum of all areas in a mixed list of boxed
+  shapes, and `0.0` for an empty list.
+- `largest(items)` returns the largest item of a non-empty slice, for any
+  type that is `PartialOrd + Copy`, as in the section *Traits as bounds*.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- A trait lists method signatures; `impl Trait for Type` supplies them, and
+  the compiler names any method left out.
+- A default method is written once in the trait and built on the required
+  methods; any implementer may override it.
+- A bound such as `T: PartialOrd + Copy` says what a generic function needs
+  from its type. Generic calls use static dispatch.
+- `Vec<Box<dyn Trait>>` holds different types and picks each method while
+  running (dynamic dispatch). Implementing `Display` gives `{}` and
+  `to_string`.
+
+Next: lesson 11, *Iterators and closures*, uses the `Iterator` trait and
+small inline functions to process collections.

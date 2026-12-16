@@ -1,4 +1,5 @@
 pub fn celsius_to_fahrenheit(c: f64) -> f64 {
+    // Float literals throughout: 9 / 5 in integers would be 1.
     c * 9.0 / 5.0 + 32.0
 }
 
@@ -8,6 +9,7 @@ pub fn seconds_to_hms(total: u32) -> (u32, u32, u32) {
 }
 
 pub fn average(a: i32, b: i32) -> f64 {
+    // Convert first: a + b in i32 overflows near i32::MAX.
     (a as f64 + b as f64) / 2.0
 }
 

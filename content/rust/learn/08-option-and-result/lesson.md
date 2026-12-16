@@ -11,6 +11,27 @@ hints:
   - "`safe_divide(a, b)`: `if b == 0 { None } else { Some(a / b) }`, or use `a.checked_div(b)`."
 ---
 
+## What you'll learn
+
+Almost every program has to handle a value that might be missing and an
+operation that might fail. Rust puts both in the type, so the compiler
+makes sure you deal with them.
+
+After this lesson you can:
+
+- return `Option` for "might be missing" and `Result` for "might fail";
+- take the value out with `match`, `unwrap_or`, `map` and, in tests,
+  `unwrap`;
+- pass an error up to the caller with the `?` operator;
+- turn one error type into another with `map_err`.
+
+Builds on: lesson 7, *Enums and match*: `Option` and `Result` are enums.
+
+This lesson covers `Option`, `Result` and `?`. It does not cover designing
+your own error types (Intermediate lesson 2, *Designing errors*) or closures
+in depth (lesson 11, *Iterators and closures*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -76,17 +97,17 @@ there?" (no user with that name, no even number in the list) and "what if it
 fails?" (the text is not a number, the file does not exist).
 
 Many languages answer the first with **null**: a special value meaning
-"nothing", which every reference might secretly be. Forget to check for it
-and the program crashes, at run time, wherever the null finally gets used.
+"nothing", which every reference might secretly be. Forget to check for it,
+and the program crashes at run time, wherever the null finally gets used.
 Tony Hoare, who introduced null in 1965, later called it his "billion-dollar
-mistake". The second question is usually answered with **exceptions**, which
-jump out of the function, invisible in its signature, so a reader cannot
+mistake". The second question is usually answered with an **exception**. It
+jumps out of the function, invisible in its signature, so a reader cannot
 tell which calls may fail.
 
-Rust has neither. Instead, two ordinary enums from the standard library,
-built exactly like the enums of the last lesson, make "might be missing" and
-"might fail" part of a function's **type**. The caller can see them in the
-signature, and the compiler will not let them forget.
+Rust has neither. Instead, two ordinary enums from the standard library make
+"might be missing" and "might fail" part of a function's **type**. They are
+built exactly like the enums of lesson 7, *Enums and match*. The caller can
+see them in the signature, and the compiler will not let them forget.
 
 ## Option
 
@@ -98,11 +119,11 @@ enum Option<T> {
 ```
 
 (This is how the standard library defines it; you do not write it
-yourself.) The `<T>` means `Option` works for any type `T`: an
-`Option<i32>` holds either `Some(an i32)` or `None`, an `Option<String>`
-either `Some(a String)` or `None`. (Writing such generic types yourself is
-lesson 12.) `Option`, `Some` and `None` are so common that they are always
-in scope; you write `Some(3)`, not `Option::Some(3)`.
+yourself.) The `<T>` means `Option` works for any type `T`. An `Option<i32>`
+holds either `Some(an i32)` or `None`; an `Option<String>` holds either
+`Some(a String)` or `None`. (Writing such generic types yourself is lesson
+12, *Generics and lifetimes*.) `Option`, `Some` and `None` are always in
+scope, so you write `Some(3)`, not `Option::Some(3)`.
 
 ```rust
 fn first_even(nums: &[i32]) -> Option<i32> {
@@ -134,6 +155,9 @@ let doubled = n * 2;      // error[E0369]: cannot multiply `Option<i32>` by `{in
 With null, `n * 2` would compile and fail on the day the list had no even
 number. Here it cannot compile, so that day never comes.
 
+> Try it: predict what `first_even(&[])` and `first_even(&[7, 8, 9, 10])`
+> return. Then write the `match` that prints a message for each case.
+
 ::drill 1
 
 ## Result
@@ -157,16 +181,16 @@ match "42".parse::<i32>() {
 }
 ```
 
-(`parse::<i32>()` names the target type directly; this `::<...>` syntax is
-the same one `collect` used in lesson 3.) A `ParseIntError` prints as a
-human-readable reason, such as `invalid digit found in string`.
+(`parse::<i32>()` names the target type directly. This `::<...>` syntax is
+the same one `collect` used in lesson 3, *Control flow*.) A `ParseIntError`
+prints as a human-readable reason, such as `invalid digit found in string`.
 
 ::drill 2
 
 ## Taking the value out: unwrap and expect
 
-The quickest way to get the value out is `unwrap()`: it gives the value
-inside `Some` or `Ok`, and on `None` or `Err` it **panics**, stopping the
+The quickest way to get the value out is `unwrap()`. It gives the value
+inside `Some` or `Ok`. On `None` or `Err` it **panics**, stopping the
 program:
 
 ```rust
@@ -181,16 +205,17 @@ thread 'main' (4242) panicked at src/main.rs:2:30:
 called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
 ```
 
-The panic message says which thread failed (the number in brackets is its
-ID, different on every run), where (`src/main.rs`, line 2, column 30) and why (it
-prints the `Err` value in debug form). `expect("message")` does the same but
-puts your own message first, so `.expect("age must be a number")` explains
-the failure in words.
+The panic message says which thread failed; the number in brackets is its
+ID, different on every run. It says where (`src/main.rs`, line 2, column 30)
+and why, printing the `Err` value in debug form. `expect("message")` does the
+same but puts your own message first. So `.expect("age must be a number")`
+explains the failure in words.
 
 `unwrap` and `expect` are fine in tests, in quick experiments, and where a
-failure would really be a bug in your own program. For anything that can
-happen in normal use (a user typing text instead of a number), crashing is
-the wrong answer: handle it with `match`, the helpers below, or `?`.
+failure would really be a bug in your own program. Some failures happen in
+normal use, such as a user typing text instead of a number. Crashing is the
+wrong answer there: handle them with `match`, the methods in the next
+section, or `?`.
 
 ## Handy methods
 
@@ -206,9 +231,13 @@ res.map_err(|e| e.to_string())   // change the error, keep the Ok value
 ```
 
 (Calls on some `opt: Option<i32>` and `res: Result<i32, ...>`.) `|n| n * 2`
-is a **closure**: a small function written inline, taking `n` and returning
-`n * 2`. Closures get a lesson of their own (11); for now, read `|x| expr` as
-"given `x`, produce `expr`".
+is a **closure**, a small function written inline. It takes `n` and returns
+`n * 2`. Closures get a lesson of their own, lesson 11, *Iterators and
+closures*. For now, read `|x| expr` as "given `x`, produce `expr`".
+
+> Try it: predict `Some(3).map(|n| n + 1)`, `None::<i32>.unwrap_or(7)` and
+> `"x".parse::<i32>().ok()`. Check them against the program in *Optional:
+> run it*, which uses the same methods.
 
 ::drill 3 4 5 6 7 8 9
 
@@ -230,7 +259,8 @@ fn double_string(s: &str) -> Result<i32, ParseIntError> {
 ```
 
 That `match`, "give me the value, or return the error", is so common that it
-has its own operator. `?` after a `Result` means exactly that:
+has its own operator, **the `?` operator**. `?` after a `Result` means
+exactly that:
 
 ```rust
 fn double_string(s: &str) -> Result<i32, ParseIntError> {
@@ -240,14 +270,14 @@ fn double_string(s: &str) -> Result<i32, ParseIntError> {
 ```
 
 On `Ok(v)`, the expression `s.parse()?` is `v`. On `Err(e)`, the function
-returns `Err(e)` immediately, and the lines below never run. The error
+returns `Err(e)` immediately, and the lines after it never run. The error
 **propagates** (is passed up) to the caller, who can deal with it or pass it
 up again with their own `?`.
 
-The full version is a little more than the `match` above: `?` returns
-`Err(From::from(e))`, converting the error to the function's error type when
-a conversion is defined. When none is, you get an error like this one, from
-a function returning `Result<i32, String>`:
+`?` does a little more than that `match`. It returns `Err(From::from(e))`,
+converting the error to the function's error type when a conversion is
+defined. When none is, you get an error like this one, from a function
+returning `Result<i32, String>`:
 
 ```text
 error[E0277]: `?` couldn't convert the error to `String`
@@ -265,7 +295,8 @@ error[E0277]: `?` couldn't convert the error to `String`
 The fix is to convert the error yourself before the `?`:
 `s.parse().map_err(|e: ParseIntError| e.to_string())?`, or with your own
 message, `map_err(|_| format!("not a number: {s}"))?`. (`From` is a trait,
-lesson 10; the intermediate error-handling lesson builds on this.)
+lesson 10, *Traits*; Intermediate lesson 2, *Designing errors*, builds on
+this.)
 
 Two more rules:
 
@@ -277,7 +308,7 @@ Two more rules:
 
 ::drill 10
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::num::ParseIntError;
@@ -320,28 +351,51 @@ Ok(42) Err("invalid digit found in string")
 None 0
 ```
 
-Line by line: `[1, 3]` has no even number, so `None`; `"4x"` failed to
-parse and the `Err` arm printed the reason; `unwrap_or` supplied the 0 for
-`None`; `double_string("x")` returned early at the `?`, and `map_err` turned
-its `ParseIntError` into a `String`; finally, `.ok()` of an `Err` is `None`,
-and the default for `i32` is 0. (`.clone()` is there because `.ok()` takes
-the `Result` by value, and the next call still needs it.)
+Line by line:
+
+- `[1, 3]` has no even number, so `None`.
+- `"4x"` failed to parse, and the `Err` arm printed the reason.
+- `unwrap_or` supplied the 0 for `None`.
+- `double_string("x")` returned early at the `?`, and `map_err` turned its
+  `ParseIntError` into a `String`.
+- `.ok()` of an `Err` is `None`, and the default for `i32` is 0. `.clone()`
+  is there because `.ok()` takes the `Result` by value, and the next call
+  still needs it.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `find_index(items, target)`: the position of the first item equal to
-  `target`, as `Some(position)`, or `None` if it is not there
-- `parse_age(s)`: turn text into an age as `Result<u8, String>`:
+- `find_index(items, target)` returns the position of the first item equal
+  to `target`, as `Some(position)`, or `None` if it is not there.
+- `parse_age(s)` returns the text as an age, a `Result<u8, String>`:
   - ignore whitespace around the number: `" 7\n"` is `Ok(7)`;
   - text that is not a whole number gives `Err("not a number: <text>")`, for
     example `"not a number: forty"` and `"not a number: 4.5"`;
   - a whole number outside 0 to 150 gives `Err("out of range: <n>")`: both
     `"151"` and `"-3"` are out of range, not "not a number". Parse into a
     signed type wide enough for both, such as `i64`, then check the range.
-- `add_strings(a, b)`: parse both (ignoring surrounding whitespace) as `i64`
-  and return their sum, passing any `ParseIntError` up unchanged with `?`:
-  `add_strings("1", "two")` returns the very error `"two".parse::<i64>()`
-  gives
-- `safe_divide(a, b)`: `Some(a / b)`, or `None` when `b` is 0
+- `add_strings(a, b)` parses both as `i64`, ignoring surrounding
+  whitespace, and returns `Ok` of their sum. It passes any `ParseIntError`
+  up unchanged with `?`: `add_strings("1", "two")` returns the very error
+  `"two".parse::<i64>()` gives.
+- `safe_divide(a, b)` returns `Some(a / b)`, or `None` when `b` is 0.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- `Option<T>` is `Some(value)` or `None`; `Result<T, E>` is `Ok(value)` or
+  `Err(error)`. Neither can be used as the value inside until you handle the
+  other case.
+- `unwrap` and `expect` panic on `None` or `Err`: fine in tests, wrong for
+  failures that happen in normal use.
+- `unwrap_or`, `map`, `ok` and `map_err` handle the common cases without a
+  full `match`.
+- `?` gives the value inside `Ok` or `Some`, or returns the error to the
+  caller at once. It works only in a function that returns `Result` or
+  `Option`.
+
+Next: lesson 9, *Vec, String and HashMap*, stores many values in `Vec`, `String` and
+`HashMap`.

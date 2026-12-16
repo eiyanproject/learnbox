@@ -8,7 +8,29 @@ hints:
   - "`todo!()` compiles but panics when it runs. Replace it with an expression that produces a `String`."
   - "`format!` works like `println!` but returns the text: `format!(\"Hello, {name}!\")`."
   - "For `banner`, `\"=\".repeat(title.len())` makes the line. Join the three parts with `\\n` in one `format!`."
+  - "`banner` in full: `let line = \"=\".repeat(title.len()); format!(\"{line}\\n{title}\\n{line}\")`."
 ---
+
+## What you'll learn
+
+Rust checks a whole program before it runs, so the first skill is building a
+project and reading what the compiler tells you.
+
+After this lesson you can:
+
+- build and run a cargo project with `cargo build`, `cargo run` and
+  `cargo check`;
+- read a compiler error from its first line down to its `help:`;
+- write a function with typed parameters that returns its last expression;
+- build text with `format!` and print it with `println!`.
+
+Builds on: nothing. This is the first Rust lesson. If you have done the
+Python track, the ideas will be familiar and the rules stricter.
+
+This lesson covers projects, functions and text. It does not cover
+variables and number types (lesson 2, *Variables and types*) or who owns a
+`String` (lesson 4, *Ownership*).
+
 
 ## Chapter 0: the words in this lesson
 
@@ -86,12 +108,12 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Rust is a **compiled** language: a program called the compiler, `rustc`,
+Rust is a **compiled language**: a program called the compiler, `rustc`,
 translates your source code into a native program before anything runs. You
 rarely call `rustc` yourself. Rust projects are built with **cargo**, the
 build tool and package manager, which runs the compiler for you, fetches
-libraries (Rust calls them **crates**) and runs tests. This workspace is
-already a cargo project:
+libraries and runs tests. A Rust package is a **crate**. This workspace is
+already a cargo project, described by its `Cargo.toml`:
 
 ```text
 Cargo.toml        name, version, dependencies
@@ -99,7 +121,7 @@ src/lib.rs        a library: functions other code can use
 src/main.rs       a binary: the program `cargo run` starts
 ```
 
-A **library** crate is code for other code to call; a **binary** crate is a
+A **library crate** is code for other code to call; a **binary crate** is a
 program you can run. This project has both: `main.rs` is a small program
 that calls the functions in `lib.rs`, and the tests call them too.
 
@@ -112,9 +134,12 @@ $ cargo run        # compile if needed, then run src/main.rs
 $ cargo check      # type-check without producing a binary: fastest feedback
 ```
 
-Unlike Python, nothing runs until the whole program compiles. That sounds
-like a burden, and it is the main thing Rust gives you: whole classes of bug
+Unlike Python, nothing runs until the whole program compiles. That can feel
+like a burden, but it is the main thing Rust gives you. Whole classes of bug
 are caught before the program ever starts.
+
+> Try it: run `cargo run` now. The starter compiles, then stops with a
+> panic at `todo!()`. Which file and line does the message point at?
 
 ### Reading a compiler error
 
@@ -150,12 +175,12 @@ How to read it, from the top:
 3. **The lines with `|`** quote your code. `^^^` marks the spot the error is
    about, and `---` marks something related, each with a short explanation.
 4. **`help:`** suggests a fix, and here it is exactly right: remove the
-   semicolon (the Functions section below explains why).
+   semicolon (the next section, *Functions*, explains why).
 
 For a longer explanation of any error code, with examples, run
 `rustc --explain E0308`. When a message is long, read the first line and the
-`help:` first; they usually hold the key. Read errors all the way through
-like this, and you will find many of them tell you the exact fix.
+`help:` first; they usually hold the key. Many errors, read all the way
+through, tell you the exact fix.
 
 ## Functions
 
@@ -171,13 +196,13 @@ Piece by piece:
 - Every parameter has a type, written after a colon: `a: i32` is a 32-bit
   signed whole number. The return type comes after `->`.
 - The **last expression without a semicolon** is the return value. Adding a
-  `;` turns it into a statement that returns nothing, and the compiler will
-  complain that it expected `i32` and found `()`, the error above.
+  `;` turns it into a statement that returns nothing. The compiler then says
+  it expected `i32` and found `()`: the error in *Reading an error*.
 - `return x;` also exists, for leaving early.
 
-That last rule is Rust's distinction between an **expression**, which
-produces a value (`a + b`), and a **statement**, which does something and
-produces nothing (`a + b;`, or `let x = 5;`). The semicolon turns an
+That last rule is Rust's distinction between two things. An **expression**
+produces a value (`a + b`). A **statement** does something and produces
+nothing (`a + b;`, or `let x = 5;`). The semicolon turns an
 expression into a statement. `()`, said "unit", is the type of "no value",
 which is what a statement gives you.
 
@@ -185,6 +210,10 @@ which is what a statement gives you.
 `main.rs`) live outside `lib.rs`, so everything they call must be `pub`.
 Without it, a test calling `greeting` fails to compile with
 `function greeting is private`.
+
+> Try it: in `src/lib.rs`, add `pub fn add(a: i32, b: i32) -> i32 { a + b; }`
+> with the stray semicolon, and run `cargo check`. Find the `help:` line,
+> fix it, and check again. Then delete `add`.
 
 ::drill 1 2
 
@@ -203,8 +232,8 @@ let line = format!("{name}: {score:>5}");  // same syntax, returns a String
 After a colon comes a **format specification**: `{score:>5}` right-aligns
 the value in 5 characters.
 
-The `!` means these are **macros**, not functions: they are expanded at
-compile time, which is how they check the format string against the values.
+The `!` means these are **macros**, not functions. A macro is expanded at
+compile time, which is how it checks the format string against the values.
 A typo such as `{nmae}` is a compile error, not a surprise at run time.
 `println!` prints the text and a line break; `format!` builds the same text
 and returns it as a `String` instead of printing it.
@@ -258,13 +287,13 @@ word, then a line exactly as long as the word.
 
 ::drill 7 8 9 10
 
-## todo!()
+## Optional: todo!()
 
 `todo!()` is a placeholder that satisfies the compiler and panics if it ever
 runs. The starter uses it so the project compiles before you have written
 anything.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn add(a: i32, b: i32) -> i32 {
@@ -291,12 +320,27 @@ Ana:    92|
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `greeting(name)` returns `"Hello, Ana!"` for `"Ana"`, as a `String`
-- `banner(title)` returns the title between two lines of `=` as long as the
-  title, joined with newlines: `banner("hi")` is `"==\nhi\n=="` (`\n` is a
-  line break inside a string), and `banner("learnbox")` has eight `=` on each
-  line
+- `greeting(name)` returns `"Hello, <name>!"` as a `String`:
+  `greeting("Ana")` returns `"Hello, Ana!"`.
+- `banner(title)` returns the title between two lines of `=`, each as long
+  as the title, joined with line breaks. `banner("hi")` returns
+  `"==\nhi\n=="`, and `banner("learnbox")` has eight `=` on each line.
 
-Then run `cargo run` to see `main.rs` use them, and press **Check**.
+Press **Run** to see `main.rs` print them, then **Check**. You pass when
+every test passes, the drills' tests included.
+
+## Key points
+
+- `cargo build` compiles, `cargo run` compiles and runs, and `cargo check`
+  only type-checks, which is the fastest feedback.
+- Read a compiler error from its first line, then its `-->` location, then
+  its `help:`; `rustc --explain` gives the long version.
+- A function's last expression, with no semicolon, is its return value. A
+  stray `;` makes it a statement that returns `()`.
+- `format!` builds a `String` with `{}` placeholders and `println!` prints
+  one; the compiler checks both format strings.
+
+Next: lesson 2, *Variables and types*, gives values names and meets Rust's
+number types.

@@ -1,5 +1,6 @@
+// One shared 'a: the result lives no longer than the shorter-lived input.
 pub fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
-    if b.len() > a.len() { b } else { a }
+    if b.len() > a.len() { b } else { a } // a tie keeps a
 }
 
 pub struct Stack<T> {
@@ -37,9 +38,10 @@ pub struct Excerpt<'a> {
 }
 
 impl<'a> Excerpt<'a> {
+    // &'a str, not &str: the result borrows the original text, not self.
     pub fn first_sentence(&self) -> &'a str {
         match self.text.find('.') {
-            Some(i) => &self.text[..=i],
+            Some(i) => &self.text[..=i], // ..=i includes the '.'
             None => self.text,
         }
     }

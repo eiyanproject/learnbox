@@ -11,6 +11,29 @@ hints:
   - "`Excerpt::first_sentence(&self) -> &'a str`: find the first `'.'` with `self.text.find('.')` and slice up to and including it; if there is none, return the whole text."
 ---
 
+## What you'll learn
+
+A stack of numbers and a stack of strings should be one type, written
+once. And a function that returns a reference must say where it borrowed
+from. Generics and lifetimes cover both.
+
+After this lesson you can:
+
+- write a generic struct and its `impl<T>` block, and add methods only for
+  some `T` with a bound;
+- read the "missing lifetime specifier" error and fix it with `'a`;
+- tell when lifetime elision fills lifetimes in for you;
+- write a struct that holds a reference, with methods that return data
+  borrowed from the original.
+
+Builds on: lesson 5, *Borrowing and slices* (a reference must not outlive
+its value), and lesson 10, *Traits* (bounds).
+
+This lesson covers generic types and lifetime annotations. It does not
+cover harder lifetime cases, such as several lifetimes on one struct
+(Intermediate lesson 10, *Lifetimes in depth*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -69,20 +92,20 @@ again, with examples, where the lesson uses it.
 ---
 
 This lesson has two parts that look alike on the page, because both are
-written in `<...>` after a name, but answer different questions:
+written in `<...>` after a name. They answer different questions:
 
-- **Generics** answer "which *type*?": write a struct or function once, with
-  a placeholder for a type, and use it with many types.
-- **Lifetimes** answer "borrowed from *where*, and for how long?": when a
+- **Generics** answer "which *type*?". Write a struct or function once,
+  with a placeholder for a type, and use it with many types.
+- **Lifetimes** answer "borrowed from *where*, and for how long?". When a
   function returns a reference, or a struct holds one, say which input it
-  borrows from, so the compiler can check it never outlives that input.
+  borrows from. The compiler then checks it never outlives that input.
 
 ## Generics
 
 Without generics, a pair of numbers and a pair of strings would need two
-nearly identical structs, `PairI32` and `PairStr`, and every bug fixed twice.
-A **type parameter**, conventionally `T`, stands in for "some type, chosen by
-whoever uses this":
+nearly identical structs, `PairI32` and `PairStr`, with every bug fixed
+twice. A **type parameter**, by custom `T`, stands in for "some type, chosen
+by whoever uses this":
 
 ```rust
 struct Pair<T> {
@@ -106,8 +129,8 @@ let q = Pair::new("a", "b");      // Pair<&str>
 
 (A fragment.) Reading the declarations:
 
-- `struct Pair<T>`: "`Pair` has a type parameter `T`"; both fields have that
-  type, so a `Pair` holds two values *of the same type*.
+- `struct Pair<T>`: "`Pair` has a type parameter `T`". Both fields have
+  that type, so a `Pair` holds two values *of the same type*.
 - `impl<T> Pair<T>`: the first `<T>` declares the parameter for this block,
   the second uses it. Read it as "for any type `T`, here are the methods of
   `Pair<T>`".
@@ -115,16 +138,16 @@ let q = Pair::new("a", "b");      // Pair<&str>
   arguments. `Pair::new(1, "b")` does not compile, because `T` cannot be
   `i32` and `&str` at once.
 
-You have used generic types since lesson 8: `Vec<T>`, `Option<T>`,
-`Result<T, E>` and `HashMap<K, V>` are all written this way. As with
-generic functions (lesson 10), the compiler makes a specialised copy for
-each type actually used, so generic code costs nothing at run time.
+You have used generic types since lesson 8, *Option and Result*:
+`Vec<T>`, `Option<T>`, `Result<T, E>` and `HashMap<K, V>` are all written
+this way. As with generic functions, the compiler makes a specialised copy
+for each type actually used. So generic code costs nothing at run time.
 
 ### Bounds on an impl
 
-Inside `impl<T> Pair<T>`, nothing is known about `T`, so `swap` can only move
-the values around; it cannot compare or print them. A separate `impl` block
-can require abilities, with a bound as in lesson 10:
+Inside `impl<T> Pair<T>`, nothing is known about `T`. So `swap` can only
+move the values around; it cannot compare or print them. A separate `impl`
+block can require abilities, with a bound as in lesson 10, *Traits*:
 
 ```rust
 impl<T: PartialOrd + Copy> Pair<T> {
@@ -134,18 +157,21 @@ impl<T: PartialOrd + Copy> Pair<T> {
 }
 ```
 
-`larger` exists only for pairs whose `T` can be compared and copied: a
-`Pair<i32>` has it, and a `Pair<Vec<i32>>` does not (a `Vec` is not `Copy`).
-Every `Pair` still has `new` and `swap`.
+`larger` exists only for pairs whose `T` can be compared and copied. A
+`Pair<i32>` has it, and a `Pair<Vec<i32>>` does not, because a `Vec` is not
+`Copy`. Every `Pair` still has `new` and `swap`.
+
+> Try it: predict which of these compile: `Pair::new(1, 2).larger()`,
+> `Pair::new(1, "b")`, and `Pair::new(String::new(), String::new()).larger()`.
 
 ::drill 1 2 3 4 5
 
 ## Lifetimes
 
 Every reference has a **lifetime**: the stretch of the program during which
-the value it points at is guaranteed to still exist. Lesson 5's second rule,
-"a reference must never outlive the value it points to", is checked with
-lifetimes. Inside one function the compiler works them all out itself, which
+the value it points at is sure to still exist. Lesson 5's second rule, "a
+reference must never outlive the value it points to", is checked with
+lifetimes. Inside one function the compiler works them all out itself. That
 is why you have not needed to write any so far.
 
 It needs help in one situation: a function that takes references and
@@ -173,10 +199,9 @@ help: consider introducing a named lifetime parameter
 
 The `help:` states the problem exactly. The result borrows from `a` or from
 `b`, depending on the lengths, which are only known at run time. A caller
-using the result must know how long it stays valid, which depends on which
-input it came from, and the signature does not say. (In lesson 5, `dangle`
-got the same error number for a different reason: it had no input to borrow
-from at all.)
+must know how long the result stays valid, and that depends on which input
+it came from. The signature does not say. (In lesson 5, `dangle` got the
+same error number for a different reason: it had no input to borrow from.)
 
 The fix, as the `help:` suggests, is a **lifetime parameter**. Lifetime names
 start with an apostrophe, and are usually short: `'a`, `'b`.
@@ -189,19 +214,20 @@ fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
 
 Piece by piece:
 
-- `<'a>` declares a lifetime parameter, just as `<T>` declares a type
+- `<'a>` declares a lifetime parameter, as `<T>` declares a type
   parameter.
 - `a: &'a str` and `b: &'a str` say both inputs are valid for at least the
   span `'a`.
 - `-> &'a str` says the result is valid for that same span `'a`.
 
-Together: "the result lives no longer than the **shorter-lived** of the two
-inputs", the only promise that is true whichever one is returned.
+Together they say: "the result lives no longer than the **shorter-lived**
+of the two inputs". That is the only promise true whichever one is
+returned.
 
 Lifetime annotations do not change how long anything lives. Nothing is kept
-alive longer or dropped earlier. They are a description of a relationship
-that the compiler then **checks** at every call. Here the description catches
-a real bug:
+alive longer or dropped earlier. They describe a relationship, which the
+compiler then **checks** at every call. Here the description catches a real
+bug:
 
 ```rust
 fn main() {
@@ -240,31 +266,34 @@ As a picture of the spans:
 
 Here `result` would actually be `outer`, which is still alive, so this
 program would have worked by luck. The compiler does not run the program to
-find out; it checks the signature's promise, and the promise only covers
+find out. It checks the signature's promise, and the promise only covers
 `'a`. Change the strings so `inner` is longer, and the program would really
-print freed memory. Move the `println!` inside the block and it compiles.
+print freed memory.
+
+> Try it: predict whether it compiles with the `println!` moved inside the
+> inner block, before the `}`. Why does that fix it?
 
 ### Most functions need no annotations
 
-You wrote functions returning references in lesson 5 (`first_word(s: &str)
--> &str`) without any `'a`. That is because of three **lifetime elision**
-rules, which fill in the obvious cases:
+You wrote functions returning references in lesson 5, such as
+`first_word(s: &str) -> &str`, without any `'a`. Three **lifetime elision**
+rules fill in the obvious cases:
 
 1. Each reference parameter gets its own lifetime.
-2. If there is exactly one reference parameter, the result gets its lifetime:
-   the result can only have been borrowed from that one input.
+2. If there is exactly one reference parameter, the result gets its
+   lifetime. The result can only have been borrowed from that one input.
 3. In a method, if one of the parameters is `&self` or `&mut self`, the
    result gets `self`'s lifetime.
 
-`longest` has two reference parameters and no `self`, so no rule decides,
-and you write it yourself.
+`longest` has two reference parameters and no `self`. No rule decides, so
+you write it yourself.
 
 ::drill 6 7 8
 
 ## Structs that hold references
 
-A struct can hold a reference instead of owning its data, but then the
-struct must not outlive what it borrows from. The struct declares a lifetime
+A struct can hold a reference instead of owning its data. Then the struct
+must not outlive what it borrows from. The struct declares a lifetime
 parameter and uses it on the field:
 
 ```rust
@@ -282,20 +311,20 @@ impl<'a> Excerpt<'a> {
 `Excerpt<'a>` reads "an excerpt that borrows from something valid for `'a`".
 In `first_word`, the result is `&'a str`, borrowed from the **original
 text**, not from the `Excerpt`. Writing `&str` there would have used elision
-rule 3 and tied the result to `&self`, the short-lived `Excerpt`. With `'a`,
-the word can outlive the `Excerpt` itself, as the program below shows. The
-exercise's `first_sentence` has the same signature for the same reason, and
-its tests check exactly this.
+rule 3, tying the result to `&self`, the short-lived `Excerpt`. With `'a`,
+the word can outlive the `Excerpt` itself, as *Optional: run it* shows. The
+task's `first_sentence` has the same signature for the same reason, and its
+tests check exactly this.
 
 ## 'static
 
 `'static` is the one lifetime with a built-in name: "valid for the whole
 run of the program". String literals are `&'static str` because their text
-is stored inside the compiled program itself, so it can never be dropped.
-That is why earlier lessons could return `"zero"` or `"small"` as
-`&'static str` without any input to borrow from.
+is stored inside the compiled program itself, so it is never dropped. That
+is why earlier lessons could return `"zero"` or `"small"` as `&'static str`
+without any input to borrow from.
 
-## Run it
+## Optional: run it
 
 ```rust
 struct Pair<T> {
@@ -356,24 +385,45 @@ call
 ```
 
 After `swap`, the pair is `(2, 1)` and the larger is 2. `&str` is `Copy` and
-can be compared, so `Pair<&str>` has `larger` too (`"b"` sorts after `"a"`).
+can be compared, so `Pair<&str>` has `larger` too: `"b"` sorts after
+`"a"`.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `longest(a, b)`: the longer string slice. It does not compile as given: add
-  the lifetime parameter. When both have the same length, return `a`, the
-  first one; the test checks that it is the very same slice (the same place
-  in memory), not merely equal text.
+- `longest(a, b)` returns the longer string slice. It does not compile as
+  given: add the lifetime parameter. When both have the same length, it
+  returns `a`, the first one. The test checks that it is the very same
+  slice (the same place in memory), not merely equal text.
 - A generic `Stack<T>`, a last-in, first-out pile, stored in its `Vec<T>`:
-  - `new()`, an empty stack
-  - `push(item)`, put an item on top
-  - `pop()`, remove and return the top item, `None` when empty
-  - `peek()`, a reference to the top item without removing it, `None` when
-    empty
-  - `len()` and `is_empty()`
-- `Excerpt::first_sentence()`: the text up to and including the first `.`,
-  so `"Rust is fast. It is also safe."` gives `"Rust is fast."`; all of the
-  text if there is no `.`; and borrowed from the original text, so it stays
-  usable after the `Excerpt` is gone
+  - `new()` returns an empty stack;
+  - `push(item)` puts an item on top;
+  - `pop()` removes and returns the top item, or `None` when empty;
+  - `peek()` returns a reference to the top item without removing it, or
+    `None` when empty;
+  - `len()` and `is_empty()` return what their names say.
+- `Excerpt::first_sentence()` returns the text up to and including the first
+  `.`: `"Rust is fast. It is also safe."` gives `"Rust is fast."`. With no
+  `.`, it returns all of the text. The result borrows from the original
+  text, so it stays usable after the `Excerpt` is gone.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- A type parameter `<T>` lets one struct or function serve many types;
+  `impl<T: Bound>` adds methods only for the types that meet the bound.
+- A lifetime `'a` names how long borrowed data stays valid. Annotations
+  describe a relationship the compiler checks; they never change how long
+  anything lives.
+- Elision fills lifetimes in for one reference input, or for `&self`
+  methods. Two reference inputs and a reference result need `'a` written.
+- A struct holding a reference needs a lifetime parameter. Returning
+  `&'a str` from its method ties the result to the original data, not to
+  the struct.
+
+Next: the Intermediate track starts with lesson 1, *Modules and
+visibility*, which splits a crate into modules and decides what each one
+shows.

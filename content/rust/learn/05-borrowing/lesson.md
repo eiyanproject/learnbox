@@ -11,6 +11,25 @@ hints:
   - "`append_greeting(buf: &mut String, name: &str)`: `buf.push_str(\"Hello, \"); buf.push_str(name); buf.push('\\n');`"
 ---
 
+## What you'll learn
+
+Moving a value into every function that looks at it would be tiresome.
+Borrowing lets a function use a value while the caller keeps it.
+
+After this lesson you can:
+
+- lend a value with `&` and lend it for changing with `&mut`;
+- apply the borrowing rule: many readers or one writer, never both;
+- read the E0502 error and see which borrows overlap;
+- take a slice of a string or array, and write functions that take `&str`
+  and `&[T]`.
+
+Builds on: lesson 4, *Ownership* (moves, `clone`, `for x in &v`).
+
+This lesson covers references and slices. It does not cover lifetime
+annotations such as `'a` (lesson 12, *Generics and lifetimes*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -73,9 +92,9 @@ again, with examples, where the lesson uses it.
 Moving a value into every function that wants to look at it would be
 tiresome: the function would have to hand it back every time, or the caller
 would lose it. Instead, you **borrow** it with a reference. It works like
-lending someone a book: they can read it (or, if you allow it, write in
-it), but it is still yours, and they must give it back before you can throw
-it away.
+lending someone a book. They can read it, or write in it if you allow it.
+It is still yours, and they must give it back before you can throw it
+away.
 
 ## References
 
@@ -91,7 +110,7 @@ println!("{name}");       // still ours
 
 (A fragment.) `&name` creates a **reference**: a pointer to `name` that does
 not own it. The parameter type `&String` says "a reference to a `String`".
-The function gets to use the value but not own it, and when the function
+The function gets to use the value but not own it. When the function
 returns, nothing is dropped, because the reference never owned anything.
 Creating a reference is called **borrowing**.
 
@@ -123,7 +142,7 @@ At any moment you can have **either**:
 - any number of shared references `&T`, **or**
 - exactly one mutable reference `&mut T`
 
-but not both. This is checked at compile time and rules out a whole class of
+but not both. This is checked at compile time. It rules out a whole class of
 bugs, such as changing a vector while something else is reading it:
 
 ```rust
@@ -146,26 +165,30 @@ error[E0502]: cannot borrow `v` as mutable because it is also borrowed as immuta
   |                ----- immutable borrow later used here
 ```
 
-Read the three labels top to bottom: a shared borrow starts on line 3, a
+Read the three labels top to bottom. A shared borrow starts on line 3, a
 mutable borrow happens on line 4, and the shared one is still needed on line
-5, so the two overlap.
+5. So the two overlap.
 
 Why is that dangerous? A vector keeps its items in one block of heap
 memory. When it is full, `push` moves everything to a new, bigger block and
-frees the old one. `first` points into the old block, so after the push it
-would point at freed memory, a **dangling reference**. In C or C++ this
+frees the old one. After the push, `first` would point into the freed old
+block: a **dangling reference**. In C or C++ this
 compiles, and reads garbage or crashes at some later moment. The compiler
 refuses.
 
 A borrow lasts until its **last use**, not until the end of the block. Move
-the `println!` above the `push` and the code compiles: `first` is no longer
-used after that line, so its borrow has ended before `push` starts. This is
-called **non-lexical lifetimes**: the borrow's length follows how the
-reference is used, not the block it sits in.
+the `println!` so it runs before the `push`, and the code compiles. `first`
+is no longer used after that line, so its borrow has ended before `push`
+starts. This is called **non-lexical lifetimes**: the borrow's length
+follows how the reference is used, not the block it sits in.
+
+> Try it: put the four lines in a function and run `cargo check` to see
+> E0502. Then move the `println!` up one line, so it comes before the
+> `push`. Predict whether it compiles now, and check.
 
 ## References must always be valid
 
-Let's try to make a reference outlive the value it points to:
+Here is an attempt to make a reference outlive the value it points to:
 
 ```rust
 fn dangle() -> &String {
@@ -183,10 +206,11 @@ error[E0106]: missing lifetime specifier
   = help: this function's return type contains a borrowed value, but there is no value for it to be borrowed from
 ```
 
-The message mentions lifetimes, which are lesson 12. Ignore that part for
-now; the `help:` line holds the key: there is no value for the reference to
-borrow from. The fix is to return the `String` itself, moving ownership out
-to the caller, which the compiler also suggests further down.
+The message mentions lifetimes, which are lesson 12, *Generics and
+lifetimes*. Ignore that part for now; the `help:` line holds the key. There
+is no value for the reference to borrow from. The fix is to return the
+`String` itself, moving ownership out to the caller. The compiler suggests
+that too, further down its message.
 
 To recap, the two rules of references:
 
@@ -204,8 +228,9 @@ let r = &mut x;
 *r += 1;                  // x is now 6
 ```
 
-Method calls and most operators dereference automatically, which is why you
-rarely see `*` except when writing through `&mut`.
+Method calls and most operators **auto-dereference**: they follow the
+reference for you. That is why you rarely see `*` except when writing
+through `&mut`.
 
 ::drill 4 5
 
@@ -225,17 +250,20 @@ let nums = [10, 20, 30, 40];
 let middle: &[i32] = &nums[1..3];    // [20, 30]
 ```
 
-`&str` is a string slice. That is why functions should take `&str` rather than
-`&String`: a `&String`, a string literal and a slice of either all work.
-Likewise, take `&[T]` rather than `&Vec<T>`.
+`&str` is a string slice. That is why functions should take `&str` rather
+than `&String`: a `&String`, a string literal and a slice of either all
+work. Likewise, take `&[T]` rather than `&Vec<T>`.
 
-String slice positions are **bytes**. Slicing in the middle of a multi-byte
-character panics, so find positions with `char_indices()` or `find()` rather
-than guessing.
+> Try it: with `let s = "learnbox";`, predict `&s[..5]`, `&s[5..]` and
+> `&s[2..4]`. Check them with `println!` in a test or a drill box.
+
+String slice positions are **bytes**, so each one is a **byte position**.
+Slicing in the middle of a multi-byte character panics. Find positions with
+`char_indices()` or `find()` rather than guessing.
 
 ::drill 6 7 8 9
 
-## Run it
+## Optional: run it
 
 ```rust
 fn length(s: &String) -> usize {
@@ -285,13 +313,32 @@ hi!
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `first_word(s)`: the text up to the first space, as a slice of `s` (no new
-  `String`): `first_word("hello world")` is `"hello"`. No space means the
-  whole string.
-- `sum(nums)`: the sum of a slice of `i32`, `0` for an empty slice
-- `double_all(nums)`: double every number **in place**, through the mutable
-  slice it is given; it returns nothing
-- `append_greeting(buf, name)`: add the line `Hello, <name>` and a newline to
-  the end of `buf`, keeping what `buf` already holds
+- `first_word(s)` returns the text up to the first space, as a slice of `s`
+  rather than a new `String`: `first_word("hello world")` returns
+  `"hello"`. With no space, it returns the whole string.
+- `sum(nums)` returns the sum of a slice of `i32`, and `0` for an empty
+  slice: `sum(&[1, 2, 3])` returns `6`.
+- `double_all(nums)` doubles every number **in place**, through the mutable
+  slice it is given, and returns nothing.
+- `append_greeting(buf, name)` adds the line `Hello, <name>` and a line
+  break to the end of `buf`, keeping what `buf` already holds. It returns
+  nothing.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- `&value` lends a value without moving it, and `&mut value` lends it for
+  changing; the variable must be `mut` for that.
+- At any moment there are either many `&` references or one `&mut`, never
+  both. A borrow lasts until its last use.
+- A reference can never outlive the value it points to; return an owned
+  value instead.
+- Slices such as `&s[0..5]` and `&nums[1..3]` view part of a sequence
+  without copying. Take `&str` and `&[T]` as parameters.
+
+Next: lesson 6, *Structs and methods*, groups related values into your own
+types.

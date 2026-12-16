@@ -11,6 +11,27 @@ hints:
   - "`scale` changes the rectangle, so it takes `&mut self`. `square(size)` has no `self` at all: `Self::new(size, size)`."
 ---
 
+## What you'll learn
+
+Real programs deal in users, orders and rectangles, not loose numbers. A
+struct gives such a thing a type of its own, with named parts and its own
+functions.
+
+After this lesson you can:
+
+- define a struct, build an instance of it and read or change its fields;
+- write an `impl` block with a `new` constructor and methods;
+- choose a method's first parameter: `&self`, `&mut self` or `self`;
+- derive `Debug`, `Clone` and `PartialEq` to print, copy and compare.
+
+Builds on: lesson 4, *Ownership*, and lesson 5, *Borrowing and slices*:
+a method's `self` follows the same rules.
+
+This lesson covers structs and methods. It does not cover types with
+several variants (lesson 7, *Enums and match*) or writing your own traits
+(lesson 10, *Traits*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -75,7 +96,7 @@ A user has a name, an age and an active flag. Passing those around as three
 separate variables, or as a tuple `(String, u32, bool)` where position 1
 means age, gets confusing fast. A **struct** groups related values under one
 name, with a name for each part, its **fields**. It is Rust's equivalent of a
-class's data; the behaviour comes in `impl` blocks, below.
+class's data. The behaviour comes in `impl` blocks, in *Methods with impl*.
 
 ## Defining a struct
 
@@ -94,8 +115,8 @@ let ana = User {
 println!("{}", ana.name);
 ```
 
-To change a field, the whole binding must be `mut`: `let mut ana = ...;
-ana.age += 1;`.
+`ana` is an **instance** of `User`: one value of that type. To change a
+field, the whole binding must be `mut`: `let mut ana = ...; ana.age += 1;`.
 
 Field init shorthand: when a variable has the same name as the field, write
 it once.
@@ -108,9 +129,9 @@ fn make_user(name: String, age: u32) -> User {
 
 ::drill 1 2 3 4
 
-## Tuple structs
+## Optional: tuple structs
 
-Structs with unnamed fields are handy for giving a distinct type to a simple value:
+Structs with unnamed fields give a distinct type to a single value:
 
 ```rust
 struct Meters(f64);
@@ -148,9 +169,9 @@ u.birthday();
 u.is_adult();    // true
 ```
 
-`Self` is shorthand for the type the `impl` is for. The first parameter says
-how the method uses the value, and it uses exactly the ownership rules of
-the last two lessons:
+The functions go in an **`impl` block** for the type. `Self` is shorthand
+for the type the `impl` is for. A method's first parameter says how it uses
+the value, by the ownership rules of lessons 4 and 5:
 
 | First parameter | Means | The caller keeps the value? |
 |---|---|---|
@@ -160,11 +181,17 @@ the last two lessons:
 | *(none)* | an **associated function**, not a method | (no value involved) |
 
 So after `u.into_name()`, `u` has been moved and cannot be used again; the
-compiler would say `value used after move`. Methods are called with a dot,
-`u.birthday()`, and Rust borrows `u` automatically to match the first
-parameter; you do not write `(&mut u).birthday()`. Associated functions are
-called on the type with `::`, as `User::new(...)`, and `new` is the usual
-name for the one that builds a value.
+compiler would say `value used after move`.
+
+Methods are called with a dot, `u.birthday()`. Rust borrows `u`
+automatically to match the first parameter, so you do not write
+`(&mut u).birthday()`. Associated functions are called on the type with
+`::`, as `User::new(...)`. The one that builds a value is a **constructor**,
+usually named `new`.
+
+> Try it: predict which of these compile after `let u = User::new("Bo", 3);`:
+> `u.is_adult()`, `u.birthday()` and `u.into_name()`. Which one needs
+> `let mut u`?
 
 ::drill 5 6 7 8
 
@@ -172,10 +199,11 @@ name for the one that builds a value.
 
 Structs get almost no behaviour for free: a new struct cannot be printed,
 copied or compared with `==` until you say so. Try `println!("{p:?}")` on a
-struct without `Debug` and the compiler says
-``error[E0277]: `Point` doesn't implement `Debug` ``, with a `help:` suggesting
-`#[derive(Debug)]`. The `#[derive]` attribute, written just above the struct,
-generates common **trait** implementations (traits are lesson 10) for you:
+struct without `Debug`, and the compiler says
+``error[E0277]: `Point` doesn't implement `Debug` ``. Its `help:` suggests
+`#[derive(Debug)]`. The `#[derive]` attribute, on the line before the
+struct, writes common **trait** implementations for you (traits are lesson
+10, *Traits*):
 
 - `Debug` allows `{:?}` printing, for developers and test messages;
 - `Clone` adds `.clone()`, a deep copy;
@@ -197,9 +225,12 @@ assert_eq!(p, q);           // PartialEq, and Debug to print on failure
 `assert_eq!` needs both `PartialEq` and `Debug`, which is why the starter
 derives them.
 
+> Try it: remove `PartialEq` from the derive line in `src/lib.rs` and run
+> `cargo test`. Which line of the tests does the error point at?
+
 ::drill 9
 
-## Run it
+## Optional: run it
 
 ```rust
 #[derive(Debug, Clone, PartialEq)]
@@ -259,10 +290,31 @@ Point { x: 1, y: 2 } true
 
 In `src/lib.rs`, implement the `Rectangle` methods:
 
-- `Rectangle::new(width, height)`, an associated function
-- `Rectangle::square(size)`, a rectangle with both sides `size`
-- `area()` and `perimeter()`, which only read the rectangle (`&self`)
-- `can_hold(other)`: `true` if `other` fits strictly inside: both its width
-  and its height smaller than this rectangle's. Equal sides do not fit, and
-  there is no rotating.
-- `scale(factor)`: multiply both sides, changing this rectangle (`&mut self`)
+- `Rectangle::new(width, height)` returns a rectangle with those sides. It
+  is an associated function.
+- `Rectangle::square(size)` returns a rectangle with both sides `size`.
+- `area()` and `perimeter()` return what their names say, and only read the
+  rectangle (`&self`): for 3 by 4 they return `12` and `14`.
+- `can_hold(other)` returns `true` if `other` fits strictly inside: both its
+  width and its height smaller than this rectangle's. Equal sides do not
+  fit, and there is no rotating.
+- `scale(factor)` multiplies both sides, changing this rectangle
+  (`&mut self`). It returns nothing.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- A struct groups named fields into one type; build an instance with
+  `Name { field: value, ... }`, and use field init shorthand when the names
+  match.
+- An `impl` block holds the type's functions. `new` is the usual
+  constructor, called as `Type::new(...)`.
+- A method's first parameter decides what it does with the value: `&self`
+  reads, `&mut self` changes, `self` uses it up.
+- `#[derive(Debug, Clone, PartialEq)]` adds `{:?}` printing, `.clone()` and
+  `==`.
+
+Next: lesson 7, *Enums and match*, makes a type that is one of several
+variants, and handles each with `match`.

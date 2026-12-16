@@ -11,6 +11,27 @@ hints:
   - "`is_prime`: numbers below 2 are not prime. Otherwise try divisors from 2 while `d * d <= n`; return `false` as soon as one divides evenly."
 ---
 
+## What you'll learn
+
+Programs need to choose and to repeat, and in Rust both choosing and
+looping can produce a value you keep.
+
+After this lesson you can:
+
+- use `if` / `else if` / `else` as an expression whose value you assign or
+  return;
+- repeat with `loop`, `while` and `for`, and carry a value out with `break`;
+- count with ranges such as `1..10`, `1..=10` and `(1..=3).rev()`;
+- order a chain of conditions so the right branch wins.
+
+Builds on: lesson 1, *Hello, cargo* (functions and tail expressions), and
+lesson 2, *Variables and types* (`mut`, shadowing, `%`).
+
+This lesson covers `if` and the three loops. It does not cover `match`
+(lesson 7, *Enums and match*) or iterator methods such as `map` and `sum`
+(lesson 11, *Iterators and closures*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,10 +95,11 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Programs need to choose and to repeat. Rust's tools for both are `if`,
-`match` (lesson 7), and three loops: `loop`, `while` and `for`. What sets
-them apart from many languages is that `if` and `loop` are **expressions**:
-they produce a value, like `a + b` does, so you can assign their result.
+Programs need to choose and to repeat: their **control flow**. Rust's tools
+are `if`, `match` (lesson 7, *Enums and match*), and three loops: `loop`,
+`while` and `for`. Unlike many languages, `if` and `loop` are
+**expressions**. They produce a value, like `a + b` does, so you can assign
+their result.
 
 ## if is an expression
 
@@ -91,10 +113,11 @@ let label = if temperature > 30 { "hot" } else { "fine" };
 semicolon, is that branch's value, the same rule as a function body.
 
 Both branches must produce the same type: `if x { 1 } else { "one" }` is a
-compile error, because `label` must have one type whichever branch runs. The
-condition must be a `bool`; there is no **truthiness** (treating 0 or empty
-values as false, as Python and JavaScript do), so `if count { }` does not
-compile (`expected bool, found integer`). Write `if count != 0`.
+compile error, because `label` must have one type whichever branch runs.
+
+The condition must be a `bool`. Rust has no **truthiness**, which treats 0 or
+empty values as false, as Python and JavaScript do. So `if count { }` does
+not compile (`expected bool, found integer`): write `if count != 0`.
 
 ```rust
 fn sign(n: i32) -> &'static str {
@@ -109,10 +132,13 @@ fn sign(n: i32) -> &'static str {
 ```
 
 The whole `if` is the last expression of the function, so its value is
-returned. (`&'static str` is a string literal's type; the lifetime lesson
-explains `'static`.)
+returned. (`&'static str` is a string literal's type; lesson 12, *Generics
+and lifetimes*, explains `'static`.)
 
-An `if` / `else if` chain runs the **first** branch whose condition holds,
+> Try it: predict `sign(-1)`, `sign(0)` and `sign(1)`. Then swap the first
+> two conditions, so `n == 0` is checked first. Does any answer change?
+
+An **if/else if chain** runs the **first** branch whose condition holds,
 so the order of the checks is part of the logic. FizzBuzz written in the
 order the rules are usually stated goes wrong:
 
@@ -152,8 +178,8 @@ branch has the same type.
 ## loop
 
 `loop` repeats forever until you `break`. `break` can carry a value out,
-which becomes the value of the whole `loop` expression, so a loop can
-compute a result and hand it to a `let`:
+which becomes the value of the whole `loop` expression. So a loop can
+compute a result and hand it to a `let`. That is **`break` with a value**:
 
 ```rust
 let mut n = 1;
@@ -195,13 +221,17 @@ for i in (0..10).step_by(2) { }
 including `b`; `a..=b` includes `b`. `.rev()` reverses the order, and
 `.step_by(2)` takes every second value.
 
-`for` over a range can never index out of bounds and never loops forever,
-which is why it is preferred over `while` with a counter, where forgetting
+> Try it: predict the numbers `(2..=10).step_by(4)` gives, and how many times
+> `for i in 5..5 {}` runs its body. Check against the ranges in *Optional:
+> run it*, at the end of the lesson.
+
+`for` over a range can never index out of bounds and never loops forever.
+That is why it is preferred over `while` with a counter, where forgetting
 the `+= 1` or getting the `<` wrong is a common slip.
 
 ::drill 7 8 9
 
-## Labels
+## Optional: labels
 
 A plain `break` inside nested loops only leaves the innermost one. To break
 out of an outer loop from an inner one, give it a **label**, a name starting
@@ -222,7 +252,7 @@ with an apostrophe, and break to that name:
 A parameter behaves like a `let` binding. To change it inside the function,
 shadow it: `let mut n = n;`.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn sign(n: i32) -> &'static str {
@@ -276,22 +306,42 @@ negative zero positive
 ```
 
 `.collect::<Vec<_>>()` gathers the values of a range into a vector so it can
-be printed; iterators and `collect` are lesson 11. The `::<Vec<_>>` part
-tells `collect` which kind of collection to build, and `_` lets the compiler
-work out the element type. The labelled loop stopped at the first pair whose
+be printed; iterators and `collect` are lesson 11, *Iterators and closures*.
+The `::<Vec<_>>` part, the **turbofish**, tells `collect` which kind of
+collection to build, and `_` lets the compiler work out the element type. The labelled loop stopped at the first pair whose
 product is 42, `(6, 7)`, without trying the rest.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `fizzbuzz(n)`: `"Fizz"` for multiples of 3, `"Buzz"` for multiples of 5,
-  `"FizzBuzz"` for multiples of both, otherwise the number as a `String`
-  (mind the order, as above)
-- `sum_of_multiples(limit)`: the sum of all numbers **below** `limit` that are
-  multiples of 3 or 5 (`sum_of_multiples(10)` is 23: 3 + 5 + 6 + 9)
-- `collatz_steps(n)`: steps to reach 1 by halving even numbers and turning odd
-  ones into `3n + 1` (`collatz_steps(1)` is 0, `collatz_steps(27)` is 111).
-  Parameters are immutable, so shadow it first: `let mut n = n;`
-- `is_prime(n)`: `true` for prime numbers. 0 and 1 are not prime, 2 is.
-  Trying divisors up to the square root (`d * d <= n`) is enough.
+- `fizzbuzz(n)` returns `"Fizz"` for multiples of 3, `"Buzz"` for multiples
+  of 5, `"FizzBuzz"` for multiples of both, and otherwise the number as a
+  `String`. Mind the order of the checks: `fizzbuzz(30)` returns
+  `"FizzBuzz"`.
+- `sum_of_multiples(limit)` returns the sum of all numbers **below** `limit`
+  that are multiples of 3 or 5: `sum_of_multiples(10)` returns `23`
+  (3 + 5 + 6 + 9).
+- `collatz_steps(n)` returns how many **Collatz steps** it takes to reach 1:
+  halve an even number, and turn an odd one into `3n + 1`.
+  `collatz_steps(1)` returns `0` and `collatz_steps(27)` returns `111`.
+  Parameters are immutable, so shadow it first: `let mut n = n;`.
+- `is_prime(n)` returns `true` for prime numbers and `false` otherwise. 0 and
+  1 are not prime; 2 is. Trying divisors while `d * d <= n` is enough.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- `if` is an expression: each branch's last expression is its value, and
+  every branch must have the same type. The condition must be a `bool`.
+- A chain runs the first branch whose condition holds, so put the most
+  demanding check first.
+- `loop` repeats until `break`, and `break value` makes the whole loop
+  produce that value; `while` repeats while a condition holds.
+- `for` over a range (`a..b`, `a..=b`) cannot run out of bounds or loop
+  forever, which makes it the usual way to count.
+
+Next: lesson 4, *Ownership*, explains who is responsible for a value's
+memory, and why that decides when it is freed.

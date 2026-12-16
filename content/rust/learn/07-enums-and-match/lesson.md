@@ -11,6 +11,29 @@ hints:
   - "`describe(cmd: &Command)`: bind fields in the pattern, `Command::Move { x, y } => format!(\"move to {x},{y}\")`, `Command::Say(text) => format!(\"say {text}\")`."
 ---
 
+## What you'll learn
+
+Many things are one of a fixed set of kinds: a direction, a coin, a
+command. An enum makes that a type, and `match` makes the compiler check
+that every kind is handled.
+
+After this lesson you can:
+
+- define an enum whose variants carry no data, unnamed values or named
+  fields;
+- write an exhaustive `match`, and read the error for a missing variant;
+- bind the data inside a variant in a pattern, and match numbers with `|`,
+  ranges, guards and `_`;
+- handle one variant with `if let`, and give an enum methods.
+
+Builds on: lesson 6, *Structs and methods* (fields, `impl`, `&self`), and
+lesson 3, *Control flow* (`if` chains as expressions).
+
+This lesson covers enums and patterns. It does not cover the two enums the
+standard library uses everywhere, `Option` and `Result` (lesson 8,
+*Option and Result*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,8 +97,8 @@ again, with examples, where the lesson uses it.
 A struct says "a user has a name **and** an age **and** an active flag". Many
 things are the other way round: a direction is north **or** east **or** south
 **or** west; a network message is a quit **or** a text **or** a move. An
-**enum** (short for enumeration) is that "or" type: a value of an enum is
-exactly one of a fixed list of **variants**, never two at once and never
+**enum** (short for enumeration) is that "or" type. A value of an enum is
+exactly one of a fixed list of **variants**: never two at once, and never
 something outside the list.
 
 ```rust
@@ -92,16 +115,16 @@ let heading = Direction::East;
 (A fragment.) Variants are named with the enum's name and `::`, as in
 `Direction::East`, the same `::` used for associated functions.
 
-Why not use numbers, 0 for north, 1 for east and so on? Because then `7` is
-also a "direction", nothing stops you from passing a direction where a day
-of the week was wanted, and the reader has to remember which number means
-what. With an enum, the compiler knows the complete list, and as you will see
-below, it uses that list to check your code.
+Why not use numbers, 0 for north, 1 for east and so on? Then `7` is also a
+"direction", and nothing stops you passing a direction where a day of the
+week was wanted. The reader has to remember which number means what. With an
+enum, the compiler knows the complete list, and it uses that list to check
+your code, as the section *match must be exhaustive* shows.
 
 ## Variants can carry data
 
-Each variant can hold its own kind of data: nothing, a tuple of values, or
-named fields like a struct.
+Each variant can hold its own **variant data**: nothing, a tuple of values,
+or named fields like a struct.
 
 ```rust
 enum Message {
@@ -115,11 +138,11 @@ let m = Message::Move { x: 3, y: -1 };
 let w = Message::Write(String::from("hi"));
 ```
 
-A `Message` is always one of the four, and only a `Move` has an `x`. In a
-language without such enums you would write either a class hierarchy (a
-`Message` base class with four subclasses) or one class with every field,
-most of them left empty depending on the kind. An enum states the real
-shape: each kind of message carries exactly its own data.
+A `Message` is always one of the four, and only a `Move` has an `x`. A
+language without such enums needs a class hierarchy, a `Message` base class
+with four subclasses. Or it uses one class with every field, most left empty
+depending on the kind. An enum states the real shape: each kind of message
+carries exactly its own data.
 
 ## match
 
@@ -179,16 +202,18 @@ help: ensure that all possible cases are being handled by adding a match arm wit
   |
 ```
 
-Reading it: the `^` points at the `match`; the `note:` shows the enum's
-definition with the forgotten variant underlined; the `help:` shows the arm
-to add, with `todo!()` as a placeholder body (`todo!()` panics if it is ever
-reached, so it is a reminder, not a fix).
+Reading it: the `^` points at the `match`. The `note:` shows the enum's
+definition with the forgotten variant underlined. The `help:` shows the arm
+to add, with `todo!()` as a placeholder body. `todo!()` panics if it is ever
+reached, so it is a reminder, not a fix.
 
-This is the main reason to use enums. Add a fifth variant to an enum months
-later, and every `match` anywhere in the program that does not handle it
-stops compiling, each one listed with its file and line. In languages
-without this check, the new case falls silently into some default branch,
-and you find out from a bug report.
+This is the main reason to use enums. Add a fifth variant months later, and
+every `match` that does not handle it stops compiling. Each one is listed
+with its file and line. In languages without this check, the new case falls
+silently into some default branch, and you find out from a bug report.
+
+> Try it: add a fifth variant, `Stop`, to an enum you wrote in a drill box,
+> and run it. Predict how many errors appear, and what each `help:` offers.
 
 ## Pulling data out
 
@@ -216,14 +241,14 @@ Step by step, for `describe(&Message::Move { x: 3, y: -1 })`:
    `"move 3,-1"`. The last arm is never looked at.
 
 `describe` takes `&Message`, a reference, so it only borrows the message.
-Matching on a reference gives **references** to the fields too (`text` is a
-`&String`), so nothing is moved out, and the caller still has the whole
-message afterwards. Had it taken `m: Message`, the `String` inside a `Write`
-would have been moved into `text`.
+Matching on a reference gives **references** to the fields too: `text` is a
+`&String`. Nothing is moved out, and the caller still has the whole message
+afterwards. Had it taken `m: Message`, the `String` inside a `Write` would
+have been moved into `text`.
 
-In the `Color` arm, `{r:02x}` is a format specification: `x` prints the
+In the `Color` arm, `{r:02x}` is a format specification. `x` prints the
 number in hexadecimal (base 16), and `02` pads it to two digits with a
-leading zero, so 255, 128, 0 becomes `ff8000`.
+leading zero. So 255, 128, 0 becomes `ff8000`.
 
 ::drill 3 4
 
@@ -235,8 +260,8 @@ more:
 ```rust
 match n {
     0 => "zero",                    // one exact value
-    1 | 2 | 3 => "a few",           // |  means "or"
-    4..=9 => "several",             // an inclusive range
+    1 | 2 | 3 => "a few",           // an or-pattern: | means "or"
+    4..=9 => "several",             // a range pattern, end included
     x if x < 0 => "negative",       // a guard: bind x, then also require x < 0
     _ => "lots",                    // _ matches anything: the "everything else" arm
 }
@@ -248,10 +273,13 @@ match n {
   `_ => "lots"` first and every other arm is dead; the compiler warns
   `unreachable pattern`.
 - Exhaustiveness still applies. An `i32` has about four billion values, and
-  the arms above only list a few of them, so without the final `_` the match
-  would not compile (``patterns `i32::MIN..=-1_i32` and `10_i32..=i32::MAX`
-  not covered``). The compiler does not reason about guards, so even though
-  `x if x < 0` covers all negative numbers, it still needs the `_`.
+  these arms list only a few. Without the final `_` the match would not
+  compile (``patterns `i32::MIN..=-1_i32` and `10_i32..=i32::MAX` not
+  covered``). The compiler does not reason about guards: `x if x < 0` covers
+  all negative numbers, but the match still needs the `_`.
+
+> Try it: predict what the match gives for `3`, `-3`, `9` and `10`. Then
+> predict what happens if the `x if x < 0` arm moves to the top.
 
 ::drill 5
 
@@ -276,8 +304,8 @@ if let Message::Write(text) = &m {
 ```
 
 Read it as "if `&m` fits the pattern `Message::Write(text)`, bind `text` and
-run the block". It may have an `else` for when it does not fit. The cost of
-the shorter form: it is not exhaustive, so the compiler will not tell you
+run the block". It may have an `else` for when it does not fit. The shorter
+form has a cost: it is not exhaustive, so the compiler will not tell you
 about variants you forgot. Use `match` when every case needs handling.
 
 ::drill 6
@@ -294,13 +322,13 @@ impl Direction {
 }
 ```
 
-`matches!(value, pattern)` is a shorthand that is `true` when the value fits
-the pattern and `false` otherwise, the same as
+`matches!(value, pattern)` is `true` when the value fits the pattern and
+`false` otherwise. It is short for
 `match self { Direction::North | Direction::South => true, _ => false }`.
 
 ::drill 7 8 9
 
-## Run it
+## Optional: run it
 
 ```rust
 enum Message {
@@ -358,22 +386,40 @@ zero a few several negative lots
 hi
 ```
 
-`for m in &msgs` borrows each message (lesson 4), so `msgs` is still there
-for the `if let` at the end. `-4` went past `0`, `1 | 2 | 3` and `4..=9`, and
+`for m in &msgs` borrows each message (lesson 4, *Ownership*), so `msgs` is
+still there for the `if let` at the end. `-4` went past `0`, `1 | 2 | 3` and `4..=9`, and
 was caught by the guard; `50` fit nothing but `_`.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `Shape::area()` for each variant: a `Circle` is π × radius² (use
-  `std::f64::consts::PI`), a `Square` is side², a `Rectangle` is width ×
-  height
-- `value_in_cents(coin)`: penny 1, nickel 5, dime 10, quarter 25
-- `classify(n)`: `"negative"` below 0, `"zero"`, `"small"` for 1 to 9 inclusive,
-  `"large"` for 10 and above
-- `describe(cmd)`: exactly `"move to 3,-1"` for `Move { x: 3, y: -1 }` (no
-  space after the comma), `"say hello"` for `Say("hello")`, and `"quit"`
+- `Shape::area()` returns the area of each variant: a `Circle` is
+  π × radius² (use `std::f64::consts::PI`), a `Square` is side², and a
+  `Rectangle` is width × height.
+- `value_in_cents(coin)` returns 1 for a penny, 5 for a nickel, 10 for a
+  dime and 25 for a quarter.
+- `classify(n)` returns `"negative"` below 0, `"zero"` for 0, `"small"` for
+  1 to 9 inclusive, and `"large"` for 10 and above.
+- `describe(cmd)` returns exactly `"move to 3,-1"` for
+  `Move { x: 3, y: -1 }` (no space after the comma), `"say hello"` for
+  `Say("hello")`, and `"quit"` for `Quit`. It takes `&Command`, so the
+  `String` inside `Say` arrives as a `&String`; `format!` can use it as it
+  is.
 
-`describe` takes `&Command`, so the `String` inside `Say` arrives as a
-`&String`; `format!` can use it as it is.
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- An enum value is exactly one of its variants, and each variant can carry
+  its own data.
+- `match` runs the first arm whose pattern fits, and must cover every
+  possible value; a missing variant is a compile error that names it.
+- Patterns bind the data inside a variant, and can use `|`, ranges, guards
+  (`x if ...`) and `_` for everything else.
+- `if let` handles one variant and ignores the rest, at the cost of the
+  exhaustiveness check.
+
+Next: lesson 8, *Option and Result*, uses two enums from the standard
+library to handle missing values and errors.

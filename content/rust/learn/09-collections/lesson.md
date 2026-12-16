@@ -11,6 +11,29 @@ hints:
   - "`reverse_words`: `text.split_whitespace().rev().collect::<Vec<_>>().join(\" \")`."
 ---
 
+## What you'll learn
+
+Most real data comes in amounts you do not know in advance: the lines of a
+file, the words a user types. These three collections grow to fit, and
+nearly every Rust program uses them.
+
+After this lesson you can:
+
+- build, read, sort and loop over a `Vec`, and choose between `v[i]` and
+  `v.get(i)`;
+- build and reshape a `String`, and explain why `s[0]` does not compile;
+- store and look up key-value pairs in a `HashMap`;
+- count and group with the entry API.
+
+Builds on: lesson 5, *Borrowing and slices* (`&str`, `&mut`, `*`), and
+lesson 8, *Option and Result* (`get` returns an `Option`).
+
+This lesson covers the three common collections. It does not cover
+iterator methods such as `map` and `filter` (lesson 11, *Iterators and
+closures*) or the other collections, such as `BTreeMap` (Intermediate
+lesson 9, *Collections in depth*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -75,11 +98,10 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Arrays (lesson 2) have a length fixed when the program is compiled. Most real
-data is not like that: you do not know in advance how many lines a file has
-or how many words a user types. The standard library's **collections** keep
-their contents on the heap (lesson 4) and grow as needed. Three of them cover
-most needs:
+Arrays (lesson 2, *Variables and types*) have a length fixed when the
+program is compiled. Most real data is not like that. The standard library's
+**collections** keep their contents on the heap (lesson 4, *Ownership*) and
+grow as needed. Three of them cover most needs:
 
 | Collection | Holds | Use it for |
 |---|---|---|
@@ -92,7 +114,7 @@ it is dropped too.
 
 ## Vec
 
-A **vector** is a growable list of values of one type:
+A **vector**, `Vec<T>`, is a growable list of values of one type `T`:
 
 ```rust
 let mut v: Vec<i32> = Vec::new();   // empty; the type must be written
@@ -138,10 +160,10 @@ index out of bounds: the len is 3 but the index is 10
 ```
 
 `w[i]` panics: the program stops, rather than reading whatever memory lies
-past the end, as C would. `w.get(i)` returns an `Option` (lesson 8) and lets
-you decide. Use `[i]` when a wrong index would be a bug in your own code, and
-`get` when the index comes from outside (user input, a file) and may really
-be out of range.
+past the end, as C would. `w.get(i)` returns an `Option` and lets you
+decide. Use `[i]` when a wrong index would be a bug in your own code. Use
+`get` when the index comes from outside, such as user input or a file, and
+may really be out of range.
 
 Sorting and friends change the vector in place, so it must be `mut`:
 
@@ -152,17 +174,20 @@ nums.dedup();         // [1, 2, 3]
 nums.reverse();       // [3, 2, 1]
 ```
 
-`dedup` removes only **consecutive** duplicates: `[3, 1, 3]` stays as it is,
+`dedup` removes only **consecutive duplicates**: `[3, 1, 3]` stays as it is,
 because the two 3s are not next to each other. That is why it is almost
 always used after `sort`, which puts equal values side by side.
+
+> Try it: predict `v` after `let mut v = vec![2, 2, 1, 2]; v.dedup();`, and
+> after `v.sort(); v.dedup();` instead. Check them in a drill box.
 
 ::drill 1 2 3 4 5
 
 ## String
 
 A `String` is a growable piece of UTF-8 text that owns its bytes on the
-heap. A `&str` (lesson 5) is a borrowed view of some text: a string literal,
-or part of a `String`.
+heap. A `&str` is a borrowed view of some text: a string literal, or part of
+a `String`.
 
 ```rust
 let mut s = String::from("hello");
@@ -172,11 +197,10 @@ let t = s.clone() + "!";        // + takes ownership of the left side
 let u = format!("{s}, again");  // format! only borrows: usually clearer
 ```
 
-(A fragment.) `+` moves the `String` on its left and gives back a new one,
-which is why `s.clone()` is written there: without it `s` would be moved and
-unusable after that line. `format!` works like `println!` but returns the
-text instead of printing it, and borrows everything, so it is the convenient
-choice when combining several pieces.
+(A fragment.) `+` moves the `String` on its left and gives back a new one.
+That is why `s.clone()` is written there: without it, `s` would be moved and
+unusable after that line. `format!` borrows everything instead, so it is the
+convenient choice when combining several pieces.
 
 Common methods, with `s` as `"hello world"`:
 
@@ -192,11 +216,11 @@ s.trim()                 // without whitespace at both ends, as a &str
 ```
 
 (Expressions with their values.) `split` and `split_whitespace` give an
-**iterator**, which produces the pieces one at a time; loop over it with
-`for`, or gather it into a `Vec` with `.collect()` (iterators are lesson 11).
-The difference matters for the exercise: `"a  b".split(' ')` gives `"a"`,
-`""` and `"b"`, an empty piece between the two spaces, while
-`split_whitespace` gives only `"a"` and `"b"`.
+**iterator**, which produces the pieces one at a time. Loop over it with
+`for`, or gather it into a `Vec` with `.collect()` (iterators are lesson 11,
+*Iterators and closures*). The two differ in a way the task needs:
+`"a  b".split(' ')` gives `"a"`, `""` and `"b"`, with an empty piece between
+the two spaces. `split_whitespace` gives only `"a"` and `"b"`.
 
 ### Strings cannot be indexed
 
@@ -220,22 +244,22 @@ error[E0277]: the type `str` cannot be indexed by `{integer}`
 
 Why not? A `String` stores UTF-8 bytes, and in UTF-8 a character takes one to
 four bytes: `h` is one byte, `é` two, `😀` four. So "character number 5" is
-not at byte 5, and finding it means walking the string from the start.
-Rust refuses to make that slow walk look like a fast `[i]`, and refuses to
-hand you half a character. The `note:` names the two honest alternatives:
+not at byte 5, and finding it means walking the string from the start. Rust
+will not make that slow walk look like a fast `[i]`, or hand you half a
+character. The `note:` names the two honest alternatives:
 
 - `s.chars().nth(0)` walks the characters: `Some('h')`. (`.chars().next()`
   is the same for the first one.)
 - `s.bytes().nth(0)` gives the raw byte: `Some(104)`.
 
-Slicing with a range of byte positions, `&s[0..1]`, is allowed (lesson 5),
-and panics if a position falls inside a character.
+Slicing with a range of byte positions, `&s[0..1]`, is allowed (lesson 5,
+*Borrowing and slices*). It panics if a position falls inside a character.
 
 ::drill 6 7 8
 
 ## HashMap
 
-A `HashMap<K, V>` stores **key → value** pairs, and finds the value for a key
+A `HashMap<K, V>` stores **key → value** pairs. It finds the value for a key
 quickly however many pairs there are, where a `Vec` would have to look
 through every item. Each key appears at most once. It is not in scope by
 default, so it needs a `use`:
@@ -259,11 +283,11 @@ for (name, age) in &ages {
 `ages["Ana"]` also works, and panics when the key is missing, like `w[10]`.
 
 Iteration order is **not** the order you inserted, and can differ from one
-run of the program to the next. That is not a bug: the map stores pairs
-where the key's hash points, and Rust deliberately varies the hashing per run
+run of the program to the next. That is not a bug. The map stores pairs
+where the key's hash points, and Rust varies the hashing per run on purpose,
 to resist attacks. If you need an order, collect the pairs into a `Vec` and
-sort it, as the program below does. Tests usually compare a whole map with
-`assert_eq!`, which does not care about order.
+sort it, as the program in *Optional: run it* does. Tests usually compare a
+whole map with `assert_eq!`, which does not care about order.
 
 ::drill 9
 
@@ -280,7 +304,7 @@ for word in ["a", "b", "a"] {
 }
 ```
 
-That looks the key up twice and is easy to get subtly wrong. The **entry API**
+That looks the key up twice, and invites subtle mistakes. The **entry API**
 does it in one step:
 
 ```rust
@@ -296,8 +320,11 @@ Taking `*counts.entry(word).or_insert(0) += 1` apart:
 1. `counts.entry(word)` finds the slot for `word`, filled or empty.
 2. `.or_insert(0)` puts `0` there if it was empty, and in either case returns
    a `&mut usize`: a mutable reference to the value in the map.
-3. `*... += 1` writes through that reference (lesson 5's `*`), changing the
-   number inside the map.
+3. `*... += 1` writes through that reference, with the `*` of lesson 5,
+   changing the number inside the map.
+
+> Try it: count the words of `"to be or not to be"` with the entry API.
+> Predict the map first, then check it in the next drill box.
 
 To collect several values per key, make the value a `Vec`:
 `map.entry(key).or_insert_with(Vec::new).push(item)`. `or_insert_with` takes
@@ -306,7 +333,7 @@ built for keys that already have one.
 
 ::drill 10
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::collections::HashMap;
@@ -358,19 +385,37 @@ the byte for `h`. `counts.into_iter()` moves the pairs out of the map into a
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `word_counts(text)`: how many times each word appears, as a
-  `HashMap<String, usize>`. Words are separated by any amount of whitespace,
-  and counting ignores case, with the keys stored in lower case:
-  `"the cat The hat  THE bat"` gives `the` 3, `cat` 1, `hat` 1, `bat` 1. Text
-  with no words gives an empty map.
-- `dedup_sorted(v)`: the numbers sorted from smallest to largest, each one
-  only once: `[3, 1, 3, 2, 1]` gives `[1, 2, 3]`
-- `group_by_length(words)`: a map from word length (in bytes, `.len()`) to
-  the words of that length, as `String`s, each list in the order the words
-  appear: `["ant", "bee", "wasp", "fly", "moth"]` gives 3 → `["ant", "bee",
-  "fly"]` and 4 → `["wasp", "moth"]`
-- `reverse_words(text)`: the words in reverse order, joined by single spaces,
-  however many spaces were between them: `"one two  three"` gives
-  `"three two one"`, and `""` gives `""`
+- `word_counts(text)` returns how many times each word appears, as a
+  `HashMap<String, usize>`. Words are separated by any amount of whitespace.
+  Counting ignores case, and the keys are stored in lower case:
+  `"the cat The hat  THE bat"` gives `the` 3, `cat` 1, `hat` 1 and `bat` 1.
+  Text with no words gives an empty map.
+- `dedup_sorted(v)` returns the numbers sorted from smallest to largest,
+  each one only once: `dedup_sorted(vec![3, 1, 3, 2, 1])` returns
+  `[1, 2, 3]`.
+- `group_by_length(words)` returns a map from word length in bytes
+  (`.len()`) to the words of that length, as `String`s. Each list keeps the
+  order the words appear in: `["ant", "bee", "wasp", "fly", "moth"]` gives
+  3 → `["ant", "bee", "fly"]` and 4 → `["wasp", "moth"]`.
+- `reverse_words(text)` returns the words in reverse order, joined by single
+  spaces. Extra spaces between words make no difference:
+  `reverse_words("one two  three")` returns `"three two one"`, and
+  `reverse_words("")` returns `""`.
+
+Here **Run** runs `cargo test`, a fast way to see compile errors. Then press
+**Check**. You pass when every test passes, the drills' tests included.
+
+## Key points
+
+- `Vec<T>` is a growable list. `v[i]` panics past the end; `v.get(i)`
+  returns an `Option`. `sort` then `dedup` leaves each value once.
+- A `String` owns UTF-8 text and cannot be indexed with `s[i]`, because a
+  character can take one to four bytes; use `s.chars()`.
+- `HashMap<K, V>` maps each key to one value, finds it quickly, and has no
+  order of its own.
+- `*map.entry(key).or_insert(0) += 1` counts in one step, and
+  `or_insert_with(Vec::new).push(x)` groups.
+
+Next: lesson 10, *Traits*, defines behaviour that many types can share.

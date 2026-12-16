@@ -1,7 +1,8 @@
 pub fn first_word(s: &str) -> &str {
+    // char_indices gives byte positions, safe to slice at.
     for (i, ch) in s.char_indices() {
         if ch == ' ' {
-            return &s[..i];
+            return &s[..i]; // a view into s: nothing is copied
         }
     }
     s
@@ -17,7 +18,7 @@ pub fn sum(nums: &[i32]) -> i32 {
 
 pub fn double_all(nums: &mut [i32]) {
     for n in nums.iter_mut() {
-        *n *= 2;
+        *n *= 2; // * writes through the reference
     }
 }
 

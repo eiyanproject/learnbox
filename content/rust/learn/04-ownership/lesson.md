@@ -11,6 +11,27 @@ hints:
   - "In `shout_all`, `for w in words` moves the vector into the loop. Loop over a borrow instead, `for w in &words`, so `words.len()` still works afterwards."
 ---
 
+## What you'll learn
+
+Ownership is the rule that lets Rust free memory at exactly the right
+moment, with no garbage collector. Most early compile errors come from it.
+
+After this lesson you can:
+
+- say who owns a value, and when it is dropped;
+- predict when an assignment or a call moves a value, and when it copies;
+- fix the four common ownership errors: use after move, move out of an
+  index, a loop that consumes a vector, and changing an immutable binding;
+- choose between `clone` and borrowing with `&`.
+
+Builds on: lesson 1, *Hello, cargo* (reading compiler errors, `String`),
+and lesson 3, *Control flow* (`for` loops).
+
+This lesson covers moves, clones and copies. It does not cover references
+in depth (lesson 5, *Borrowing and slices*) or `Vec` methods (lesson 9,
+*Vec, String and HashMap*). `vec![...]` appears here only to hold a few strings.
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,8 +95,8 @@ again, with examples, where the lesson uses it.
 ---
 
 **This lesson's starter code does not compile.** Run `cargo check`, read
-the errors, and fix them one by one. You will spend a lot of time with these
-four errors in your first weeks of Rust; after this, they will look familiar.
+the errors, and fix them one by one. These four errors are the ones you will
+meet most in your first weeks of Rust. After this, they will look familiar.
 
 Ownership is the idea that makes Rust different from every language you may
 have used before, so this lesson starts with the problem it solves.
@@ -86,19 +107,18 @@ A running program keeps its data in two places:
 
 - The **stack** holds values whose size is known when the program is
   compiled: an `i32`, a `bool`, a fixed-size tuple. Each function call puts
-  its local variables on top of the stack, and they are removed, all at once,
-  when the function returns. That is fast and automatic, like a stack of
-  plates: you only ever add to or take from the top.
+  its local variables on top of the stack. They are all removed at once when
+  the function returns. That is fast and automatic, like a stack of plates:
+  you only ever add to or take from the top.
 - The **heap** holds values whose size is only known while the program runs,
   or can change: the text of a `String`, the items of a `Vec`. The program
-  asks for a block of heap memory of the size it needs, gets back its
-  address, and must give the block back when it is done.
+  asks for a block of heap memory of the size it needs and gets back its
+  address. It must give the block back when it is done.
 
 That last step, giving heap memory back, is where languages differ. Python,
-Java and JavaScript run a **garbage collector**, which finds and frees
-memory nobody uses any more, at the cost of extra work while the program
-runs. C makes you free memory by hand, and freeing too early, too late or
-twice is the source of a large share of all security bugs. Rust does
+Java and JavaScript run a **garbage collector**. It finds and frees memory
+nobody uses any more, at the cost of extra work while the program runs. C makes you free memory by hand. Freeing too early, too late or twice
+causes a large share of all security bugs. Rust does
 neither. It follows a set of rules, checked by the compiler, that decide
 exactly when each value is freed.
 
@@ -126,8 +146,8 @@ capacity) plus the text itself on the heap:
 ```
 
 What should `let b = a;` do? Copying only the stack part would give two
-owners of one heap block, and when both were dropped the block would be
-freed twice, a **double free**, which corrupts memory. Copying the heap text
+owners of one heap block. When both were dropped, the block would be freed
+twice: a **double free**, which corrupts memory. Copying the heap text
 too would be slow and invisible. Rust does a third thing: it copies the
 stack part and makes `a` unusable, so `b` is the only owner:
 
@@ -145,7 +165,8 @@ let b = a;              // the String moves from a to b
 println!("{a}");        // error[E0382]: borrow of moved value: `a`
 ```
 
-Here is the full message. Read it the way the Hello lesson described:
+Here is the full message. Read it the way lesson 1, *Hello, cargo*,
+described:
 
 ```text
 error[E0382]: borrow of moved value: `a`
@@ -164,12 +185,13 @@ help: consider cloning the value if the performance cost is acceptable
   |              ++++++++
 ```
 
-The three labelled lines tell the whole story in order: `a` is a `String`,
-which is not `Copy` (see below), so line 3 moved it, so line 4 cannot use
-it. The `help:` offers one fix, `clone`, and its wording, "if the
-performance cost is acceptable", is a hint that it is not always the right
-one; often the better fix is to borrow (next lesson). `rustc --explain E0382`
-explains this error at length.
+The three labelled lines tell the whole story in order. `a` is a `String`,
+which is not a **`Copy` type** (the section *Copy types* explains), so line 3
+moved it, so line 4 cannot use it. The `help:` offers one fix, `clone`. Its
+wording, "if the performance cost is acceptable", hints that it is not
+always the right one. Often the better fix is to borrow (lesson 5,
+*Borrowing and slices*). `rustc --explain E0382` explains this error at
+length.
 
 Passing a value to a function moves it too: the parameter becomes the new
 owner, and the value is dropped when the function ends.
@@ -184,6 +206,10 @@ consume(name);
 
 A function can give ownership back by returning the value, which moves it
 out to the caller.
+
+> Try it: take `let s = String::from("hi"); let t = s; let u = s;`. Predict
+> which line fails to compile, and what the error's three labels say. Check
+> it inside a function with `cargo check`.
 
 ::drill 1 2
 
@@ -216,15 +242,18 @@ println!("{x} {y}");    // fine: i32 is Copy
 
 This looks exactly like the `String` example, and behaves differently. An
 `i32` owns no heap memory, so copying its bits is both cheap and safe: there
-is nothing to free twice. Types like that implement the `Copy` trait (traits
-are lesson 10), which is what the "does not implement the `Copy` trait" in
-the error above refers to. A type that owns heap memory, such as `String` or
-`Vec`, can never be `Copy`.
+is nothing to free twice. Types like that implement the `Copy` trait
+(traits are lesson 10, *Traits*). That is what "does not implement the
+`Copy` trait" in the E0382 message means. A type that owns heap memory, such
+as `String` or `Vec`, can never be `Copy`.
+
+> Try it: predict whether `let p = (1, 2); let q = p; println!("{p:?}");`
+> compiles. Then change it to `let p = (1, String::new());`. Does it still?
 
 ## Moving out of a collection
 
-You cannot move one item out of a `Vec` by index, because that would leave a
-hole the vector still owns, and the vector would later try to drop it:
+You cannot move one item out of a `Vec` by index. That would leave a hole
+the vector still owns, and the vector would later try to drop it:
 
 ```rust
 let names = vec![String::from("Ana")];
@@ -265,8 +294,9 @@ for w in &words { }     // loops over references, words survives
 ```
 
 (Three lines from inside a function.) `&words` lends the vector to the loop
-instead, so `w` is a reference to each item and `words` is still there
-afterwards. The `&` is borrowing, the next lesson.
+instead. `w` is a reference to each item, and `words` is still there
+afterwards. The `&` is borrowing, the subject of lesson 5, *Borrowing and
+slices*.
 
 ::drill 7
 
@@ -294,12 +324,12 @@ help: consider changing this to be mutable
 Ownership of `s` came with the call, but the binding (the name) is
 immutable, like any `let` without `mut`. Write `mut s` in the parameter
 list. That does not change the function's signature: callers still pass a
-`String` and get a `String` back, and they cannot tell the difference. The
-`mut` only says that the function may change its own copy.
+`String` and get a `String` back. The `mut` only says that the function may
+change the value it now owns.
 
 ::drill 8
 
-## The working versions, run
+## Optional: the working versions, run
 
 ```rust
 fn consume(s: String) -> usize {
@@ -338,15 +368,43 @@ Ana 1
 a b 2
 ```
 
-Each line that compiles here is the fix for one of the errors above. Try
+Each line here is the fix for one of the errors in this lesson. Try
 breaking it on purpose: add `println!("{b}");` after the `consume(b)` line
 and read the error.
 
 ## Your turn
 
-Make `cargo check` succeed, and make the functions do what their comments
-say, without changing any function signatures: the parameter and return
-types stay as they are (adding `mut` before a parameter's name is fine, as
-explained above). Fix the errors one at a time, from the top, and re-run
-`cargo check` after each fix: one fix often clears several messages, or
-reveals the next. Then press **Check**.
+In `src/lib.rs`, make `cargo check` succeed, and make each function return
+what its comment says:
+
+- `exclaim(s)` returns the text with `!` added to the end:
+  `exclaim(String::from("hello"))` returns `"hello!"`.
+- `first_and_count(names)` returns a copy of the first name and how many
+  names there are: for `ana`, `budi` and `citra` it returns
+  `("ana", 3)`.
+- `twice(s)` returns two separate copies of the text.
+- `shout_all(words)` returns every word upper-cased, and prints how many
+  there were.
+
+Do not change any parameter or return type. Adding `mut` before a
+parameter's name is fine: it does not change the signature. Fix the errors
+one at a time, from the top, and re-run `cargo check` after each fix. One
+fix often clears several messages, or reveals the next.
+
+Here **Run** runs `cargo check`. Then press **Check**. You pass when every
+test passes, the drills' tests included.
+
+## Key points
+
+- Every value has one owner, and the value is dropped when its owner goes
+  out of scope.
+- Assigning or passing a `String` or `Vec` moves it; the old name can no
+  longer be used. Small stack-only values such as `i32` are `Copy` and are
+  copied instead.
+- `clone()` makes an independent copy, and is explicit because it can be
+  expensive. Borrowing with `&` lends a value without moving it.
+- `for x in v` consumes the vector; `for x in &v` borrows it. A parameter
+  needs `mut` before its name to be changed.
+
+Next: lesson 5, *Borrowing and slices*, lends values with `&` and `&mut`
+instead of moving them.

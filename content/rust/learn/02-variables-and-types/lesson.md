@@ -11,6 +11,27 @@ hints:
   - "`sum_array`: `let mut total = 0; for n in values { total += n; } total`."
 ---
 
+## What you'll learn
+
+Every value in Rust has one type, fixed when the program compiles. Knowing
+the types, and how to move between them, is what makes the compiler agree.
+
+After this lesson you can:
+
+- make variables with `let`, change them only with `mut`, and replace them
+  with shadowing;
+- choose between the integer and float types and convert with `as`;
+- group values in tuples and fixed-length arrays;
+- predict integer division, remainder and overflow.
+
+Builds on: lesson 1, *Hello, cargo* (functions, return values and
+`format!`).
+
+This lesson covers single values, tuples and arrays. It does not cover
+growable lists (lesson 9, *Vec, String and HashMap*) or handling a failed `parse()`
+properly (lesson 8, *Option and Result*).
+
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -113,9 +134,8 @@ let mut apples = 5;
 apples += 1;
 ```
 
-This makes it obvious, when reading code, which values can change, and the
-compiler holds you to it: most variables never change, so only the few that
-do carry `mut`.
+Reading the code, you can see which values change, and the compiler holds
+you to it. Most variables never change, so only the few that do carry `mut`.
 
 ::drill 1
 
@@ -132,8 +152,12 @@ let input: i32 = input.parse().unwrap();   // now an i32
 (A fragment.) `"42"` is text; `parse()` converts it to the type asked for,
 here `i32`. Parsing can fail (`"forty"` is not a number), so it returns a
 value that is either the number or an error, and `unwrap()` takes the
-number out, crashing the program with a message if it was an error. Lesson 8
-shows the proper ways to handle that.
+number out, crashing the program with a message if it was an error. Lesson
+8, *Option and Result*, shows the proper ways to handle that.
+
+> Try it: predict whether `let x = 5; let x = x * 2;` compiles, and what `x`
+> is. Then predict the same with `let x = 5; x = x * 2;`. Check both inside
+> a function in `src/lib.rs` with `cargo check`, then remove them.
 
 Shadowing differs from `mut`: it makes a *new* variable, so the type can
 change, and the old value is untouched. `mut` changes the value in place, and
@@ -160,7 +184,8 @@ there is no reason not to. Lengths and positions are always `usize`.
 Rust never converts between numeric types silently. `i32 + f64` is a
 compile error (``cannot add `f64` to `i32` ``), and so is passing an
 `i32` where a `u64` is expected. Other languages convert quietly and
-sometimes lose data; Rust makes you say so. Convert explicitly with `as`:
+sometimes lose data; Rust makes you say so, an **explicit conversion** with
+`as`:
 
 ```rust
 let count: i32 = 7;
@@ -180,10 +205,14 @@ Integer division rounds toward zero, and `%` is the remainder:
 rounds toward zero, not down.
 
 In a debug build (what `cargo run` and `cargo test` make), integer overflow
-**panics**, which means the program stops with an error message, instead of
-silently wrapping. A release build (`cargo build --release`) wraps instead,
-for speed, so never rely on either; use the `checked_` methods (below) when
-overflow is possible.
+**panics**: the program stops with an error message instead of silently
+wrapping. A release build (`cargo build --release`) wraps instead, for
+speed. Never rely on either; when overflow is possible, use the `checked_`
+methods shown at the end of this lesson.
+
+> Try it: predict `7 / 2`, `7 % 2`, `7.0 / 2.0` and `-7 / 2`. Then compare
+> with the third line of output in *Optional: run it*, at the end of the
+> lesson.
 
 ::drill 3 4 5 6 7
 
@@ -217,7 +246,7 @@ Growable lists are `Vec`, which comes later.
 
 ::drill 9 10
 
-## Constants
+## Optional: constants
 
 ```rust
 const SECONDS_PER_HOUR: u32 = 3600;
@@ -225,7 +254,7 @@ const SECONDS_PER_HOUR: u32 = 3600;
 
 Constants always need a type, and are written in `SCREAMING_SNAKE_CASE`.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn main() {
@@ -259,27 +288,46 @@ Mon 3 [0, 0, 0]
 None
 ```
 
-Line by line: shadowing turned the text into a number; `as f64` converted
-before dividing; `as i32` cut 3.9 down to 3, and -3.9 *up* to -3, both toward
-zero. Integer division and remainder, then the tuple taken apart, then the
+Line by line: shadowing turned the text into a number, and `as f64`
+converted before dividing. `as i32` cut 3.9 down to 3, and -3.9 *up* to -3,
+both toward zero. Integer division and remainder, then the tuple taken apart, then the
 array (`{:?}` is **debug formatting**, which can print collections; plain
 `{}` cannot).
 
-`checked_add` is how you ask for overflow as a value instead of a panic:
-250 + 10 does not fit in a `u8`, so it gives `None`, "no result"; a sum that
-fits gives `Some(sum)`. Those two are Rust's `Option` type, lesson 8.
+`checked_add` asks for overflow as a value instead of a panic. 250 + 10 does
+not fit in a `u8`, so it gives `None`, "no result". A sum that fits gives
+`Some(sum)`. Those two are Rust's `Option` type, lesson 8.
 
 ## Your turn
 
-The **Run** button here runs `cargo test`, which compiles the project and runs
-the (empty) visible tests. It is a fast way to see compile errors.
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `celsius_to_fahrenheit(c)`: `c * 9 / 5 + 32`, with floats (write `9.0`,
-  `5.0` and `32.0`: float literals need the `.0`)
-- `seconds_to_hms(total)`: split seconds into `(hours, minutes, seconds)`,
-  returned as a tuple: 3,725 seconds is `(1, 2, 5)`
-- `average(a, b)`: the average of two `i32` values as an `f64`, correct even
-  for values near `i32::MAX`. `a + b` in `i32` would overflow there, so
-  convert each one to `f64` *before* adding.
-- `sum_array(values)`: the sum of a `[i64; 5]`, an array of five `i64`s
+- `celsius_to_fahrenheit(c)` returns `c * 9 / 5 + 32`, worked out in floats.
+  Float literals need the `.0`: write `9.0`, `5.0` and `32.0`.
+  `celsius_to_fahrenheit(100.0)` returns `212.0`.
+- `seconds_to_hms(total)` returns the seconds split into
+  `(hours, minutes, seconds)` as a tuple: `seconds_to_hms(3725)` returns
+  `(1, 2, 5)`.
+- `average(a, b)` returns the average of two `i32` values as an `f64`,
+  correct even near `i32::MAX`. `a + b` in `i32` would overflow there, so
+  convert each one to `f64` *before* adding. `average(3, 4)` returns `3.5`.
+- `sum_array(values)` returns the sum of a `[i64; 5]`, an array of five
+  `i64`s: `sum_array([1, 2, 3, 4, 5])` returns `15`.
+
+Here **Run** runs `cargo test`, which compiles the project: a fast way to see
+compile errors. Then press **Check**. You pass when every test passes, the
+drills' tests included.
+
+## Key points
+
+- Variables are immutable unless declared `mut`. Shadowing with a new `let`
+  makes a new variable, which may have a new type.
+- `i32` and `f64` are the defaults, lengths are `usize`, and Rust never
+  converts between number types silently: say so with `as`.
+- Integer `/` rounds toward zero and `%` is the remainder; overflow panics
+  in a debug build, and `checked_add` turns it into `None`.
+- A tuple groups values of different types; an array holds a fixed number
+  of values of one type.
+
+Next: lesson 3, *Control flow*, chooses and repeats with `if`, `match` and
+loops.
