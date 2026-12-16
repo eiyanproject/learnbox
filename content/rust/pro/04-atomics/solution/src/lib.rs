@@ -25,7 +25,7 @@ impl Counter {
     }
 
     pub fn reset(&self) -> usize {
-        self.value.swap(0, Ordering::Relaxed)
+        self.value.swap(0, Ordering::Relaxed) // read and zero in one step
     }
 }
 
@@ -66,6 +66,7 @@ impl IdGenerator {
             if current >= self.max {
                 return None;
             }
+            // Claim the id only if no other thread took it meanwhile; else retry.
             match self.next.compare_exchange_weak(current, current + 1, Ordering::AcqRel, Ordering::Acquire) {
                 Ok(_) => return Some(current),
                 Err(actual) => current = actual,
@@ -112,7 +113,8 @@ impl<T> Deref for SpinGuard<'_, T> {
 
 impl<T> DerefMut for SpinGuard<'_, T> {
     fn deref_mut(&mut self) -> &mut T {
-        // SAFETY: as above, and &mut self proves this guard is not shared.
+        // SAFETY: the guard owns the lock, and &mut self proves this guard
+        // is not shared.
         unsafe { &mut *self.lock.value.get() }
     }
 }

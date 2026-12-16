@@ -28,6 +28,7 @@ impl LendingIterator for WindowsMut<'_> {
         if self.size == 0 || self.start + self.size > self.data.len() {
             return None;
         }
+        // Reborrow from &mut self: the window keeps the iterator borrowed.
         let window = &mut self.data[self.start..self.start + self.size];
         self.start += 1;
         Some(window)
@@ -85,7 +86,7 @@ pub fn count_all(repos: &[Box<dyn Repository>]) -> usize {
 pub fn total_len<I>(items: I) -> usize
 where
     I: IntoIterator,
-    I::Item: AsRef<str>,
+    I::Item: AsRef<str>, // bound what the argument yields
 {
     items.into_iter().map(|s| s.as_ref().len()).sum()
 }

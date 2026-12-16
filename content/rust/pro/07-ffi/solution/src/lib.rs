@@ -6,7 +6,7 @@ unsafe extern "C" {
 }
 
 pub fn c_strlen(s: &str) -> Option<usize> {
-    let owned = CString::new(s).ok()?;
+    let owned = CString::new(s).ok()?; // fails on an inner NUL: None
     // SOUND: `owned` is a valid NUL-terminated C string and outlives the call.
     Some(unsafe { strlen(owned.as_ptr()) })
 }

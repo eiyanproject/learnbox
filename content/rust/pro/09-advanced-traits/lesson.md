@@ -11,6 +11,27 @@ hints:
   - "`Repository` stays dyn-compatible by returning `Box<dyn Iterator<Item = String> + '_>` instead of `impl Iterator`, so `Vec<Box<dyn Repository>>` still works."
 ---
 
+## What you'll learn
+
+Modern library signatures use trait features that recent Rust versions
+added: generic associated types, `impl Trait` in traits, and bounds on
+associated types. Each one solves a specific problem, and one has a cost.
+
+After this lesson you can:
+
+- explain why an iterator over overlapping `&mut` windows cannot be an
+  `Iterator`, and write it as a lending iterator with a GAT;
+- return `impl Iterator` from a trait method;
+- keep a trait dyn compatible with a boxed iterator, or `where Self: Sized`;
+- bound what a generic argument yields with `I::Item: AsRef<str>`.
+
+Builds on: Advanced lesson 10, *Trait objects and Any*, Intermediate
+lesson 3, *Traits in depth*, and Intermediate lesson 10, *Lifetimes in
+depth*.
+
+This lesson covers these trait features. It does not cover `async fn` in
+traits in depth, or specialization, which is not stable.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -89,7 +110,7 @@ it.
 
 Try to write an iterator over **overlapping mutable windows** of a vector:
 `[1, 2]`, then `[2, 3]`, then `[3, 4]`, each one a `&mut [i32]` the caller
-can change. The obvious `Iterator` impl does not compile:
+can change. The first `Iterator` impl you might write does not compile:
 
 ```rust
 impl Iterator for Windows {
@@ -124,13 +145,13 @@ error: lifetime may not live long enough
 ```
 
 This is not the compiler being fussy. `Iterator`'s contract is that items
-are independent of the iterator and of each other: you may `collect()` them
+are independent of the iterator and of each other. You may `collect()` them
 all and hold them at once (Intermediate lesson 10). For overlapping mutable
-windows that would mean two `&mut` to the same element at the same time,
+windows, that would mean two `&mut` to the same element at the same time:
 exactly the aliasing that Rust forbids. What we want is a different
 contract: **each item may borrow from the iterator, and must be given back
-before the next one is taken**. That is called a **lending iterator**, and
-expressing it needs the item type to depend on the lifetime of each `next`
+before the next one is taken**. That is called a **lending iterator**.
+Expressing it needs the item type to depend on the lifetime of each `next`
 call.
 
 ## Generic associated types
@@ -156,11 +177,14 @@ Reading it:
   item cannot outlive what it borrows from. The compiler insists on this
   clause.
 
-Because each item keeps the iterator mutably borrowed, calling `next` again
-while the previous item is still in use is a borrow error, so overlapping
+Each item keeps the iterator mutably borrowed. So calling `next` again
+while the previous item is still in use is a borrow error. Overlapping
 `&mut` windows can never exist at the same time, checked at compile time.
-The usual way to drive one is `while let Some(item) = it.next() { ... }`:
-each item is dropped at the end of the loop body, before the next call.
+The usual way to drive one is `while let Some(item) = it.next() { ... }`.
+Each item is dropped at the end of the loop body, before the next call.
+
+> Try it: predict the error if you keep the first window in a variable,
+> call `next` again, and then write through the first window.
 
 The price: none of `Iterator`'s adapters (`map`, `filter`, `collect`, `for`
 loops) work, since they are defined on `Iterator`, whose contract this is
@@ -182,8 +206,8 @@ pub trait Pipeline {
 ```
 
 (A fragment.) Each implementation returns its own concrete iterator type,
-which is hidden from callers, so there is no `Box` and no allocation:
-`Simple`'s implementation can return `self.steps.iter().map(|s| s.as_str())`
+hidden from callers, so there is no `Box` and no allocation. `Simple`'s
+implementation can return `self.steps.iter().map(|s| s.as_str())`
 directly. Default methods such as `describe` can use it like any iterator.
 This feature is often called **RPITIT** (return-position `impl Trait` in
 traits).
@@ -219,12 +243,15 @@ return a **boxed** iterator instead:
 fn all(&self) -> Box<dyn Iterator<Item = String> + '_>;
 ```
 
-Now every implementation returns the same type, a `Box<dyn Iterator>`, so
+Now every implementation returns the same type, a `Box<dyn Iterator>`. So
 the vtable has one fixed entry, and `Vec<Box<dyn Repository>>` works. It
 costs one allocation per call, and dynamic dispatch for each item. The
 `+ '_` means "the iterator may borrow from `self`", the elided lifetime of
-`&self`; without it, a boxed trait object would have to be `'static`
-(Intermediate lesson 8) and could not iterate over `self`'s data.
+`&self`. Without it, a boxed trait object would have to be `'static`
+(Intermediate lesson 8), and could not iterate over `self`'s data.
+
+> Try it: predict the error for `Vec<Box<dyn Pipeline>>`, where `Pipeline`
+> returns `impl Iterator`.
 
 The usual pattern in libraries is to offer both: a generic trait for
 performance, and a dyn-compatible one for flexibility. A single method that
@@ -256,14 +283,14 @@ puts the bound right inside: `fn f(x: impl Iterator<Item: Display>)`.
 ## Blanket impls and coherence, once more
 
 `impl<T: Display> MyTrait for T {}` covers every displayable type at once
-(Intermediate lesson 3), and the orphan rule still applies: either the trait
-or the type must belong to your crate, so `impl Display for Vec<T>` is not
+(Intermediate lesson 3). The orphan rule still applies: either the trait or
+the type must belong to your crate. So `impl Display for Vec<T>` is not
 yours to write, and a newtype is the workaround. These rules, together
 called **coherence**, guarantee that every type has at most one
-implementation of each trait, which is what makes trait-based generic code
+implementation of each trait. That is what makes trait-based generic code
 predictable.
 
-## Run it
+## Optional: run it
 
 ```rust
 trait LendingIterator {
@@ -323,25 +350,48 @@ borrow has ended.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- the `LendingIterator` trait with a GAT, as above, and
-  `WindowsMut::new(slice, size)` implementing it, yielding overlapping
-  **mutable** windows of `size` elements: windows of 2 over `[1, 2, 3, 4]`
-  start at positions 0, 1 and 2, so adding 10 to each window's first element
-  gives `[11, 12, 13, 4]`. Windows of 3 over 10 elements: 8 windows. A size
-  of 0, or one larger than the slice, yields nothing. (The slice is borrowed
-  for `'a`; reborrow `&mut self.data[start..end]` for each item.)
-- the `Pipeline` trait with `fn steps(&self) -> impl Iterator<Item = &str>`
-  and a **default** `describe()` joining the steps with `" -> "`
-  (`"read -> transform -> write"`), implemented for `Simple`
-- the dyn-compatible `Repository` trait, with `name(&self) -> &str`,
-  `find(&self, id: usize) -> Option<String>` (the item at that position,
-  as an owned `String`), and `all(&self) -> Box<dyn Iterator<Item = String>
-  + '_>`; implement it for `MemoryRepo`
-- `count_all(repos: &[Box<dyn Repository>]) -> usize`: the total number of
-  items over all repositories, through `all()`
-- `total_len(items)`: the total byte length of the items, accepting anything
-  `IntoIterator` whose items are `AsRef<str>`: arrays of `&str`, `Vec<String>`,
-  `Vec<Box<str>>`. The starter's signature has no bounds yet; add the `where`
-  clause.
+- The `LendingIterator` trait with a GAT, as in *Generic associated types*,
+  and `WindowsMut::new(slice, size)` implementing it. It yields overlapping
+  **mutable** windows of `size` elements.
+  - Windows of 2 over `[1, 2, 3, 4]` start at positions 0, 1 and 2. So
+    adding 10 to each window's first element gives `[11, 12, 13, 4]`.
+  - Windows of 3 over 10 elements: 8 windows.
+  - A size of 0, or one larger than the slice, yields nothing.
+  - The slice is borrowed for `'a`; reborrow `&mut self.data[start..end]`
+    for each item.
+- The `Pipeline` trait with `fn steps(&self) -> impl Iterator<Item = &str>`,
+  and a **default** `describe()` that returns the steps joined with
+  `" -> "`: `"read -> transform -> write"`. Implement it for `Simple`.
+- The dyn-compatible `Repository` trait, and implement it for
+  `MemoryRepo`. Its methods:
+  - `name(&self) -> &str` returns the name;
+  - `find(&self, id: usize) -> Option<String>` returns the item at that
+    position, as an owned `String`;
+  - `all(&self) -> Box<dyn Iterator<Item = String> + '_>` returns every
+    item.
+- `count_all(repos: &[Box<dyn Repository>]) -> usize`, which returns the
+  total number of items over all repositories, through `all()`.
+- `total_len(items)`, which returns the total byte length of the items.
+  It accepts anything `IntoIterator` whose items are `AsRef<str>`: arrays
+  of `&str`, `Vec<String>`, `Vec<Box<str>>`. The starter's signature has no
+  bounds yet; add the `where` clause.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `Iterator` items must be independent of the iterator; a lending iterator
+  uses a GAT, `type Item<'a>`, so each item borrows the iterator until it
+  is given back.
+- A trait method may return `impl Iterator`, with no boxing, but the trait
+  is then no longer dyn compatible.
+- Returning `Box<dyn Iterator + '_>` keeps a trait usable as `dyn`, at the
+  cost of one allocation per call.
+- `where I::Item: AsRef<str>` bounds what an argument yields, so arrays,
+  `Vec<String>` and more all work without conversion.
+
+Next: lesson 10, *Capstone: a concurrent TCP server*, puts threads,
+channels, I/O and API design together in one program.

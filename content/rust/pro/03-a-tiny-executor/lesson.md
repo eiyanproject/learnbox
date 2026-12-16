@@ -11,6 +11,27 @@ hints:
   - "`JoinHandle<T>`: share an `Arc<Mutex<Option<T>>>` between the spawned wrapper future (which stores the output) and the handle (whose `take()` reads it after `run()` returns)."
 ---
 
+## What you'll learn
+
+The point of async is that while one task waits, another runs. An
+executor makes that happen: a queue of woken tasks, and a loop that polls
+them. This lesson builds one on a single thread.
+
+After this lesson you can:
+
+- represent a spawned task as a boxed, pinned future shared through an
+  `Arc`;
+- make the task its own waker, so waking it puts it back in the queue;
+- decide when the loop may stop, by counting unfinished tasks;
+- return a value from a spawned task through a `JoinHandle`.
+
+Builds on: lesson 2, *Futures by hand*, Advanced lesson 2, *Channels*, and
+Advanced lesson 3, *Shared state*.
+
+This lesson covers a single-threaded executor. It does not cover
+work-stealing across threads, or operating-system event loops such as
+`epoll`.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -69,9 +90,9 @@ again, with examples, where the lesson uses it.
 
 Lesson 2's `block_on` runs **one** future, and its thread sleeps whenever
 that future is waiting. The point of async is to do better: while one task
-waits for a timer or the network, run another. An **executor** does that. It
-keeps a queue of tasks that are ready to make progress, polls them one after
-another, and only sleeps when **none** of them can move.
+waits for a timer or the network, run another. An **executor** does that.
+It keeps a queue of tasks that are ready to make progress, and polls them
+one after another. It only sleeps when **none** of them can move.
 
 This lesson builds one, small but complete, on a single thread. It is the
 core of what runtimes like `tokio` do, without their extra machinery.
@@ -108,20 +129,20 @@ Why each part of `Task` is the way it is:
 - `BoxFuture`: different `async` blocks are different types, so the queue
   holds them as boxed trait objects (Advanced lesson 10). `Pin<Box<...>>`
   pins each one on the heap (lesson 2), where it stays while it is polled
-  over and over. `Send`, because a waker may be called from another thread,
-  such as a timer thread, and it carries the task with it.
+  over and over. It is `Send` because a waker may be called from another
+  thread, such as a timer thread, and it carries the task with it.
 - `Mutex<Option<...>>`: the task is shared through an `Arc`, so changing it
   needs interior mutability, and the `Mutex` makes that thread-safe. The
-  `Option` lets `run` **take** the future out to poll it, and put it back
-  only if it is not finished; `None` then means "this task is done", so a
+  `Option` lets `run` **take** the future out to poll it. It puts it back
+  only if it is not finished. `None` then means "this task is done", so a
   stray late wake-up does nothing.
 - `queue: Sender<Arc<Task>>`: a sender for the executor's ready queue, a
   channel (Advanced lesson 2).
 
 The key idea is in `impl Wake for Task`: **the waker is the task itself**.
 Lesson 2's waker unparked a thread; this one sends the task back into the
-ready queue. Since the standard library converts any `Arc<T>` where `T:
-Wake` into a `Waker`, `Waker::from(Arc::clone(&task))` is the whole waker.
+ready queue. The standard library converts any `Arc<T>` where `T: Wake`
+into a `Waker`. So `Waker::from(Arc::clone(&task))` is the whole waker.
 
 ## The loop
 
@@ -139,27 +160,30 @@ if let Some(mut future) = slot.take() {
 ```
 
 (A fragment.) Notice what is **not** here: no thread per task, and no
-polling of a task that cannot make progress. A task is polled once when it is
-spawned, and after that only when something has called its waker. If the
-future returns `Pending`, it has handed its waker to whatever it waits for
-(lesson 2's contract), and the executor forgets about it until that waker
+polling of a task that cannot make progress. A task is polled once when it
+is spawned, and after that only when something has called its waker. If
+the future returns `Pending`, it has handed its waker to whatever it waits
+for (lesson 2's contract). The executor forgets about it until that waker
 puts it back in the queue.
 
 ## Ending the loop
 
-When should `run` return? "When the queue is empty" sounds right, and works
-for tasks that wake themselves at once, as in the program below. It is wrong
-in general. A task waiting for a timer is not in the queue: it sits inside
-the timer thread's waker until the time is up. An empty queue therefore
-means either "all done" or "everyone is waiting", and returning in the
-second case would abandon those tasks.
+When should `run` return? "When the queue is empty" sounds right. It works
+for tasks that wake themselves at once, as in *Optional: run it*. It is
+wrong in general. A task waiting for a timer is not in the queue: it sits
+inside the timer thread's waker until the time is up. An empty queue
+therefore means either "all done" or "everyone is waiting". Returning in
+the second case would abandon those tasks.
 
-The executor cannot wait for the channel to close either, because it holds a
-`Sender` itself (for `spawn`), so the channel never closes. The simple,
-reliable answer is to **count**: add 1 for each spawned task, subtract 1
-when a task returns `Ready`, and loop while the count is above 0. While all
-tasks are waiting, the loop blocks on the queue; `recv_timeout` (rather than
-`recv`) lets it wake now and then to check the count again.
+The executor cannot wait for the channel to close either. It holds a
+`Sender` itself (for `spawn`), so the channel never closes. The reliable
+answer is to **count**. Add 1 for each spawned task, subtract 1 when a task
+returns `Ready`, and loop while the count is over 0. While all tasks are
+waiting, the loop blocks on the queue. `recv_timeout` (rather than `recv`)
+lets it wake now and then to check the count again.
+
+> Try it: three tasks are spawned, and two are waiting on timers while the
+> third has finished. Predict the count, and whether the queue is empty.
 
 ## Getting results out
 
@@ -176,11 +200,11 @@ let wrapped: BoxFuture = Box::pin(async move {
 ```
 
 (A fragment.) The caller gets a handle holding the other `Arc` to the same
-slot, and after `run()` reads the value out of it. That is the exercise's
+slot, and after `run()` reads the value out of it. That is the task's
 `JoinHandle<T>`. (In real runtimes, a `JoinHandle` is itself a future that
 you `.await`.)
 
-## Run it
+## Optional: run it
 
 A two-task executor in one program, without timers, results or a task count.
 `YieldNow` is a future that returns `Pending` once, waking itself straight
@@ -267,41 +291,66 @@ a done
 7 polls
 ```
 
-The two tasks take turns on one thread. Each `YieldNow(false).await` returns
-`Pending` after putting its task at the **back** of the queue, so the other
-task runs next. Counting polls: task `a` was polled 4 times (3 steps, then
-the poll that finished it), `b` 3 times. `try_recv` returns `Err` as soon as
-the queue is empty, which here happens only after both have finished.
+The two tasks take turns on one thread. Each `YieldNow(false).await`
+returns `Pending` after putting its task at the **back** of the queue, so
+the other task runs next. Counting polls: task `a` was polled 4 times (3
+steps, then the poll that finished it), `b` 3 times. `try_recv` returns
+`Err` as soon as the queue is empty, which here happens only after both
+have finished.
+
+> Try it: predict the printed order if `b` had 5 steps instead of 2.
 
 ## What real runtimes add
 
-Multiple worker threads, with idle threads **stealing** tasks from busy
-ones' queues (`tokio`, `smol`); integration with the operating system's
-event loop, so that a socket becoming readable wakes the task waiting on it,
-without a thread per wait; timers managed in one place instead of a thread
-each; and cancellation, by dropping a task's future. The core, a queue of
-woken tasks and a loop that polls them, is exactly what you are about to
-write.
+Real runtimes add:
+
+- multiple worker threads, with idle threads **stealing** tasks from busy
+  ones' queues (`tokio`, `smol`);
+- integration with the operating system's event loop, so that a socket
+  becoming readable wakes the task waiting on it, without a thread per
+  wait;
+- timers managed in one place, instead of a thread each;
+- cancellation, by dropping a task's future.
+
+The core, a queue of woken tasks and a loop that polls them, is exactly
+what you are about to write.
 
 ## Your turn
 
-In `src/lib.rs` (`Delay`, the timer future from lesson 2, is provided):
+In `src/lib.rs`, write the following. `Delay`, the timer future from
+lesson 2, is provided.
 
-- `Executor::new()`
+- `Executor::new()`, which returns an empty executor.
 - `spawn(&self, future) -> JoinHandle<T>`, for any
-  `Future<Output = T> + Send + 'static`: wrap the future so its output is
-  stored for the handle, box it into a task, and queue it straight away so
-  it is polled at least once
-- `run(&self)`: polls until **every** spawned task has finished, including
-  tasks that spend most of their time waiting for a `Delay`, and then
-  returns. With nothing spawned, it returns at once.
-- the tasks must really run **concurrently**: the tests spawn 8 tasks that
-  each wait 150 ms, and require the whole run to take under 900 ms. Never
-  block the executor's thread on one task (no sleeping in `run` while there
-  is work in the queue).
-- tasks finish in the order their wake-ups arrive: three tasks waiting 90,
-  60 and 30 ms finish in the order 30, 60, 90
-- `JoinHandle<T>::take()` (given) returns the result once after `run()`,
-  then `None`
-- `block_on(future)`, as in lesson 2, which must still work on its own; the
-  starter imports `thread`, so lesson 2's `ThreadWaker` fits here
+  `Future<Output = T> + Send + 'static`. Wrap the future so its output is
+  stored for the handle, box it into a task, and queue it straight away, so
+  it is polled at least once. It returns the handle.
+- `run(&self)`, which polls until **every** spawned task has finished, then
+  returns. That includes tasks that spend most of their time waiting for a
+  `Delay`. With nothing spawned, it returns at once.
+  - The tasks must really run **concurrently**. The tests spawn 8 tasks
+    that each wait 150 ms, and require the whole run to take under 900 ms.
+  - Never block the executor's thread on one task: no sleeping in `run`
+    while there is work in the queue.
+  - Tasks finish in the order their wake-ups arrive. Three tasks waiting
+    90, 60 and 30 ms finish in the order 30, 60, 90.
+- `JoinHandle<T>::take()` is given. It returns the result once after
+  `run()`, then `None`.
+- `block_on(future)`, as in lesson 2, which must still work on its own. The
+  starter imports `thread`, so lesson 2's `ThreadWaker` fits here.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- An executor keeps a queue of tasks ready to make progress, and polls
+  only those; a waiting task costs nothing until woken.
+- A task's waker is the task itself: waking sends it back into the queue.
+- An empty queue does not mean "done"; count unfinished tasks, and wait
+  with `recv_timeout` while all of them are waiting.
+- Wrap a spawned future in one that stores its output, so a `JoinHandle`
+  can hand the result over afterwards.
+
+Next: lesson 4, *Atomics and lock-free code*, looks at the memory
+orderings behind `AtomicUsize` and friends.

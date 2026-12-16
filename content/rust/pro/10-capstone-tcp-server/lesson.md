@@ -11,6 +11,28 @@ hints:
   - "State is `Arc<RwLock<HashMap<String, String>>>`: `GET` takes `read()`, `SET`/`DEL` take `write()`. Never hold the guard while writing to the socket."
 ---
 
+## What you'll learn
+
+This capstone puts the Advanced and Pro tracks to work in one program: a
+small key-value server that many clients use at once, and that starts and
+stops cleanly.
+
+After this lesson you can:
+
+- listen on a TCP port, accept connections, and serve each one from a
+  worker pool;
+- read and answer a line-based protocol, keeping the command logic
+  separate from the socket;
+- share a store behind an `RwLock` without holding the lock across I/O;
+- shut a server down gracefully, even while clients are still connected.
+
+Builds on: Advanced lesson 1, *Threads*, Advanced lesson 2, *Channels*,
+Advanced lesson 3, *Shared state*, Advanced lesson 8, *I/O and files*, and
+lesson 4, *Atomics and lock-free code*.
+
+This lesson covers a blocking, thread-pool server. It does not cover async
+servers, TLS, or production concerns such as authentication.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -79,25 +101,29 @@ again, with examples, where the lesson uses it.
 ---
 
 This capstone brings the Advanced and Pro tracks together in one program
-of about 150 lines: a small **key-value server**, a simplified version of
-what Redis or memcached do. Clients connect over TCP, send one command per
-line (`SET name Ana`, `GET name`), and get one reply per line. It uses
-threads and a worker pool (Advanced lessons 1 and 2), shared state behind a
-lock (Advanced lesson 3), atomics (Pro lesson 4), buffered I/O (Advanced
-lesson 8), and an API that is safe to start and stop.
+of about 150 lines. It is a small **key-value server**, a simplified
+version of what Redis or memcached do. Clients connect over TCP, send one
+command per line (`SET name Ana`, `GET name`), and get one reply per line.
+It uses:
+
+- threads and a worker pool (Advanced lessons 1 and 2);
+- shared state behind a lock (Advanced lesson 3);
+- atomics (Pro lesson 4);
+- buffered I/O (Advanced lesson 8);
+- an API that is safe to start and stop.
 
 ## Background: TCP in one paragraph
 
 **TCP** is the protocol most of the internet uses for reliable, ordered
-byte streams between two programs. A server **listens** on a **port** (a
-number from 1 to 65535 on its machine); a client **connects** to that host
-and port; from then on each side has a **stream** it can read from and write
-to, like a file, until one side closes it. TCP carries bytes, not messages,
-so the two sides agree on a **protocol** for where one message ends: here,
-each command and each reply is one line ending in `\n`. In Rust,
-`std::net::TcpListener` is the listening side, and `TcpStream` a connection;
-`TcpStream` implements `Read` and `Write`, so everything from the I/O lesson
-applies.
+byte streams between two programs. A server **listens** on a **port**, a
+number from 1 to 65535 on its machine. A client **connects** to that host
+and port. From then on each side has a **stream** it can read from and
+write to, like a file, until one side closes it. TCP carries bytes, not
+messages. So the two sides agree on a **protocol** for where one message
+ends: here, each command and each reply is one line ending in `\n`. In
+Rust, `std::net::TcpListener` is the listening side, and `TcpStream` a
+connection. `TcpStream` implements `Read` and `Write`, so everything from
+the I/O lesson applies.
 
 ## The shape
 
@@ -131,16 +157,19 @@ for stream in listener.incoming() {
 
 (A fragment.) `bind` takes anything that can be turned into an address,
 such as a `(host, port)` tuple. Asking for port 0 lets the operating system
-choose a free one, which is how the tests run many servers without
-clashing; `local_addr()` then reports the real port, which `start` must
-return. `incoming()` is an iterator whose `next` **blocks** in `accept`
-until a client connects, then yields that connection.
+choose a free one. That is how the tests run many servers without clashing.
+`local_addr()` then reports the real port, which `start` must return.
+`incoming()` is an iterator whose `next` **blocks** in `accept` until a
+client connects, then yields that connection.
 
-A thread per connection is simple and fine for a handful of clients. A
-**pool** puts a ceiling on the number of threads, the same pool you built in
-Advanced lesson 2. Since each connection keeps its worker busy until the
-client disconnects, the pool needs at least as many workers as clients you
-expect at once; the tests use 8 at the same time, and ask for at least 16.
+A thread per connection is fine for a handful of clients. A **pool** puts a
+ceiling on the number of threads: the same pool you built in Advanced
+lesson 2. Each connection keeps its worker busy until the client
+disconnects. So the pool needs at least as many workers as clients you
+expect at once. The tests use 8 at the same time, and ask for at least 16.
+
+> Try it: with a pool of 4 workers, predict what a fifth client sees when
+> four clients are connected and idle.
 
 ## Reading a line protocol
 
@@ -171,8 +200,8 @@ loop {
 
 Keep the protocol logic in a function that knows nothing about sockets: a
 line goes in, a reply comes out. Then it can be tested directly, as the
-exercise's tests do with `execute(&store, "SET a 1")`, and the network code
-is only plumbing. The same idea, a handler generic over any `BufRead` and
+task's tests do with `execute(&store, "SET a 1")`, and the network code is
+only plumbing. The same idea, a handler generic over any `BufRead` and
 `Write` (Advanced lesson 8), lets a whole conversation run in memory:
 
 ```rust
@@ -220,19 +249,20 @@ BYE
 3 lines handled
 ```
 
-The command was matched case-insensitively (`ping`), the unknown one got an
-error reply and the conversation continued, and `QUIT` ended it, so the last
-`PING` was never read. A real `TcpStream` pair plugs into `serve` unchanged.
+The command was matched case-insensitively (`ping`). The unknown one got an
+error reply, and the conversation continued. `QUIT` ended it, so the last
+`PING` was never read. A real `TcpStream` pair plugs into `serve`
+unchanged.
 
 ## Shared state
 
-The store is `Arc<RwLock<HashMap<String, String>>>` (Advanced lesson 3):
-`GET` and `KEYS` take the read lock, so many clients can read at once; `SET`
-and `DEL` take the write lock. Take the lock, do the map operation, **drop
-the guard**, and only then write to the socket.
+The store is `Arc<RwLock<HashMap<String, String>>>` (Advanced lesson 3).
+`GET` and `KEYS` take the read lock, so many clients can read at once;
+`SET` and `DEL` take the write lock. Take the lock, do the map operation,
+**drop the guard**, and only then write to the socket.
 
 Holding a lock across I/O is how servers stall. Writing to a socket can
-block for as long as the client takes to read, and a slow or stuck client
+block for as long as the client takes to read. A slow or stuck client
 would then freeze every other connection waiting for the lock. Computing
 the reply as a `String` first, as `execute` does, makes the separation
 natural: the guard is dropped when `execute` returns.
@@ -244,16 +274,19 @@ the port is free again (the tests check that connecting afterwards fails).
 That is harder than it sounds, because two kinds of thread are blocked in
 calls that do not look at any flag:
 
-1. **The accept thread** is blocked in `accept`. The portable trick: set an
-   `AtomicBool` "stopping" flag, then **connect to your own listener once**.
-   That wakes `accept`, the loop checks the flag, sees it set, and returns,
-   dropping the listener, which closes the port.
-2. **Workers serving connected clients** are blocked in `read_line`, and
+1. **The accept thread** is blocked in `accept`. The portable trick: set
+   an `AtomicBool` "stopping" flag, then **connect to your own listener
+   once**. That wakes `accept`. The loop checks the flag, sees it set, and
+   returns, dropping the listener, which closes the port.
+2. **Workers serving connected clients** are blocked in `read_line`. They
    would wait until those clients leave, so joining the pool would hang.
-   Keep a list of the accepted streams (a `try_clone` of each, in a
-   `Mutex<Vec<TcpStream>>`), and during shutdown call
-   `stream.shutdown(Shutdown::Both)` on each: their reads return 0, the
+   Keep a list of the accepted streams: a `try_clone` of each, in a
+   `Mutex<Vec<TcpStream>>`. During shutdown, call
+   `stream.shutdown(Shutdown::Both)` on each. Their reads return 0, the
    handlers finish, and the pool's workers can be joined.
+
+> Try it: predict what happens in `stop()` if you join the accept thread
+> without first connecting to your own listener.
 
 `stop()` must also be safe to call twice, and dropping a `Server` that was
 never stopped should stop it: implement `Drop` to call it.
@@ -262,35 +295,55 @@ never stopped should stop it: implement `Drop` to call it.
 
 One client sending nonsense, or disconnecting halfway through a reply, must
 not stop the server. Handle each connection in its own function returning
-`io::Result<()>`, and when it returns an error, log or ignore it inside the
+`io::Result<()>`. When it returns an error, log or ignore it inside the
 worker; never let it reach the accept loop or panic the worker.
 
 ## Your turn
 
 In `src/lib.rs`, build `Server`:
 
-- `Server::new()` with an empty store
-- `start(&mut self, host, port) -> io::Result<u16>`: bind, start the accept
-  thread and the pool (at least 16 workers), and return the port actually
-  bound (with `0`, the one the system chose)
-- `execute(store, line) -> (reply, should_close)`, one command per line.
-  Command names are case-insensitive (`get a` works); keys and values are
-  case-sensitive. Split the line on single spaces into at most three parts:
-  - `SET key value` replies `OK`; the value is everything after the key and
-    may contain spaces (`SET name Ana Wijaya`)
-  - `GET key` replies the value, or `NIL` if there is none
-  - `DEL key` replies `1` if the key existed, `0` if not
-  - `KEYS` replies all keys sorted and separated by single spaces
-  - `PING` replies `PONG`
+- `Server::new()` returns a server with an empty store.
+- `start(&mut self, host, port) -> io::Result<u16>` binds, and starts the
+  accept thread and the pool (at least 16 workers). It returns the port
+  actually bound: with `0`, the one the system chose.
+- `execute(store, line) -> (reply, should_close)` runs one command per
+  line.
+  - Command names are case-insensitive (`get a` works); keys and values are
+    case-sensitive.
+  - Split the line on single spaces into at most three parts.
+  - `SET key value` replies `OK`. The value is everything after the key,
+    and may contain spaces (`SET name Ana Wijaya`).
+  - `GET key` replies the value, or `NIL` if there is none.
+  - `DEL key` replies `1` if the key existed, and `0` if not.
+  - `KEYS` replies all keys sorted, and separated by single spaces.
+  - `PING` replies `PONG`.
   - `QUIT` replies `BYE`, and `should_close` is `true`: after sending the
-    reply the server closes the connection
-  - anything else, including the right command with the wrong number of
-    arguments (`GET` alone) and an empty line, replies `ERR unknown command`
-    and keeps the connection open
-- each reply is sent as one line ending in `\n`
-- several clients at once: the tests run 8 clients concurrently, each making
-  25 `SET`s, and expect all 200 keys in the store
-- `store_len()` (given) for the tests
-- `stop()`, ending every thread even while a client is still connected,
-  closing the listener so the port no longer accepts connections, and safe
-  to call more than once
+    reply, the server closes the connection.
+  - Anything else replies `ERR unknown command`, and keeps the connection
+    open. That includes a known command with the wrong number of arguments
+    (`GET` alone), and an empty line.
+- Each reply is sent as one line ending in `\n`.
+- Several clients work at once. The tests run 8 clients concurrently, each
+  making 25 `SET`s, and expect all 200 keys in the store.
+- `store_len()` is given, for the tests.
+- `stop()` ends every thread, even while a client is still connected. It
+  closes the listener, so the port no longer accepts connections, and is
+  safe to call more than once.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `TcpListener::bind` with port 0 lets the system choose a free port;
+  `local_addr()` reports it, and `incoming()` blocks until a client
+  connects.
+- Keep protocol logic in a function from line to reply, so it can be
+  tested without a socket.
+- Take the store's lock, compute the reply, drop the guard, and only then
+  write to the socket.
+- Graceful shutdown sets a flag, wakes `accept` by connecting once, shuts
+  down open client streams, then joins the pool.
+
+Next: the Arena has four timed challenges with no hints, starting with
+*Round 1: Anagrams*.

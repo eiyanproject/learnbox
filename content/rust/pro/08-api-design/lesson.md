@@ -11,6 +11,29 @@ hints:
   - "`Timeout(Duration)` and `Retries(u8)` are newtypes, so `Client::configure(Timeout(..), Retries(..))` cannot be called with the arguments swapped."
 ---
 
+## What you'll learn
+
+Internals can be rewritten on a quiet afternoon; a public signature,
+once others depend on it, cannot. Rust has specific tools that make the
+right call quick to write and the wrong one hard.
+
+After this lesson you can:
+
+- design a builder that validates at `build()` and returns a precise
+  error;
+- accept wide inputs (`impl Into`, `AsRef`, slices) and return specific
+  types;
+- stop argument mix-ups with newtypes, and silent mistakes with
+  `#[must_use]`;
+- seal a trait, so users can use it but not implement it.
+
+Builds on: Advanced lesson 6, *Conversions*, Advanced lesson 4, *Generics
+and typestate*, Intermediate lesson 1, *Modules and visibility*, and
+Intermediate lesson 2, *Designing errors*.
+
+This lesson covers the shape of a public API. It does not cover
+publishing crates, semantic versioning tools, or documentation tests.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -22,7 +45,7 @@ again, with examples, where the lesson uses it.
 | Term | Meaning |
 |---|---|
 | **API** | the public types, functions and traits other code depends on |
-| **call site** | where the API is used; good design makes the right call easy and the wrong one hard |
+| **call site** | where the API is used; good design makes the right call short and the wrong one hard |
 | **breaking change** | a change to a public signature that stops callers compiling |
 | **builder** | a separate object that names each setting, with defaults, and validates in `build()` |
 | **chainable setter** | takes `self` by value and returns `Self` |
@@ -75,12 +98,12 @@ types, functions and traits, matters more than its internals. Internals can
 be rewritten on a quiet afternoon; changing a public signature breaks every
 caller.
 
-Good API design is mostly about the **call site**: is the right call easy to
-write and to read, and is the wrong call hard to write at all? Rust has
-specific tools for that, and this lesson collects them, mostly as
-applications of things you already know: builders and `impl Into` (Advanced
-lesson 6), newtypes (Advanced lesson 4), `#[must_use]`, and **sealed**
-traits, which are new.
+Good API design is mostly about the **call site**. Is the right call quick
+to write and to read? Is the wrong call hard to write at all? Rust has
+specific tools for that, and this lesson collects them. Most are
+applications of things you already know: builders and `impl Into`
+(Advanced lesson 6), newtypes (Advanced lesson 4), and `#[must_use]`.
+**Sealed** traits are new.
 
 ## Constructors and builders
 
@@ -101,9 +124,9 @@ let client = Client::builder("https://api.example.com")
 
 - `Client::builder(url)` takes only what is required, and returns a
   separate `ClientBuilder` holding the defaults.
-- Each setter takes `self` **by value** and returns `Self`
-  (`fn timeout(mut self, t: Duration) -> Self { self.timeout = t; self }`),
-  so the calls chain, each one consuming the builder and handing back the
+- Each setter takes `self` **by value** and returns `Self`:
+  `fn timeout(mut self, t: Duration) -> Self { self.timeout = t; self }`.
+  So the calls chain, each one consuming the builder and handing back the
   updated one.
 - `build()` validates and returns `Result<Client, BuildError>`. A library
   should not **panic** on input the caller could fix: return an error and
@@ -113,7 +136,7 @@ let client = Client::builder("https://api.example.com")
 ## Accept the widest input, return the most specific type
 
 Parameters should ask for the least they need, so callers do not have to
-convert; return types should be specific, so callers can do the most with
+convert. Return types should be specific, so callers can do the most with
 them:
 
 ```rust
@@ -123,16 +146,20 @@ fn sum(values: &[i64]) -> i64                     // not &Vec<i64>
 fn names(&self) -> impl Iterator<Item = &str>     // not a new Vec<String>
 ```
 
-(Signatures.) `impl Into<String>` for a value you will **store** (only a
-`&str` argument then costs an allocation), `AsRef` for one you only read
-(Advanced lesson 6), slices instead of `&Vec`. Returning an iterator lets the
-caller decide whether to collect, without the function allocating a `Vec`
-they may not need.
+(Signatures.) Use `impl Into<String>` for a value you will **store**; only
+a `&str` argument then costs an allocation. Use `AsRef` for one you only
+read (Advanced lesson 6), and slices instead of `&Vec`. Returning an
+iterator lets the caller decide whether to collect, without the function
+allocating a `Vec` they may not need.
+
+> Try it: for `fn names(&self) -> Vec<String>` and
+> `fn names(&self) -> impl Iterator<Item = &str>`, predict how many
+> allocations `client.names().count()` makes with each.
 
 ## Newtypes stop argument mix-ups
 
-Two parameters of the same type are easy to swap, and the compiler cannot
-help:
+Two parameters of the same type can be swapped by mistake, and the
+compiler cannot help:
 
 ```rust
 fn configure(timeout_ms: u64, retries: u64)      // configure(3, 500) compiles, wrongly
@@ -151,8 +178,8 @@ fn configure(t: Timeout, r: Retries)      // configure(Retries(3), Timeout(..)) 
 (Fragments.) The call site now says what each value is:
 `client.configure(Timeout(Duration::from_millis(500)), Retries(2))`. A
 newtype costs nothing at run time: it has exactly the layout of what it
-wraps. The same trick gives validated values a type of their own: an `Email`
-that was checked once, at the boundary, so that every function taking an
+wraps. The same trick gives validated values a type of their own. An
+`Email` is checked once, at the boundary, so every function taking an
 `Email` knows it is valid (Intermediate lesson 1's `Percent`).
 
 ## must_use
@@ -186,11 +213,11 @@ wherever ignoring the value is almost certainly a bug.
 
 A public trait that anyone can implement is a promise. If you later add a
 required method, every implementation in other people's crates stops
-compiling, so you effectively cannot change the trait without a breaking
+compiling. So you effectively cannot change the trait without a breaking
 release. Sometimes, though, a trait only exists so that **your** types can
-share an interface: storage backends that your crate provides, say. Then you
-want users to *use* the trait, but not *implement* it. That is a **sealed**
-trait:
+share an interface: storage backends that your crate provides, say. Then
+you want users to *use* the trait, but not *implement* it. That is a
+**sealed** trait:
 
 ```rust
 mod private {
@@ -223,28 +250,32 @@ error[E0603]: module `private` is private
    |               private module
 ```
 
-- Users can still call `Backend` methods and use `Box<dyn Backend>`; and
+- Users can still call `Backend` methods and use `Box<dyn Backend>`. And
   you remain free to add methods to `Backend` later, since every
   implementation is in your own crate.
+
+> Try it: predict the error a user gets for `impl Backend for MyStore {}`
+> in their own crate.
 
 The standard library uses this for traits it may need to extend.
 
 ## The rest of the checklist
 
-- Derive the obvious traits on public types: `Debug` always (users cannot
-  add it themselves, the orphan rule), plus `Clone`, `PartialEq`, `Default`
-  where they make sense.
+- Derive the expected traits on public types: `Debug` always (users cannot
+  add it themselves, the orphan rule), plus `Clone`, `PartialEq`,
+  `Default` where they make sense.
 - One error enum per crate (or per module), implementing `std::error::Error`.
 - Document every public item; `#![deny(missing_docs)]` at the top of
   `lib.rs` makes a missing doc comment a compile error.
 - Keep `pub` deliberate: re-export a small surface from `lib.rs` and keep the
   module layout private (Intermediate lesson 1).
-- Follow the naming conventions: `as_` for cheap borrowed views (`as_str`),
-  `to_` for conversions that cost something (`to_string`), `into_` for
-  conversions that consume `self` (`into_bytes`); getters are named after
-  the field (`url()`, not `get_url()`).
+- Follow the naming conventions:
+  - `as_` for cheap borrowed views (`as_str`);
+  - `to_` for conversions that cost something (`to_string`);
+  - `into_` for conversions that consume `self` (`into_bytes`);
+  - getters are named after the field (`url()`, not `get_url()`).
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::time::Duration;
@@ -308,34 +339,57 @@ prints `5s`.)
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
 - `Client::builder(url)`, taking `impl Into<String>`, with chainable
   `.timeout(Duration)`, `.retries(u8)` and `.header(key, value)`, and
-  `build() -> Result<Client, BuildError>`:
-  - defaults: 30 seconds timeout, 0 retries, no headers
-  - a URL that is empty or only whitespace is `BuildError::MissingUrl`
-  - more than 10 retries is `BuildError::TooManyRetries(n)`; exactly 10 is
-    fine
-- getters on `Client`: `url()`, `timeout()`, `retries()`
+  `build() -> Result<Client, BuildError>`.
+  - The defaults are a 30-second timeout, 0 retries, and no headers.
+  - A URL that is empty or only whitespace gives `BuildError::MissingUrl`.
+  - More than 10 retries gives `BuildError::TooManyRetries(n)`; exactly 10
+    is fine.
+- Getters on `Client`: `url()`, `timeout()` and `retries()` return those
+  settings.
 - `Client::request(method, path)`, returning a `RequestBuilder` marked
-  `#[must_use]`, with chainable `.header(key, value)` and `.send() -> String`
-  (nothing is really sent; it describes the request):
-  - the format is `"<METHOD> <url><path> [<k>: <v>, ...]"`, the client's
-    headers first, then the request's, separated by `", "`:
+  `#[must_use]`. It has a chainable `.header(key, value)`, and
+  `.send() -> String`. Nothing is really sent: `send` returns a
+  description of the request.
+  - The format is `"<METHOD> <url><path> [<k>: <v>, ...]"`. The client's
+    headers come first, then the request's, separated by `", "`.
+  - For example
     `"GET https://api.example.com/users [Authorization: Bearer t, Accept: json]"`,
-    or `"POST https://api.example.com/x [Authorization: Bearer t]"`
-  - the client URL may end with `/` and the path starts with `/`; join them
-    with exactly one (`"https://api.example.com/"` plus `"/users"` is
-    `"https://api.example.com/users"`)
-- newtypes `Timeout(pub Duration)` and `Retries(pub u8)`, and
-  `Client::configure(&mut self, Timeout, Retries)` that sets both
-- a **sealed** trait `Backend`, implemented for two types of your own:
-  - `Memory`, a unit struct, named `"memory"`, not persistent
-  - `Disk { path: String }`, deriving `Default`, named `"disk"`, persistent
-  - required methods `name(&self) -> &str` and a way to say whether it is
-    persistent; a **default** method `describe(&self) -> String` giving
-    `"memory (volatile)"` and `"disk (persistent)"`
-  - it must work as `Box<dyn Backend>`
-- the tests read your source for `#[must_use`, `Sealed` and
-  `impl Into<String>`
+    or `"POST https://api.example.com/x [Authorization: Bearer t]"`.
+  - The client URL may end with `/`, and the path starts with `/`. Join
+    them with exactly one: `"https://api.example.com/"` plus `"/users"` is
+    `"https://api.example.com/users"`.
+- Newtypes `Timeout(pub Duration)` and `Retries(pub u8)`, and
+  `Client::configure(&mut self, Timeout, Retries)`, which sets both.
+- A **sealed** trait `Backend`, implemented for two types of your own:
+  - `Memory`, a unit struct, named `"memory"`, not persistent;
+  - `Disk { path: String }`, deriving `Default`, named `"disk"`,
+    persistent;
+  - required methods `name(&self) -> &str`, and a way to say whether it is
+    persistent;
+  - a **default** method `describe(&self) -> String`, returning
+    `"memory (volatile)"` and `"disk (persistent)"`;
+  - it must work as `Box<dyn Backend>`.
+
+The tests read your source for `#[must_use`, `Sealed` and
+`impl Into<String>`.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- A builder names each setting, keeps defaults, and validates once in
+  `build()`, returning an error instead of panicking.
+- Ask for the least you need (`impl Into<String>`, `AsRef`, slices), and
+  return the most specific type.
+- Newtypes make arguments impossible to swap; `#[must_use]` warns when a
+  value that does nothing on its own is thrown away.
+- A sealed trait has a supertrait in a private module, so only your crate
+  can implement it, and you can still add methods later.
+
+Next: lesson 9, *Advanced traits*, covers associated types, operator
+overloading and the rest of the trait toolbox.

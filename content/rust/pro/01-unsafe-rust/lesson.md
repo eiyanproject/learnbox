@@ -11,6 +11,30 @@ hints:
   - "`as_str` is safe only if the bytes really are UTF-8, so validate with `std::str::from_utf8` and return `Option<&str>`. `as_str_unchecked` is the `unsafe fn` version using `from_utf8_unchecked`."
 ---
 
+## What you'll learn
+
+`Vec`, `String`, `Rc` and every C library binding rest on a small amount
+of `unsafe` code. Knowing what `unsafe` allows, and what it promises,
+is how those safe types are built.
+
+After this lesson you can:
+
+- name the five operations `unsafe` allows, and explain undefined
+  behaviour;
+- use raw pointers, and state the rules you promise to keep when you
+  dereference them;
+- wrap a small unsafe core in a sound, safe function that checks its
+  preconditions;
+- write an `unsafe fn` with a `# Safety` contract, and justify every
+  `unsafe` block with a `// SAFETY:` comment.
+
+Builds on: Beginner lesson 5, *Borrowing and slices*, and Intermediate
+lesson 10, *Lifetimes in depth*.
+
+This lesson covers `unsafe` and raw pointers. It does not cover memory
+layout and allocators (lesson 5, *Memory layout and allocation*) or C
+interop (lesson 7, *FFI: calling C and being called*).
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -154,22 +178,22 @@ let p: *mut i32 = &mut x;         // a reference converts to a raw pointer: safe
 unsafe { *p += 1; }               // following it: unsafe
 ```
 
-(A fragment.) Unlike references, raw pointers may be null, may point at
-freed memory, may be misaligned, and may **alias** (two `*mut` to the same
-place are allowed). The compiler checks none of it. Breaking the rules
-causes **undefined behaviour** (UB): not a panic, not an error, but a program
-whose behaviour the language no longer defines. The optimiser assumes UB
-never happens, so a program with UB may crash, may compute garbage, or may
-work perfectly in testing and fail in production on a different compiler
-version.
+(A fragment.) Unlike references, raw pointers may be null, or point at
+freed memory. They may be misaligned, and may **alias**: two `*mut` to the
+same place are allowed. The compiler checks none of it. Breaking the rules
+causes **undefined behaviour** (UB): not a panic, not an error, but a
+program whose behaviour the language no longer defines. The optimiser
+assumes UB never happens. So a program with UB may crash, or compute
+garbage. Or it may work perfectly in testing, and fail in production on a
+different compiler version.
 
 The rules you are promising to keep when you dereference:
 
-- the pointer is non-null, correctly **aligned** for `T`, and points at a
-  live value of type `T` that has been initialised;
+- the pointer is non-null and correctly **aligned** for `T`. It points at
+  a live value of type `T` that has been initialised;
 - you do not create a `&mut` to memory while any other reference to the
-  same memory is in use (the borrowing rule still holds for the references
-  you make from pointers, even though the compiler cannot check it);
+  same memory is in use. The borrowing rule still holds for the references
+  you make from pointers, even though the compiler cannot check it;
 - every value is valid for its type: a `bool` is 0 or 1, a reference is
   never null, a `str` is UTF-8, an enum holds one of its variants.
 
@@ -210,8 +234,11 @@ Step by step:
 
 The two returned slices cover `0..mid` and `mid..len`: in bounds and
 disjoint, so having two `&mut` is correct. The lifetime of both is tied to
-the input `slice` by elision, so the borrow checker still makes sure the
+the input `slice` by elision. So the borrow checker still makes sure the
 caller cannot use the original slice while the halves are alive.
+
+> Try it: predict what happens with the `assert!` removed and a call of
+> `split_at_mut(&mut [1, 2, 3], 10)`. Would a test notice?
 
 ```text
  slice:  [ 0 | 1 | 2 | 3 | 4 ]       mid = 2
@@ -220,15 +247,15 @@ caller cannot use the original slice while the halves are alive.
          [ first  ][ second    ]     two &mut, no overlap
 ```
 
-The standard library's own `slice::split_at_mut` is written this way, and
-that is the normal pattern: `Vec`, `String`, `HashMap` and `Rc` all have
-small unsafe cores behind safe interfaces.
+The standard library's own `slice::split_at_mut` is written this way. That
+is the normal pattern: `Vec`, `String`, `HashMap` and `Rc` all have small
+unsafe cores behind safe interfaces.
 
 ## Unsafe functions
 
 When a function **cannot** check its own preconditions, cheaply or at all,
-mark it `unsafe fn`. Then every caller must write `unsafe` to call it, which
-makes the caller responsible, and the contract is written in a
+mark it `unsafe fn`. Then every caller must write `unsafe` to call it,
+which makes the caller responsible. The contract is written in a
 `# Safety` section of the documentation comment:
 
 ```rust
@@ -248,8 +275,11 @@ Two different things are going on, and it helps to keep them apart:
   inside". It is where the checking happens.
 
 In the 2024 edition, the body of an `unsafe fn` is *not* automatically an
-unsafe block: the operations inside still need their own `unsafe { }`, with
+unsafe block. The operations inside still need their own `unsafe { }`, with
 their own justification. Leave it out and the compiler warns:
+
+> Try it: for `swap_unchecked(&mut v, 0, 5)` on a 3-element `v`, predict
+> who broke the contract: the function, or the caller?
 
 ```text
 warning[E0133]: dereference of raw pointer is unsafe and requires unsafe block
@@ -269,13 +299,13 @@ note: an unsafe function restricts its caller, but its body is safe by default
 - Every `unsafe` block gets a comment, by convention starting `// SAFETY:`,
   saying **why it is sound**: which preconditions hold and what guarantees
   them. If you cannot write that comment, the code is probably not sound.
-  The exercise's tests count these comments.
-- Test under **Miri** (`cargo +nightly miri test`) when you can: an
+  The task's tests count these comments.
+- Test under **Miri** (`cargo +nightly miri test`) when you can. It is an
   interpreter for Rust that detects many kinds of undefined behaviour that
   normal tests miss, such as out-of-bounds pointer use and aliasing
   violations.
 
-## Run it
+## Optional: run it
 
 ```rust
 fn split_at_mut(slice: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
@@ -331,36 +361,57 @@ true
 
 `b[0]` is element 2 of `v`, which became 30. The call to `get_unchecked`
 needed its own `unsafe` block at the call site, with a comment showing the
-caller's side of the contract. The last call violated the precondition and
-was stopped by the `assert!`, with a panic that `catch_unwind` caught (its
-message goes to standard error), before any pointer was touched.
+caller's side of the contract. The last call violated the precondition.
+The `assert!` stopped it with a panic before any pointer was touched, and
+`catch_unwind` caught the panic (its message goes to standard error).
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `split_at_mut(slice, mid)`, as above: works for `mid` from 0 to `len`
-  (including empty slices), and **panics** when `mid > len`
-- `swap_unchecked(slice, a, b)`: an `unsafe fn` that swaps two elements
-  through raw pointers (`std::ptr::swap`), with a `# Safety` section stating
-  its contract. Swapping an element with itself (`a == b`) must work too;
-  `ptr::swap` allows overlapping pointers.
+- `split_at_mut(slice, mid)`, as in *Safe wrappers: the whole point*. It
+  returns the two halves, works for `mid` from 0 to `len` (including empty
+  slices), and **panics** when `mid > len`.
+- `swap_unchecked(slice, a, b)`, an `unsafe fn` that swaps two elements
+  through raw pointers (`std::ptr::swap`). Give it a `# Safety` section
+  stating its contract. Swapping an element with itself (`a == b`) must
+  work too; `ptr::swap` allows overlapping pointers.
 - `Buffer`, a small growable byte buffer over a `Vec<u8>`:
-  - `new()`: empty, with capacity **0**
-  - `push(byte)`: when the buffer is full, grow the capacity to 8 if it was
-    0, otherwise **double** it; so 5 pushes give capacity 8, and 9 pushes
-    capacity 16. It never shrinks. `Vec::reserve_exact` asks for an exact
-    amount.
-  - `len()`, `is_empty()`, `capacity()`, and `as_bytes()` (a `&[u8]`)
-  - `as_str() -> Option<&str>`: the bytes as text, checked with
-    `std::str::from_utf8`; `None` if they are not valid UTF-8 (a single
-    `0xff` byte, say)
-  - `as_str_unchecked()`: an `unsafe fn` returning `&str` without checking,
-    via `std::str::from_utf8_unchecked`, with a `# Safety` section
-  - the tests also call `b.extend("héllo".bytes())`, so implement the
-    standard `Extend<u8>` trait for `Buffer`: its one method,
-    `fn extend<I: IntoIterator<Item = u8>>(&mut self, iter: I)`, pushes each
-    byte
-- every `unsafe {` block needs a comment containing `SAFETY:` (or the word
-  `sound`): the tests read your source and require at least as many such
-  comments as unsafe blocks
+  - `new()` returns an empty buffer, with capacity **0**;
+  - `push(byte)` adds a byte. When the buffer is full, it grows the
+    capacity to 8 if it was 0, otherwise **doubles** it. So 5 pushes give
+    capacity 8, and 9 pushes capacity 16. It never shrinks.
+    `Vec::reserve_exact` asks for an exact amount;
+  - `len()`, `is_empty()`, `capacity()`, and `as_bytes()`, which returns a
+    `&[u8]`;
+  - `as_str() -> Option<&str>` returns the bytes as text, checked with
+    `std::str::from_utf8`. It returns `None` if they are not valid UTF-8 (a
+    single `0xff` byte, say);
+  - `as_str_unchecked()`, an `unsafe fn` returning `&str` without checking,
+    via `std::str::from_utf8_unchecked`, with a `# Safety` section;
+  - the standard `Extend<u8>` trait, since the tests call
+    `b.extend("héllo".bytes())`. Its one method,
+    `fn extend<I: IntoIterator<Item = u8>>(&mut self, iter: I)`, pushes
+    each byte.
+
+Every `unsafe {` block needs a comment containing `SAFETY:` (or the word
+`sound`). The tests read your source, and require at least as many such
+comments as unsafe blocks.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- `unsafe` allows five extra operations, such as dereferencing raw
+  pointers and calling `unsafe fn`; every other rule still applies.
+- Breaking a raw pointer's rules is undefined behaviour, which the
+  optimiser assumes never happens; it can show up anywhere, or never in
+  testing.
+- Keep the unsafe core small, check its preconditions in safe code, and
+  offer a sound safe function around it.
+- `unsafe fn` puts a contract on callers (`# Safety`); `unsafe { }` is
+  where you uphold one, justified in a `// SAFETY:` comment.
+
+Next: lesson 2, *Futures by hand*, implements the `Future` trait without
+`async`, to see what async code compiles into.

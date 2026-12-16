@@ -12,6 +12,7 @@ pub fn parse_line(line: &str) -> Option<LogEntry<'_>> {
     let line = line.trim_end();
     let (timestamp, rest) = line.split_once(' ')?;
     let (level, rest) = rest.split_once(' ')?;
+    // Split only at the first ": ", so the message keeps its own colons.
     let (target, message) = rest.split_once(": ")?;
     if timestamp.is_empty() || level.is_empty() || target.is_empty() || target.contains(' ') {
         return None;
@@ -25,7 +26,7 @@ pub fn errors_only(text: &str) -> Vec<LogEntry<'_>> {
 
 fn decode(raw: &str) -> Cow<'_, str> {
     if !raw.contains('+') && !raw.contains('%') {
-        return Cow::Borrowed(raw);
+        return Cow::Borrowed(raw); // the common case: nothing to decode
     }
     let bytes = raw.as_bytes();
     let mut out = String::with_capacity(raw.len());

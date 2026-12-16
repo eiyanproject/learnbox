@@ -37,6 +37,7 @@ impl Future for Delay {
         if Instant::now() >= this.deadline {
             return Poll::Ready(());
         }
+        // Only the first Pending starts a timer; it keeps the waker contract.
         if !this.started {
             this.started = true;
             let waker = cx.waker().clone();
@@ -96,7 +97,7 @@ pub fn block_on<F: Future>(future: F) -> F::Output {
     loop {
         match future.as_mut().poll(&mut cx) {
             Poll::Ready(value) => return value,
-            Poll::Pending => thread::park(),
+            Poll::Pending => thread::park(), // sleep until a wake unparks us
         }
     }
 }

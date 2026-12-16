@@ -165,6 +165,7 @@ fn handle_client(store: &Store, stream: &TcpStream) -> io::Result<()> {
 
 /// Runs one command against the store and returns (reply, should_close).
 pub fn execute(store: &Store, line: &str) -> (String, bool) {
+    // At most three parts, so a SET value keeps its own spaces.
     let mut parts = line.trim().splitn(3, ' ');
     let command = parts.next().unwrap_or("").to_uppercase();
     let args: Vec<&str> = parts.collect();

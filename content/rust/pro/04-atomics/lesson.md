@@ -11,6 +11,27 @@ hints:
   - "`SpinLock::lock`: `while self.locked.compare_exchange_weak(false, true, Acquire, Relaxed).is_err() { std::hint::spin_loop(); }`, and `unlock` stores `false` with `Release`."
 ---
 
+## What you'll learn
+
+Every atomic operation takes an `Ordering`, and every `Mutex` is built on
+the right ones. Knowing what they mean lets you publish data between
+threads safely, and spot code that only works on x86.
+
+After this lesson you can:
+
+- explain why compilers and processors reorder memory operations, and what
+  another thread can then see;
+- choose between `Relaxed`, `Release`/`Acquire` and `SeqCst`;
+- write a compare-and-swap loop that never loses an update;
+- build a spin lock with a guard over `UnsafeCell`, and say when not to
+  use one.
+
+Builds on: Advanced lesson 3, *Shared state*, lesson 1, *Unsafe Rust*, and
+Advanced lesson 6, *Conversions* (`Deref`).
+
+This lesson covers atomics and a spin lock. It does not cover lock-free
+queues or memory reclamation; crates such as `crossbeam` handle those.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -74,13 +95,13 @@ again, with examples, where the lesson uses it.
 
 Advanced lesson 3 used `AtomicU64` with `Ordering::Relaxed` for a counter,
 and promised an explanation of that `Ordering` argument. This lesson gives
-it, and then uses atomics to build things that are usually built from locks:
-a flag that safely hands data from one thread to another, an id generator
-that never gives out the same id twice, and a spin lock.
+it. Then it uses atomics to build things that are usually built from
+locks: a flag that safely hands data from one thread to another, an id
+generator that never gives out the same id twice, and a spin lock.
 
-A `Mutex` makes other threads **wait**. An **atomic** operation performs one
-read, modify and write on a single value as one indivisible step, which no
-other thread can see half-done, and nobody waits at all:
+A `Mutex` makes other threads **wait**. An **atomic** operation performs
+one read, modify and write on a single value as one indivisible step. No
+other thread can see it half-done, and nobody waits at all:
 
 ```rust
 use std::sync::atomic::{AtomicUsize, AtomicBool, Ordering};
@@ -90,29 +111,33 @@ HITS.fetch_add(1, Ordering::Relaxed);     // add 1, as one indivisible step
 HITS.load(Ordering::Relaxed);             // read
 ```
 
-(A fragment.) Atomics have real advantages: they can be `static` directly,
-since `AtomicUsize::new` is a `const fn`; they never put a thread to sleep;
-and a single atomic operation cannot deadlock. The limit is that they only
-work on one value of machine-word size or smaller: integers, `bool`, and raw
-pointers. Anything bigger needs a lock, or careful lock-free design.
+(A fragment.) Atomics have real advantages:
+
+- they can be `static` directly, since `AtomicUsize::new` is a `const fn`;
+- they never put a thread to sleep;
+- a single atomic operation cannot deadlock.
+
+The limit is that they only work on one value of machine-word size or
+smaller: integers, `bool`, and raw pointers. Anything bigger needs a lock,
+or careful lock-free design.
 
 They are not free, though. An atomic `fetch_add` must claim the CPU cache
-line holding the value away from every other core. Uncontended it costs a
-few nanoseconds, many times an ordinary `+= 1`; when many cores fight over
-the same value, much more, as the cache line bounces between them. Far
-cheaper than a contended `Mutex`, far more expensive than nothing, so an
-atomic in a tight inner loop is still worth noticing.
+line holding the value away from every other core. Uncontended, it costs a
+few nanoseconds, many times an ordinary `+= 1`. When many cores fight over
+the same value, it costs much more, as the cache line bounces between them.
+It is far cheaper than a contended `Mutex`, and far more expensive than
+nothing. So an atomic in a tight inner loop is still worth noticing.
 
 ## Why memory ordering exists
 
 To run fast, both the compiler and the processor **reorder** memory
 operations. If you write `a = 1; b = 2;`, the compiler may emit them the
-other way round, and a CPU may make the write to `b` visible to other cores
-before the write to `a`. Within one thread you can never tell, because the
-reordering is only done when that thread's results stay the same. **Another
-thread, however, can see the difference.** Here is the classic case, one
-thread preparing data and raising a flag, another waiting for the flag and
-then reading the data:
+other way round. A CPU may make the write to `b` visible to other cores
+before the write to `a`. Within one thread you can never tell: reordering
+is only done when that thread's results stay the same. **Another thread,
+however, can see the difference.** Here is the classic case. One thread
+prepares data and raises a flag; another waits for the flag, then reads the
+data:
 
 ```rust
 // thread A                              // thread B
@@ -150,10 +175,10 @@ if ready.load(Ordering::Acquire) {     // if we see the flag...
 ```
 
 (A fragment.) The `Release` store is a fence that earlier writes cannot
-cross; the `Acquire` load is a fence that later reads cannot cross. When
-thread B's acquire load **reads the value** that thread A's release store
-wrote, the two link up, and everything thread A did before the release is
-visible to everything thread B does after the acquire:
+cross; the `Acquire` load is a fence that later reads cannot cross.
+Suppose thread B's acquire load **reads the value** that thread A's release
+store wrote. Then the two link up: everything thread A did before the
+release is visible to everything thread B does after the acquire:
 
 ```text
  thread A                               thread B
@@ -166,9 +191,12 @@ visible to everything thread B does after the acquire:
 
 Note that `payload` itself uses `Relaxed` on both sides. It needs no
 ordering of its own: the release/acquire pair on `ready` carries it along.
-That is the whole trick, and it is what a `Mutex` is built from: unlocking
-is a release, locking is an acquire, so whatever one thread wrote while
+That is the whole trick, and it is what a `Mutex` is built from. Unlocking
+is a release and locking is an acquire. So whatever one thread wrote while
 holding the lock is visible to the next thread that takes it.
+
+> Try it: predict what thread B may print if both `ready` operations use
+> `Relaxed`, on x86 and on ARM.
 
 With `Relaxed` on both sides of `ready`, thread B could see the flag and
 still read the old `payload`. On x86 processors this rarely shows, because
@@ -187,11 +215,11 @@ Rules of thumb:
 
 ## Compare-and-swap
 
-`fetch_add` and friends cover arithmetic. For any other update ("double it",
-"add 1 unless it has reached the maximum"), the building block is
-**compare-and-swap** (CAS): `compare_exchange(current, new, success,
-failure)` writes `new` **only if** the value is still `current`, and tells
-you whether it did:
+`fetch_add` and friends cover arithmetic. Other updates exist, such as
+"double it", or "add 1 unless it has reached the maximum". For those, the
+building block is **compare-and-swap** (CAS).
+`compare_exchange(current, new, success, failure)` writes `new` **only if**
+the value is still `current`, and tells you whether it did:
 
 - `Ok(previous)`: the value was `current`, and is now `new`;
 - `Err(actual)`: some other thread changed it first; nothing was written,
@@ -211,16 +239,16 @@ loop {
 }
 ```
 
-(A fragment.) Two threads running this at once on the value 3: both read 3
-and compute 6; one swaps 3 for 6 and succeeds; the other's swap finds 6, not
-3, so it fails with `Err(6)`, computes 12, and swaps 6 for 12. No update is
-lost.
+(A fragment.) Two threads run this at once on the value 3. Both read 3
+and compute 6. One swaps 3 for 6, and succeeds. The other's swap finds 6,
+not 3, so it fails with `Err(6)`; it computes 12, and swaps 6 for 12. No
+update is lost.
 
 The two orderings are for the two outcomes: `success` for the
 read-modify-write when it succeeds, `failure` for the plain load when it
 does not. `compare_exchange_weak` is allowed to fail **spuriously**, even
-when the value matched; in a loop that only costs one more turn, and on some
-processors (ARM) it compiles to better code. Outside a loop, use
+when the value matched. In a loop that only costs one more turn, and on
+some processors (ARM) it compiles to better code. Outside a loop, use
 `compare_exchange`.
 
 ## A spin lock
@@ -237,25 +265,29 @@ while self.locked.compare_exchange_weak(false, true, Ordering::Acquire, Ordering
 self.locked.store(false, Ordering::Release);
 ```
 
-(A fragment.) Taking the lock is an `Acquire`, releasing it a `Release`:
-exactly the publish-and-observe pairing above, so everything done inside the
-lock is visible to the next holder. `std::hint::spin_loop()` tells the
-processor this is a busy-wait, which saves power and helps the other
-hardware thread on the same core.
+(A fragment.) Taking the lock is an `Acquire`, and releasing it a
+`Release`. That is the publish-and-observe pairing from *Release and
+acquire: publishing data*, so everything done inside the lock is visible to
+the next holder. `std::hint::spin_loop()` tells the processor this is a
+busy-wait, which saves power and helps the other hardware thread on the
+same core.
 
 This works, and is a bad idea for anything but the very shortest critical
-sections: a waiting thread **spins**, burning a whole core while it waits,
-and if the thread holding the lock is paused by the operating system,
+sections. A waiting thread **spins**, burning a whole core while it waits.
+And if the thread holding the lock is paused by the operating system,
 everyone else spins for nothing. A `Mutex` puts waiting threads to sleep
 instead, which is why it is the default.
 
-The exercise wraps the lock in a safe API, the way `Mutex` does. The value
+> Try it: predict what happens to a spin lock's waiters if the holder
+> panics inside the critical section, with the guard's `Drop` in place.
+
+The task wraps the lock in a safe API, the way `Mutex` does. The value
 lives in an `UnsafeCell<T>`, the primitive that allows mutation through a
-shared reference (every `Cell`, `RefCell` and `Mutex` is built on it), and
+shared reference. Every `Cell`, `RefCell` and `Mutex` is built on it. And
 `lock()` returns a **guard**:
 
 - the guard implements `Deref` and `DerefMut` to `T`, so `*guard += 1`
-  works, and it can only exist while the lock is held;
+  works. It can only exist while the lock is held;
 - the guard implements `Drop`, which releases the lock, so it cannot be
   forgotten;
 - getting a `&mut T` out of the `UnsafeCell` (`&mut *self.lock.value.get()`)
@@ -263,22 +295,23 @@ shared reference (every `Cell`, `RefCell` and `Mutex` is built on it), and
   at a time. That is your `// SAFETY:` comment.
 
 The starter already has the `unsafe impl Sync for SpinLock<T>`, one of the
-unsafe superpowers from lesson 1: it promises the compiler that sharing a
-`SpinLock` between threads is fine, which the compiler cannot work out by
-itself because of the `UnsafeCell`.
+unsafe superpowers from lesson 1. It promises the compiler that sharing a
+`SpinLock` between threads is fine. The compiler cannot work that out by
+itself, because of the `UnsafeCell`.
 
 ## When lock-free is worth it
 
-For counters, flags, and simple shared indexes like the id generator below:
-yes, they are simple and clearly correct. For general data structures
-(queues, maps), only with a strong reason. The correctness arguments get
-subtle fast: the **ABA problem** (a CAS succeeds because a value changed
-from A to B and back to A, hiding that something happened), and knowing when
-memory removed from a lock-free structure can safely be freed. Well-tested
-crates such as `crossbeam` exist for this. Measure before and after: an
-uncontended `Mutex` takes only a couple of atomic operations itself.
+For counters, flags, and small shared indexes like the task's id
+generator: yes, they are short and clearly correct. For general data
+structures (queues, maps), only with a strong reason. The correctness
+arguments get subtle fast. One is the **ABA problem**: a CAS succeeds
+because a value changed from A to B and back to A, hiding that something
+happened. Another is knowing when memory removed from a lock-free structure
+can safely be freed. Well-tested crates such as `crossbeam` exist for this.
+Measure before and after: an uncontended `Mutex` takes only a couple of
+atomic operations itself.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -340,32 +373,56 @@ fn main() {
 Err(6) Ok(6)
 ```
 
-4 threads × 1000 increments with no lost update. The main thread spun until
-it saw the flag, and the release/acquire pair guaranteed it then saw 42. The
-CAS loop doubled 3 to 6. The last line: swapping `5` for 0 failed, handing
-back the value it actually found, 6, which is what a retry loop uses; then
-swapping `6` for 0 succeeded, returning the previous value.
+4 threads × 1000 increments with no lost update. The main thread spun
+until it saw the flag, and the release/acquire pair guaranteed it then saw
+42. The CAS loop doubled 3 to 6. Then the last line. Swapping `5` for 0
+failed, handing back the value it actually found, 6, which is what a retry
+loop uses. Swapping `6` for 0 then succeeded, returning the previous
+value.
 
 ## Your turn
 
-In `src/lib.rs`:
+In `src/lib.rs`, write:
 
-- `Counter`, lock-free, all methods taking `&self`:
-  - `increment()` and `add(n)`
-  - `get()`, the current value
-  - `reset()`, which sets it to 0 and **returns the value it had** (`swap`
-    does both in one atomic step, so no increment in between is lost)
-- `Flag`: `set()` and `is_set()`, with `Release` in `set` and `Acquire` in
-  `is_set`
-- `IdGenerator::new(start, max)` (given): `next_id() -> Option<u64>` returns
-  `start`, `start + 1`, ... up to but not including `max`, then `None`
-  forever. With 8 threads drawing ids at once, no id may be handed out twice
-  and none may reach `max`. `fetch_add` alone would overshoot past `max`, so
-  use a compare-and-swap loop: check the limit, then try to claim the id.
-- `SpinLock<T>`: `lock()` returns a guard (a struct you define, such as
-  `SpinGuard<'a, T>`) that implements `Deref<Target = T>`, `DerefMut`, and
-  `Drop` to unlock. 4 threads each adding 1 to the value 20,000 times must
-  end at 80,000. Give the `unsafe` blocks in the guard `// SAFETY:` comments.
+- `Counter`, lock-free, with all methods taking `&self`:
+  - `increment()` adds 1, and `add(n)` adds `n`;
+  - `get()` returns the current value;
+  - `reset()` sets it to 0 and **returns the value it had**. `swap` does
+    both in one atomic step, so no increment in between is lost.
+- `Flag`, with `set()` and `is_set()`, which returns whether it was set.
+  Use `Release` in `set` and `Acquire` in `is_set`.
+- `next_id() -> Option<u64>` for `IdGenerator`, whose `new(start, max)` is
+  given.
+  - It returns `start`, `start + 1`, ... up to but not including `max`,
+    then `None` forever.
+  - With 8 threads drawing ids at once, no id may be handed out twice, and
+    none may reach `max`.
+  - `fetch_add` alone would overshoot past `max`. So use a
+    compare-and-swap loop: check the limit, then try to claim the id.
+- `SpinLock<T>`, whose `lock()` returns a guard: a struct you define, such
+  as `SpinGuard<'a, T>`.
+  - The guard implements `Deref<Target = T>`, `DerefMut`, and `Drop` to
+    unlock.
+  - 4 threads each adding 1 to the value 20,000 times must end at 80,000.
+  - Give the `unsafe` blocks in the guard `// SAFETY:` comments.
 
 The tests read your source to check that `Ordering::Release`,
 `Ordering::Acquire` and `compare_exchange` appear in it.
+
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Compilers and processors reorder memory operations; one thread never
+  notices, but another can.
+- `Relaxed` suits independent counters; a `Release` store paired with an
+  `Acquire` load publishes everything written before it; `SeqCst` is the
+  safe default when unsure.
+- A compare-and-swap loop reads, computes, and retries if another thread
+  changed the value first, so no update is lost.
+- A spin lock is an atomic `bool` plus an `UnsafeCell` and a guard; it
+  burns a core while waiting, so `Mutex` remains the default.
+
+Next: lesson 5, *Memory layout and allocation*, looks at how values sit
+in memory: size, alignment and the heap.

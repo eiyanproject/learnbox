@@ -10,6 +10,7 @@ pub struct Wasteful {
 }
 
 /// Largest first: no padding is needed between the fields.
+// Largest first: 8 + 4 + 2 + 1 = 15, padded to 16 for the u64's alignment.
 #[repr(C)]
 pub struct Packed {
     pub b: u64,
@@ -32,6 +33,7 @@ pub fn join_with_capacity(parts: &[&str], sep: &str) -> String {
     if parts.is_empty() {
         return String::new();
     }
+    // Exact length first, so the String allocates once and never grows.
     let total = parts.iter().map(|p| p.len()).sum::<usize>() + sep.len() * (parts.len() - 1);
     let mut out = String::with_capacity(total);
     for (i, part) in parts.iter().enumerate() {
@@ -48,7 +50,7 @@ pub fn normalize(s: &str) -> Cow<'_, str> {
     if trimmed.bytes().any(|b| b.is_ascii_uppercase()) {
         Cow::Owned(trimmed.to_lowercase())
     } else {
-        Cow::Borrowed(trimmed)
+        Cow::Borrowed(trimmed) // a slice of s: no allocation
     }
 }
 
@@ -56,7 +58,7 @@ pub fn count_words_reusing_buffer(lines: &[&str]) -> Vec<usize> {
     let mut buffer = String::new();
     let mut counts = Vec::with_capacity(lines.len());
     for line in lines {
-        buffer.clear();
+        buffer.clear(); // keeps the capacity from earlier turns
         buffer.push_str(line.trim());
         counts.push(buffer.split_whitespace().count());
     }

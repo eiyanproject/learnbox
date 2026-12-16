@@ -11,6 +11,27 @@ hints:
   - "`longest_field` compares `str::len` and returns the winning slice; `as_ptr` in the tests proves it points into the original text."
 ---
 
+## What you'll learn
+
+A parser that copies every field into a `String` can spend more time
+allocating than parsing. When the input is already in memory, the fields
+are already there, and Rust's borrow checker makes pointing at them safe.
+
+After this lesson you can:
+
+- write structs whose fields borrow from the input, with a lifetime;
+- split text with `split_once`, `split` and `trim` without allocating;
+- return `Cow<str>`, borrowing when nothing changes and owning only when
+  a value must be decoded;
+- judge when the input outlives the results, and when to copy instead.
+
+Builds on: Intermediate lesson 10, *Lifetimes in depth*, Intermediate
+lesson 7, *Strings and text*, and lesson 5, *Memory layout and
+allocation*.
+
+This lesson covers parsing in-memory text. It does not cover streaming
+parsers, or crates such as `serde` and `nom`.
+
 ## Chapter 0: the words in this lesson
 
 Every term, command and function this lesson uses, with what it means. Read
@@ -73,12 +94,12 @@ lines, those copies can cost more than the parsing itself.
 
 But when the whole input is already in memory, the fields are **already
 there**, in the input. Instead of copying them, a parser can return `&str`
-slices pointing into the input. This is called **zero-copy parsing**, and it
-is how `serde_json`'s borrowed mode, the `httparse` HTTP parser, and most
+slices pointing into the input. This is called **zero-copy parsing**. It is
+how `serde_json`'s borrowed mode, the `httparse` HTTP parser, and most
 high-volume log processors work. Rust is unusually good at it, because the
 borrow checker guarantees that none of those slices outlive the text they
-point into: the classic danger of the technique in C, a pointer into a freed
-buffer, cannot compile.
+point into. The classic danger of the technique in C, a pointer into a
+freed buffer, cannot compile.
 
 ## Borrowed structs
 
@@ -98,7 +119,7 @@ fn parse<'a>(line: &'a str) -> Option<Entry<'a>> {
 ```
 
 (A fragment.) `split_once` returns two slices of `line`, and the `Entry`
-just keeps them. The signature says the `Entry` borrows from `line`, so the
+keeps them. The signature says the `Entry` borrows from `line`, so the
 compiler will not let it be used after `line` is gone. With elision (one
 input reference, so the output gets its lifetime) it can be written
 `fn parse(line: &str) -> Option<Entry<'_>>`, where `'_` means "the elided
@@ -146,14 +167,14 @@ because nothing splits it further.
 
 ## When you must own
 
-Sometimes a value is not in the input as-is. URL query strings encode a space
-as `+` and other characters as `%` followed by two hex digits (`%2F` is `/`);
-JSON strings escape a newline as `\n`. The decoded text exists nowhere in the
-input, so it cannot be a slice of it.
+Sometimes a value is not in the input as-is. URL query strings encode a
+space as `+`, and other characters as `%` followed by two hex digits (`%2F`
+is `/`). JSON strings escape a newline as `\n`. The decoded text exists
+nowhere in the input, so it cannot be a slice of it.
 
 `Cow<'a, str>` (Intermediate lesson 7) handles that case without giving up
-zero-copy for the rest: borrow when the value needs no change, which is
-usually, and allocate only when it does:
+zero-copy for the rest. Borrow when the value needs no change, which is
+usually; allocate only when it does:
 
 ```rust
 fn decode(raw: &str) -> Cow<'_, str> {
@@ -165,11 +186,15 @@ fn decode(raw: &str) -> Cow<'_, str> {
 }
 ```
 
-(A fragment; `percent_decode` is yours to write in the exercise.) Decoding
-`%XX`: take the two characters after the `%`, parse them as a hex byte with
-`u8::from_str_radix(.., 16)`, and push that byte as a `char` (fine for ASCII,
-which is what the tests use). Callers of a `Cow`-returning parser get the
-best of both: no allocation for plain input, correct values for the rest.
+(A fragment; `percent_decode` is yours to write in the task.) Here is how
+to decode `%XX`. Take the two characters after the `%`, and parse them as a
+hex byte with `u8::from_str_radix(.., 16)`. Then push that byte as a
+`char`, which is fine for ASCII, the only kind the tests use. Callers of a
+`Cow`-returning parser get the best of both: no allocation for plain input,
+correct values for the rest.
+
+> Try it: predict which of `"a+b"`, `"a b"`, `"100%25"` and `"plain"` come
+> back `Owned`, and what each decodes to.
 
 ## The trade-off
 
@@ -177,16 +202,20 @@ Zero-copy has one requirement: **the input must outlive everything parsed
 from it**. That fits naturally when you read a file or a request body into
 one buffer, process it, and move on. It fits badly when parsed values are
 kept for later, sent through a channel, or handed to another thread, while
-the buffer is reused or dropped. The compiler will refuse those programs
-(with lifetime errors like Intermediate lesson 10's), and the fix is to own
-the data: copy just the fields you keep with `.to_string()`, or call
+the buffer is reused or dropped. The compiler will refuse those programs,
+with lifetime errors like Intermediate lesson 10's. The fix is to own the
+data: copy only the fields you keep with `.to_string()`, or call
 `.into_owned()` on a `Cow`.
+
+> Try it: predict the error if `parse_line` is called on a `String` read
+> inside a loop, and the entries are pushed into a `Vec` declared before
+> it.
 
 Do not force it everywhere. A `String` per field is perfectly fine in code
 that runs once per request. Reach for zero-copy in hot loops and on large
 inputs, where the allocations show up when you measure.
 
-## Run it
+## Optional: run it
 
 ```rust
 use std::borrow::Cow;
@@ -243,36 +272,54 @@ Only `"a+b"` needed decoding, so only it was `Owned`.
 
 ## Your turn
 
-In `src/lib.rs`, without any `to_string()` (or other copying) on the parsing
-path:
+In `src/lib.rs`, write the following, without any `to_string()` (or other
+copying) on the parsing path:
 
-- `parse_line(line) -> Option<LogEntry<'_>>` for lines like
-  `2026-09-18T01:20:56Z ERROR db: connection lost`. The format is: a
-  timestamp, a space, a level, a space, a **target** directly followed by
-  `": "`, then the message, which is everything after that and may contain
-  spaces and colons (`"t L target: a: b c"` has the message `"a: b c"`).
-  Return `None` for a malformed line, including:
-  - an empty line, or one with fewer fields (`"only-one-field"`)
-  - no `": "` after the target (`"ts LEVEL no-colon"`)
-  - a target containing a space (`"ts LEVEL two words: x"`)
+- `parse_line(line) -> Option<LogEntry<'_>>`, for lines like
+  `2026-09-18T01:20:56Z ERROR db: connection lost`.
+  - The format is a timestamp, a space, a level, a space, then a
+    **target** directly followed by `": "`.
+  - The message is everything after that. It may contain spaces and
+    colons: `"t L target: a: b c"` has the message `"a: b c"`.
+  - Return `None` for a malformed line. That is an empty line, or one with
+    fewer fields (`"only-one-field"`). It is also a line with no `": "`
+    after the target (`"ts LEVEL no-colon"`), or a target containing a
+    space (`"ts LEVEL two words: x"`).
+  - All four fields are slices of `line`: the tests check the timestamp's
+    address.
+- `errors_only(text)` returns the entries of all valid lines whose level is
+  exactly `"ERROR"`, skipping invalid lines, borrowed from `text`.
+- `parse_query(query)` splits `a=1&b=hello+world&c=%2Fpath` on `&`, and
+  returns `(key, value)` pairs, the value a `Cow<str>`.
+  - The value is `Cow::Borrowed` when it contains no `+` and no `%`.
+  - Otherwise it is `Cow::Owned`, decoded: `+` becomes a space, and `%XX`
+    becomes the byte with hex value `XX` (`%2F` is `/`).
+  - `c=` gives an empty value. A key with no `=` at all (`flag`) gives
+    `("flag", Cow::Borrowed(""))`.
+- Methods for `Csv<'a>`, which is given (the text and a separator):
+  - `rows()` returns an iterator yielding, for each non-empty line, a
+    `Vec<&'a str>` of its fields, each **trimmed**. So `"name, score"`
+    gives `["name", "score"]`. Return it as
+    `impl Iterator<Item = Vec<&'a str>> + '_`;
+  - `column(name)` returns the values in the column whose header (first
+    row) is `name`, from every row after the header. It returns an empty
+    `Vec` if there is no such column, or no text.
+- `longest_field(text, sep)` returns the longest trimmed field on any line,
+  as a slice of `text`, and `""` for empty text.
 
-  All four fields are slices of `line`: the tests check the timestamp's
-  address.
-- `errors_only(text)`: the entries of all valid lines whose level is
-  exactly `"ERROR"`, skipping invalid lines, borrowed from `text`
-- `parse_query(query)`: split `a=1&b=hello+world&c=%2Fpath` on `&` into
-  `(key, value)` pairs, the value a `Cow<str>`:
-  - `Cow::Borrowed` when the value contains no `+` and no `%`
-  - otherwise `Cow::Owned`, decoded: `+` becomes a space, `%XX` becomes the
-    byte with hex value `XX` (`%2F` is `/`)
-  - `c=` gives an empty value; a key with no `=` at all (`flag`) gives
-    `("flag", Cow::Borrowed(""))`
-- `Csv<'a>` (given: the text and a separator):
-  - `rows()`: an iterator yielding, for each non-empty line, a `Vec<&'a str>`
-    of its fields, each **trimmed**, so `"name, score"` gives `["name",
-    "score"]`. Return it as `impl Iterator<Item = Vec<&'a str>> + '_`.
-  - `column(name)`: the values in the column whose header (first row) is
-    `name`, from every row after the header; an empty `Vec` if there is no
-    such column or no text
-- `longest_field(text, sep)`: the longest trimmed field on any line, as a
-  slice of `text`; `""` for empty text
+Here **Run** runs `cargo test`. Then press **Check**. You pass when every
+test passes.
+
+## Key points
+
+- Zero-copy parsing returns `&str` slices of the input instead of copies;
+  the struct carries the input's lifetime.
+- `split_once`, `split`, `lines` and `trim` all return slices, so a chain
+  of them allocates nothing.
+- `Cow<str>` borrows when a value appears as-is, and owns only when it
+  must be decoded.
+- The input must outlive every parsed value; when results are kept or sent
+  elsewhere, copy the fields you keep.
+
+Next: lesson 7, *FFI: calling C and being called*, crosses the boundary
+between Rust and C.

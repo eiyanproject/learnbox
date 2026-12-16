@@ -62,6 +62,7 @@ impl Client {
     pub fn request(&self, method: impl Into<String>, path: impl AsRef<str>) -> RequestBuilder {
         RequestBuilder {
             method: method.into(),
+            // Drop the URL's trailing / so the path's own / joins them once.
             url: format!("{}{}", self.url.trim_end_matches('/'), path.as_ref()),
             headers: self.headers.clone(),
         }
@@ -84,6 +85,7 @@ impl ClientBuilder {
         self
     }
 
+    // Validate once, here; return an error the caller can fix, never panic.
     pub fn build(self) -> Result<Client, BuildError> {
         if self.url.trim().is_empty() {
             return Err(BuildError::MissingUrl);

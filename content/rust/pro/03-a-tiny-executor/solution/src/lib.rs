@@ -54,6 +54,7 @@ impl Executor {
     {
         let slot = Arc::new(Mutex::new(None));
         let result = Arc::clone(&slot);
+        // Output = () for every task, so they share one queue; the slot carries T.
         let wrapped: BoxFuture = Box::pin(async move {
             *result.lock().unwrap() = Some(future.await);
         });
@@ -65,6 +66,7 @@ impl Executor {
 
     pub fn run(&self) {
         let ready = self.ready.lock().unwrap();
+        // An empty queue may mean "all waiting", so count unfinished tasks instead.
         while self.outstanding.load(Ordering::SeqCst) > 0 {
             let task = match ready.recv_timeout(Duration::from_millis(50)) {
                 Ok(task) => task,
@@ -74,6 +76,7 @@ impl Executor {
             let Some(mut future) = slot.take() else {
                 continue; // already finished; a stale wake
             };
+            // The task is its own waker: waking it sends it back into the queue.
             let waker = Waker::from(Arc::clone(&task));
             let mut cx = Context::from_waker(&waker);
             match future.as_mut().poll(&mut cx) {

@@ -37,15 +37,15 @@ fn started() -> (Server, u16) {
 fn set_get_del_keys() {
     let (mut server, port) = started();
     let mut c = Client::connect(port);
-    assert_eq!(c.ask("PING"), "PONG");
-    assert_eq!(c.ask("GET missing"), "NIL");
-    assert_eq!(c.ask("SET name Ana Wijaya"), "OK");
-    assert_eq!(c.ask("GET name"), "Ana Wijaya");
-    assert_eq!(c.ask("SET city Jakarta"), "OK");
-    assert_eq!(c.ask("KEYS"), "city name");
-    assert_eq!(c.ask("DEL name"), "1");
-    assert_eq!(c.ask("DEL name"), "0");
-    assert_eq!(server.store_len(), 1);
+    assert_eq!(c.ask("PING"), "PONG", "c.ask(\"PING\") should return \"PONG\"");
+    assert_eq!(c.ask("GET missing"), "NIL", "c.ask(\"GET missing\") should return \"NIL\": a missing key replies NIL");
+    assert_eq!(c.ask("SET name Ana Wijaya"), "OK", "c.ask(\"SET name Ana Wijaya\") should return \"OK\"");
+    assert_eq!(c.ask("GET name"), "Ana Wijaya", "c.ask(\"GET name\") should return \"Ana Wijaya\": the value is everything after the key");
+    assert_eq!(c.ask("SET city Jakarta"), "OK", "c.ask(\"SET city Jakarta\") should return \"OK\"");
+    assert_eq!(c.ask("KEYS"), "city name", "c.ask(\"KEYS\") should return \"city name\": keys sorted, separated by single spaces");
+    assert_eq!(c.ask("DEL name"), "1", "c.ask(\"DEL name\") should return \"1\"");
+    assert_eq!(c.ask("DEL name"), "0", "c.ask(\"DEL name\") should return \"0\"");
+    assert_eq!(server.store_len(), 1, "server.store_len() should return 1");
     server.stop();
 }
 
@@ -53,10 +53,10 @@ fn set_get_del_keys() {
 fn unknown_commands_keep_the_connection() {
     let (mut server, port) = started();
     let mut c = Client::connect(port);
-    assert_eq!(c.ask("FLY away"), "ERR unknown command");
-    assert_eq!(c.ask("GET"), "ERR unknown command");
-    assert_eq!(c.ask(""), "ERR unknown command");
-    assert_eq!(c.ask("PING"), "PONG");
+    assert_eq!(c.ask("FLY away"), "ERR unknown command", "c.ask(\"FLY away\") should return \"ERR unknown command\"");
+    assert_eq!(c.ask("GET"), "ERR unknown command", "c.ask(\"GET\") should return \"ERR unknown command\": a known command with the wrong arguments");
+    assert_eq!(c.ask(""), "ERR unknown command", "c.ask(\"\") should return \"ERR unknown command\": an empty line is unknown too");
+    assert_eq!(c.ask("PING"), "PONG", "c.ask(\"PING\") should return \"PONG\"");
     server.stop();
 }
 
@@ -64,7 +64,7 @@ fn unknown_commands_keep_the_connection() {
 fn quit_closes_the_connection() {
     let (mut server, port) = started();
     let mut c = Client::connect(port);
-    assert_eq!(c.ask("QUIT"), "BYE");
+    assert_eq!(c.ask("QUIT"), "BYE", "c.ask(\"QUIT\") should return \"BYE\"");
     let mut rest = String::new();
     assert_eq!(c.reader.read_line(&mut rest).unwrap(), 0, "the server should close after BYE");
     server.stop();
@@ -78,25 +78,25 @@ fn many_clients_share_the_store() {
             thread::spawn(move || {
                 let mut c = Client::connect(port);
                 for n in 0..25 {
-                    assert_eq!(c.ask(&format!("SET k{i}-{n} {n}")), "OK");
+                    assert_eq!(c.ask(&format!("SET k{i}-{n} {n}")), "OK", "c.ask(&format!(\"SET k{{i}}-{{n}} {{n}}\")) should return \"OK\"");
                 }
-                assert_eq!(c.ask(&format!("GET k{i}-0")), "0");
+                assert_eq!(c.ask(&format!("GET k{i}-0")), "0", "c.ask(&format!(\"GET k{{i}}-0\")) should return \"0\"");
             })
         })
         .collect();
     for h in handles {
         h.join().unwrap();
     }
-    assert_eq!(server.store_len(), 200);
+    assert_eq!(server.store_len(), 200, "server.store_len() should return 200");
     server.stop();
 }
 
 #[test]
 fn execute_works_without_a_socket() {
     let store: Store = Default::default();
-    assert_eq!(execute(&store, "SET a 1"), ("OK".to_string(), false));
-    assert_eq!(execute(&store, "get a"), ("1".to_string(), false));
-    assert_eq!(execute(&store, "QUIT").1, true);
+    assert_eq!(execute(&store, "SET a 1"), ("OK".to_string(), false), "execute(&store, \"SET a 1\") should return (\"OK\".to_string(), false)");
+    assert_eq!(execute(&store, "get a"), ("1".to_string(), false), "execute(&store, \"get a\") should return (\"1\".to_string(), false): command names are case-insensitive");
+    assert_eq!(execute(&store, "QUIT").1, true, "execute(&store, \"QUIT\").1 should return true: QUIT should close the connection");
 }
 
 #[test]

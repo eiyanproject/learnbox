@@ -17,17 +17,17 @@ fn counter_under_contention() {
             });
         }
     });
-    assert_eq!(c.get(), 400_000);
+    assert_eq!(c.get(), 400_000, "c.get() should return 400_000");
     c.add(100);
-    assert_eq!(c.reset(), 400_100);
-    assert_eq!(c.get(), 0);
+    assert_eq!(c.reset(), 400_100, "c.reset() should return 400_100: reset returns the value it had");
+    assert_eq!(c.get(), 0, "c.get() should return 0");
 }
 
 #[test]
 fn flag_publishes_data() {
     let flag = Arc::new(Flag::new());
     let data = Arc::new(SpinLock::new(Vec::new()));
-    assert!(!flag.is_set());
+    assert!(!flag.is_set(), "expected flag.is_set() to be false: a new Flag is not set");
 
     let (f, d) = (Arc::clone(&flag), Arc::clone(&data));
     let writer = thread::spawn(move || {
@@ -36,8 +36,8 @@ fn flag_publishes_data() {
     });
     writer.join().unwrap();
 
-    assert!(flag.is_set());
-    assert_eq!(*data.lock(), [42]);
+    assert!(flag.is_set(), "expected flag.is_set() to be true");
+    assert_eq!(*data.lock(), [42], "*data.lock() should return [42]: the flag must publish the data written before it");
 }
 
 #[test]
@@ -50,16 +50,16 @@ fn ids_are_unique_and_bounded() {
             all.extend(h.join().unwrap());
         }
     });
-    assert_eq!(all.len(), 10_000);
-    assert_eq!(all.iter().copied().collect::<HashSet<_>>().len(), 10_000);
-    assert_eq!(ids.next_id(), None);
+    assert_eq!(all.len(), 10_000, "all.len() should return 10_000: every id from start to max - 1, once");
+    assert_eq!(all.iter().copied().collect::<HashSet<_>>().len(), 10_000, "all.iter().copied().collect::<HashSet<_>>().len() should return 10_000: no id may be handed out twice");
+    assert_eq!(ids.next_id(), None, "ids.next_id() should return None: None once max is reached");
 }
 
 #[test]
 fn id_generator_range() {
     let ids = IdGenerator::new(100, 103);
-    assert_eq!((ids.next_id(), ids.next_id(), ids.next_id(), ids.next_id()), (Some(100), Some(101), Some(102), None));
-    assert_eq!(IdGenerator::new(5, 5).next_id(), None);
+    assert_eq!((ids.next_id(), ids.next_id(), ids.next_id(), ids.next_id()), (Some(100), Some(101), Some(102), None), "(ids.next_id(), ids.next_id(), ids.next_id(), ids.next_id()) should return (Some(100), Some(101), Some(102), None): start, start + 1, ..., then None");
+    assert_eq!(IdGenerator::new(5, 5).next_id(), None, "IdGenerator::new(5, 5).next_id() should return None: start == max gives no ids");
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn spin_lock_guards_the_value() {
             });
         }
     });
-    assert_eq!(*lock.lock(), 80_000);
+    assert_eq!(*lock.lock(), 80_000, "*lock.lock() should return 80_000: the lock must let one thread in at a time");
 }
 
 #[test]
