@@ -162,3 +162,37 @@ func TestTerminalRefusesTheServersOwnPrefix(t *testing.T) {
 		t.Fatalf("got %d", w.Code)
 	}
 }
+
+func TestRequestLogCarriesProfileID(t *testing.T) {
+	reg, err := profiles.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := reg.Create("Secret Display Name")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb := &sandbox.Sandbox{Home: t.TempDir()}
+	ws, err := workspace.New(sb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf strings.Builder
+	h := New(Deps{
+		Log:       slog.New(slog.NewJSONHandler(&buf, nil)),
+		WebDir:    t.TempDir(),
+		Lib:       &content.Library{},
+		Profiles:  reg,
+		Workspace: ws,
+		Terms:     term.NewManager(sb, slog.New(slog.DiscardHandler)),
+	}).Handler()
+
+	do(t, h, http.MethodPost, "/api/profiles/"+p.ID+"/rename", `{"name":"Other"}`, &http.Cookie{Name: profileCookie, Value: p.ID})
+	out := buf.String()
+	if !strings.Contains(out, `"profile":"`+p.ID+`"`) {
+		t.Errorf("log lacks profile id %q: %s", p.ID, out)
+	}
+	if strings.Contains(out, "Secret Display Name") || strings.Contains(out, "Other") {
+		t.Errorf("log leaks a display name: %s", out)
+	}
+}

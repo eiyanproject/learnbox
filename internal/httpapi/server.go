@@ -185,6 +185,12 @@ func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: 200}
+		// Resolved before dispatch so a delete still logs who asked. Only the
+		// id is logged, never the display name.
+		var profileID string
+		if p, ok := s.currentProfile(r); ok {
+			profileID = p.ID
+		}
 
 		switch {
 		case !s.hostAllowed(r.Host):
@@ -222,7 +228,7 @@ func (s *Server) Handler() http.Handler {
 			if rec.status >= 500 {
 				lvl = slog.LevelError
 			}
-			s.Log.Log(r.Context(), lvl, "request", "route", route, "method", r.Method, "status", rec.status, "dur_ms", d.Milliseconds())
+			s.Log.Log(r.Context(), lvl, "request", "route", route, "method", r.Method, "status", rec.status, "dur_ms", d.Milliseconds(), "profile", profileID)
 		}
 	})
 }
