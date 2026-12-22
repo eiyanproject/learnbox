@@ -6,7 +6,9 @@ import { store, stored } from "../theme";
 
 type Filter = "all" | "todo" | "passed";
 
-function statusBadge(s: LessonSummary["status"]) {
+function statusBadge(l: LessonSummary) {
+  const s = l.status;
+  if (!l.has_tests && l.kind !== "quiz") return h("span", { class: "badge" }, "reading");
   if (s === "passed") return h("span", { class: "badge passed" }, "passed");
   if (s === "started") return h("span", { class: "badge started" }, "started");
   return h("span", { class: "badge" }, "new");
@@ -131,7 +133,7 @@ export async function trackPage(shell: Shell, lang: string): Promise<Page> {
               h("span", { class: "idx" }, String(idx).padStart(2, "0")),
               h("div", { style: "min-width:0" }, h("p", { class: "rt" }, l.title), h("p", { class: "rd" }, l.summary)),
               h("span", { class: "hide-sm" }, difficulty(l.difficulty)),
-              h("span", { class: "right" }, statusBadge(l.status)),
+              h("span", { class: "right" }, statusBadge(l)),
             );
           })
         : [

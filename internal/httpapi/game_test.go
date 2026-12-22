@@ -19,7 +19,7 @@ import (
 )
 
 // gameServer serves one track, "py", whose 50 XP section holds two lessons
-// with two hints each.
+// with two hints each. A second section holds one lesson that is only read.
 func gameServer(t *testing.T) (http.Handler, *progress.Store) {
 	t.Helper()
 	root := t.TempDir()
@@ -32,7 +32,8 @@ func gameServer(t *testing.T) (http.Handler, *progress.Store) {
 			t.Fatal(err)
 		}
 	}
-	write("py/track.yaml", "title: Python\nsections:\n  - id: learn\n    title: Beginner\n    xp: 50\n")
+	write("py/track.yaml", "title: Python\nsections:\n  - id: learn\n    title: Beginner\n    xp: 50\n  - id: tutorial\n    title: Tutorial\n")
+	write("py/tutorial/read/lesson.md", "---\ntitle: read\n---\nbody\n")
 	for _, slug := range []string{"one", "two"} {
 		write("py/learn/"+slug+"/lesson.md", "---\ntitle: "+slug+"\nhints: [a, b]\n---\nbody\n")
 		write("py/learn/"+slug+"/tests/test_it.py", "def test_it(): pass\n")

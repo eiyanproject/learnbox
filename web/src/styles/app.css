@@ -1065,6 +1065,7 @@ details.raw summary::-webkit-details-marker {
 /* ---------- prose ---------- */
 
 .prose {
+  overflow-wrap: break-word; /* long web addresses */
   padding: 20px 24px 8px;
   font-size: 15px;
   line-height: 1.65;
@@ -1417,6 +1418,16 @@ details.raw summary::-webkit-details-marker {
   justify-content: space-between;
   gap: 10px;
   margin: 0 24px 24px;
+}
+
+/* Long lesson titles wrap instead of widening the pane. */
+.lesson-foot .btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+.lesson-foot .btn svg {
+  flex: none;
 }
 
 /* ---------- terminal page ---------- */

@@ -14,6 +14,7 @@ on my home network. Built with Claude Code.
   certification-style practice exams.
 - **Practice:** ~130 Python and ~90 Rust exercises imported from
   [Exercism](https://exercism.org) (MIT licence).
+- **The official Python tutorial** from python.org, readable beside the terminal.
 - **Quizzes and timed mock exams**, including the Japanese driving-licence
   written test.
 - **Listen:** lessons read aloud by a local text-to-speech service.

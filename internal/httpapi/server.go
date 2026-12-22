@@ -396,6 +396,7 @@ func (s *Server) tracks(w http.ResponseWriter, r *http.Request) {
 		Title       string          `json:"title"`
 		Description string          `json:"description"`
 		Lessons     []lessonSummary `json:"lessons"`
+		Total       int             `json:"total"` // lessons that can be passed
 		Passed      int             `json:"passed"`
 	}
 	type trackOut struct {
@@ -422,11 +423,14 @@ func (s *Server) tracks(w http.ResponseWriter, r *http.Request) {
 					Difficulty: l.Difficulty, HasTests: l.HasTest, Status: string(e.Status),
 					Kind: l.Kind,
 				})
+				if !l.ReadOnly() {
+					so.Total++
+				}
 				if e.Status == progress.Passed {
 					so.Passed++
 				}
 			}
-			to.Total += len(sec.Lessons)
+			to.Total += so.Total
 			to.Passed += so.Passed
 			to.Sections = append(to.Sections, so)
 		}

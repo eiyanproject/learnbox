@@ -28,6 +28,9 @@ sections:
     xp: 100
     title: Exam - Review
     description: Cumulative exams over the Beginner section. Topics arrive mixed and unlabelled, the way they do when you actually need them.
+  - id: tutorial
+    title: Official Tutorial
+    description: The Python Tutorial from python.org, chapter by chapter, beside a live terminal. Reading only - no tests and no XP.
   - id: arena
     title: Arena
     arena: true

@@ -134,6 +134,10 @@ type Lesson struct {
 // ID is lang/section/slug, the key used everywhere else.
 func (l *Lesson) ID() string { return l.Lang + "/" + l.Section + "/" + l.Slug }
 
+// ReadOnly reports a lesson that is only read: it has no tests and no
+// questions, so it can never be passed and does not count towards progress.
+func (l *Lesson) ReadOnly() bool { return !l.HasTest && l.Kind != "quiz" }
+
 func (l *Lesson) StarterDir() string  { return filepath.Join(l.Dir, "starter") }
 func (l *Lesson) TestsDir() string    { return filepath.Join(l.Dir, "tests") }
 func (l *Lesson) SolutionDir() string { return filepath.Join(l.Dir, "solution") }

@@ -18,6 +18,8 @@ export interface Section {
   title: string;
   description: string;
   lessons: LessonSummary[];
+  /** Lessons that can be passed: reading-only ones are left out. */
+  total: number;
   passed: number;
 }
 

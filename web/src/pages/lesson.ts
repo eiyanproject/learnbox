@@ -479,9 +479,9 @@ class LessonView {
   private paintStatus() {
     const s = this.lesson.status;
     this.statusBadge.className = `badge ${s === "passed" ? "passed" : s === "started" ? "started" : ""}`;
-    this.statusBadge.textContent = s === "passed" ? "passed" : this.lesson.attempts ? `${this.lesson.attempts} attempt${this.lesson.attempts === 1 ? "" : "s"}` : "in progress";
+    this.statusBadge.textContent = !this.lesson.has_tests ? "reading" : s === "passed" ? "passed" : this.lesson.attempts ? `${this.lesson.attempts} attempt${this.lesson.attempts === 1 ? "" : "s"}` : "in progress";
     const { xp, xp_full } = this.lesson;
-    this.xpBadge.hidden = !xp_full;
+    this.xpBadge.hidden = !xp_full || !this.lesson.has_tests;
     this.xpBadge.textContent = s === "passed" ? `${xp} XP earned` : `worth ${xp} XP`;
     this.xpBadge.classList.toggle("cut", xp < xp_full);
     this.xpBadge.title = xp < xp_full ? `${xp_full} XP less ${xp_full - xp} for hints` : "";

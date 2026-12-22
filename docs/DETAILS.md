@@ -42,6 +42,8 @@ Plex Mono. Dark and light themes.
 
 **Exam - Review** (4) — Cumulative exams over the Beginner section, topics arriving mixed and unlabelled: values, text and decisions; collections and comprehensions; functions and failure; a class that saves itself
 
+**Official Tutorial** (17) — The Python Tutorial from python.org (3.15.3), its own wording, chapter by chapter beside the terminal. Reading only: no tests, no XP, and not counted in the track's progress. `scripts/import-python-tutorial.py` makes the lessons and says how to bring in a newer version
+
 
 ### CCNA
 
@@ -865,4 +867,6 @@ cd web && npm install && npm run dev        # proxies /api to LEARNBOX_API (defa
 
 Practice exercises: [Exercism](https://github.com/exercism) Python and Rust
 tracks, MIT License, imported at install time and not redistributed here.
+The Python track's Official Tutorial is the Python Software Foundation's, PSF
+License Version 2: see [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 Learn lessons are original to this project.
