@@ -232,7 +232,7 @@ func (s *Server) quizTopic(w http.ResponseWriter, r *http.Request) {
 		return map[string]string{"id": x.ID(), "title": x.Title}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"id": l.ID(), "title": l.Title, "summary": l.Summary, "notes_html": notes,
+		"id": l.ID(), "title": l.Title, "summary": l.Summary, "notes_html": notes, "words_html": s.track(b.Track).WordsHTML,
 		"track": b.Track, "track_title": s.track(b.Track).Title, "group": s.track(b.Track).Group,
 		"questions": qs, "prev": link(prev), "next": link(next),
 	})

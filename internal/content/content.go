@@ -3,6 +3,7 @@
 // Layout (under each content root):
 //
 //	<lang>/track.yaml
+//	<lang>/words.md                    words every lesson of the track explains on hover (words.go)
 //	<lang>/<section>/<slug>/lesson.md   front matter + Markdown explanation
 //	<lang>/<section>/<slug>/starter/    copied into the learner's workspace
 //	<lang>/<section>/<slug>/tests/      hidden tests, added only at check time
@@ -38,6 +39,8 @@ type Track struct {
 	// internal/quiz. Bilingual makes every question carry Japanese as well.
 	Exams     []Exam `yaml:"exams" json:"-"`
 	Bilingual bool   `yaml:"bilingual" json:"-"`
+	// WordsHTML is the shared word list, rendered; "" without one.
+	WordsHTML string `yaml:"-" json:"-"`
 }
 
 // Exam is one mock exam: what it draws, in what order, and how it scores. The
@@ -220,6 +223,14 @@ func Load(roots ...string) (*Library, error) {
 			t := tracks[lang]
 			if t == nil {
 				return nil, fmt.Errorf("%s has lessons but no track.yaml in any root", langDir)
+			}
+
+			words, err := loadWords(filepath.Join(langDir, WordsFile))
+			if err != nil {
+				return nil, err
+			}
+			if words != "" {
+				t.WordsHTML = words
 			}
 
 			for i := range t.Sections {

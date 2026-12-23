@@ -54,6 +54,8 @@ export interface Lesson {
   summary: string;
   html: string;
   source_html: string;
+  /** The track's shared word list, "" without one. */
+  words_html: string;
   track_title: string;
   section_title: string;
   files: string[];
@@ -352,6 +354,7 @@ export interface QuizTopic {
   title: string;
   summary: string;
   notes_html: string;
+  words_html: string;
   track: string;
   track_title: string;
   group?: string;

@@ -1,10 +1,12 @@
-// Glossary boxes: every mention of a Chapter 0 term in a lesson's text shows
-// the term's meaning in a small box. Hover or keyboard focus shows it; a
+// Glossary boxes, the same in every track: each mention of a known term in a
+// lesson's text shows the term's meaning in a small box. Hover or keyboard focus shows it; a
 // click, tap, Enter or Space keeps it open until the next tap elsewhere or
 // Esc. Screen readers get the meaning as the term's description, from a
 // hidden copy, so the visible box is aria-hidden.
 //
-// Terms come from the tables under the "Chapter 0" heading: the bold text of
+// Terms come from two places: the lesson's own Chapter 0, and the track's
+// shared list (content/<lang>/words.md). Chapter 0 wins when both explain a
+// term. They are read from the tables under the "Chapter 0" heading: the bold text of
 // each row's first cell (a backticked one is code), or, in a row with no bold,
 // each code span in it (the "names" and "commands" tables). That section
 // itself gets no boxes, and it is folded into a <details>, closed, so the
@@ -14,7 +16,7 @@
 // the second tap of a touch screen, where the first tap shows the meaning. Matching rules are in
 // glossmatch.ts.
 
-import { GlossMatcher, type GlossTerm } from "../glossmatch";
+import { GlossMatcher, sharedOnly, type GlossTerm } from "../glossmatch";
 
 let nextId = 0;
 
@@ -74,13 +76,26 @@ function entries(section: Element[]): Entry[] {
   return out;
 }
 
-/** Adds the boxes to a rendered lesson or quiz notes and returns it. Does nothing without a Chapter 0. */
-export function addGlossary<T extends HTMLElement>(root: T): T {
+/**
+ * Adds the boxes to a rendered lesson or quiz notes and returns it. wordsHTML
+ * is the track's shared word list; only the lesson's own words are counted on
+ * the Chapter 0 fold.
+ */
+export function addGlossary<T extends HTMLElement>(root: T, wordsHTML = ""): T {
   const section = chapterZero(root);
-  const list = entries(section);
+  const own = entries(section);
+  const list = [...own, ...sharedOnly(own, entries(tables(wordsHTML)))];
   if (list.length) new Glossary(root, new Set(section), list);
-  if (section.length) fold(section, list.length);
+  if (section.length) fold(section, own.length);
   return root;
+}
+
+/** The tables of a shared word list; they stay out of the page. */
+function tables(wordsHTML: string): Element[] {
+  if (!wordsHTML) return [];
+  const t = document.createElement("template");
+  t.innerHTML = wordsHTML;
+  return [...t.content.querySelectorAll("table")];
 }
 
 /** Puts Chapter 0 in a closed <details> whose summary is its heading. */

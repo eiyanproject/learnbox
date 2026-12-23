@@ -435,7 +435,7 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
   root.append(h("div", { class: "skel" }), h("div", { class: "skel", style: "height:300px" }));
 
   const reviewing = section === null;
-  let title: string, notesHTML = "", questions: QuizQuestion[];
+  let title: string, notesHTML = "", wordsHTML = "", questions: QuizQuestion[];
   let topicId = "", trackTitle = "";
   let next: { id: string; title: string } | null = null;
   try {
@@ -449,6 +449,7 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
       shell.setActive(railFor(track, t.group));
       title = t.title;
       notesHTML = t.notes_html;
+      wordsHTML = t.words_html;
       topicId = t.id;
       trackTitle = t.track_title;
       questions = t.questions;
@@ -535,7 +536,7 @@ export async function quizStudyPage(shell: Shell, track: string, section: string
   clear(root);
   // Listen reads the study notes aloud; it opens them first so the section
   // being read can be followed.
-  const notesBody = notesHTML ? addGlossary(html("div", "prose pbody", notesHTML)) : null;
+  const notesBody = notesHTML ? addGlossary(html("div", "prose pbody", notesHTML), wordsHTML) : null;
   const notes = notesBody
     ? h("details", { class: "panel notes", open: window.matchMedia("(min-width: 1180px)").matches }, h("summary", { class: "phead" }, h("h2", null, "Study notes")), notesBody)
     : null;

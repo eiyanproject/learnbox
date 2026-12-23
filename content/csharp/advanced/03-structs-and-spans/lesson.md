@@ -76,7 +76,7 @@ var b = a;            // a full copy for a struct, a shared reference for a clas
 struct lives **where it is declared**: a local goes on the stack, a struct
 field inside a class goes on the heap with that object, and a `Point[]` is one
 heap block holding the points inline — no per-element object, no pointer chase.
-That last one is the real performance argument.
+That last one is the real performance reason.
 
 Use a struct when the thing is small (roughly ≤ 16 bytes), immutable, and
 genuinely a value — a coordinate, a money amount, a timestamp. `readonly

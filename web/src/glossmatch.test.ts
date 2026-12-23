@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GlossMatcher, cellTerms, codeKey, splitText } from "./glossmatch.ts";
+import { GlossMatcher, cellTerms, codeKey, sharedOnly, splitText } from "./glossmatch.ts";
 
 const m = new GlossMatcher([
   { text: "scope", code: false },
@@ -146,4 +146,20 @@ test("inline code matches a code term by its name", () => {
   assert.equal(code("h.join()"), "h.join().unwrap()"); // then the first by name
   assert.equal(code("aws s3 ls"), "aws s3 ls --recursive");
   assert.equal(code("formatted"), null);
+});
+
+test("a lesson's own term wins over the shared one", () => {
+  const plain = (text: string) => ({ text, code: false });
+  const code = (text: string) => ({ text, code: true });
+  const own = [plain("Lock"), plain("indexes"), code("print(x)")];
+  const shared = [plain("lock"), plain("index"), plain("spin lock"), plain("thread"), code("print()"), code("len()")];
+  assert.deepEqual(
+    sharedOnly(own, shared).map((t) => t.text),
+    ["spin lock", "thread", "len()"],
+  );
+});
+
+test("everyday phrases get no hint", () => {
+  const m = new GlossMatcher([{ text: "instance", code: false }]);
+  assert.deepEqual(m.matchText("For instance, an instance of A."), [{ start: 17, end: 25, term: 0 }]);
 });

@@ -500,10 +500,10 @@ func (s *Server) lesson(w http.ResponseWriter, r *http.Request) {
 	if l.Source != "" {
 		source, _ = content.RenderMarkdown(l.Source)
 	}
-	var trackTitle, sectionTitle string
+	var trackTitle, sectionTitle, words string
 	for _, t := range s.Lib.Tracks {
 		if t.Lang == l.Lang {
-			trackTitle = t.Title
+			trackTitle, words = t.Title, t.WordsHTML
 			for _, sec := range t.Sections {
 				if sec.ID == l.Section {
 					sectionTitle = sec.Title
@@ -524,7 +524,7 @@ func (s *Server) lesson(w http.ResponseWriter, r *http.Request) {
 	xpFull, xpNow, hintCost := s.worth(l, e)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id": l.ID(), "lang": l.Lang, "section": l.Section, "slug": l.Slug, "kind": l.Kind,
-		"title": l.Title, "summary": l.Summary, "html": html, "source_html": source,
+		"title": l.Title, "summary": l.Summary, "html": html, "source_html": source, "words_html": words,
 		"track_title": trackTitle, "section_title": sectionTitle,
 		"files": l.Files, "run": l.Run, "has_tests": l.HasTest, "drills": l.Drills, "drill_file": l.DrillFile,
 		"hints_total": len(l.Hints), "hints": renderHints(l.Hints, e.HintsRevealed),

@@ -179,7 +179,7 @@ class LessonView {
     );
     this.paintHints(l.hints);
     if (this.hasDrills()) this.mountDrills(article);
-    addGlossary(article);
+    addGlossary(article, l.words_html);
     // Listen: the button sits beside the title, the bar above the phone's
     // pane switcher so it stays in reach whichever pane is showing.
     this.listener = new Listener({ lessonId: l.id, title: l.title, trackTitle: l.track_title, article, scroller: left.querySelector(".pane-scroll") });

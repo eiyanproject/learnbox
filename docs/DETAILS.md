@@ -647,6 +647,26 @@ A section in `track.yaml` takes `xp:` (what each of its lessons pays, default
 100) and `beginner: true` on the track's entry-level section; the track itself
 takes `badge:`, the name of the badge for finishing every guided lesson in it.
 
+#### Word hints
+
+Every mention of a known word in a lesson, exam topic or driving topic shows its
+meaning on hover (on a phone, on a tap). The meanings come from two places:
+
+- **`content/<lang>/words.md`**, the track's shared list: the words its lessons
+  use again and again. Every lesson of the track gets it, new ones included,
+  with nothing to add to the lesson.
+- **`## Chapter 0: the words in this lesson`** at the top of a lesson, for the
+  words that lesson introduces. When both explain a word, Chapter 0 wins.
+
+Both are Markdown tables: the word in the first column, **bold**, or in
+backticks for code (a code word only matches inline code); the meaning in the
+next. Two spellings of one word share a row: `| **dictionary**, **dict** | ... |`.
+Plurals and capitals match by themselves, and code blocks are left alone. In a
+shared list, write a meaning that is right in the whole track, and leave out
+everyday words such as "check" or "set": every use of them would get a box. The
+service refuses to start on a shared list with a row that has no meaning or a
+word explained twice, and `TestEveryTrackHasWords` fails for a track without one.
+
 #### Practice drills (Rust Beginner, Python from Beginner lesson 3)
 
 A lesson may have small practice drills next to its main task. Each one sits
