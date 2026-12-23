@@ -1,0 +1,26 @@
+# vmalert rule group for VictoriaLogs: a burst of refused access.
+#
+# Not loaded from this repo. Copy the group into the monitoring repo's
+# VictoriaLogs rules (next to the hm-learnbox-* rules) - see docs/alerts/README.md.
+# Matches the Warn line in internal/httpapi/server.go (accessGranted); the
+# message text is pinned by TestAccessDeniedLogLineIsStableAndHasNoToken.
+# Needs the guest's logs in VictoriaLogs: setup-guest-logging.sh --only <ctid>.
+groups:
+  - name: learnbox-access-denied
+    type: vlogs
+    interval: 1m
+    rules:
+      - alert: hm-learnbox-access-denied-burst
+        # More than 5 refusals in 5 minutes. A mistyped link or an expired
+        # session gives one or two; a probe or a stolen-hostname scan gives many.
+        expr: 'svc:learnbox _time:5m "access denied" | stats count() as hits | filter hits:>5'
+        for: 0m
+        labels:
+          severity: warning
+          service: learnbox
+        annotations:
+          summary: "learnbox refused {{ $value }} requests in 5 minutes"
+          description: >-
+            Cloudflare Access tokens were missing or invalid. Look at the reasons:
+            journalctl -u learnbox | grep '"access denied"'. If the source is not
+            you, follow "If compromised" in the learnbox README.

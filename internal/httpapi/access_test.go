@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"bytes"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -70,5 +72,35 @@ func TestUnknownHostMessageNamesTheHostAndBothSettings(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("421 body %q does not mention %q", body, want)
 		}
+	}
+}
+
+// The log-alert rule in docs/alerts/ matches this exact message and level, and
+// the line must never carry the token itself.
+func TestAccessDeniedLogLineIsStableAndHasNoToken(t *testing.T) {
+	var buf bytes.Buffer
+	h := New(Deps{
+		Log:         slog.New(slog.NewJSONHandler(&buf, nil)),
+		WebDir:      t.TempDir(),
+		AccessHosts: []string{"learnbox.example.com"},
+		Access:      access.NewVerifier("team.cloudflareaccess.com", "aud"),
+	}).Handler()
+	r := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	r.Host = "learnbox.example.com"
+	r.Header.Set("Cf-Access-Jwt-Assertion", "secret-token-value")
+	h.ServeHTTP(httptest.NewRecorder(), r)
+
+	var line map[string]any
+	if err := json.Unmarshal(bytes.TrimSpace(buf.Bytes()), &line); err != nil {
+		t.Fatalf("want one JSON log line, got %q: %v", buf.String(), err)
+	}
+	if line["msg"] != "access denied" || line["level"] != "WARN" {
+		t.Errorf("log line = %v, want msg \"access denied\" at WARN", line)
+	}
+	if line["err"] == nil || line["host"] != "learnbox.example.com" {
+		t.Errorf("log line lacks reason or host: %v", line)
+	}
+	if strings.Contains(buf.String(), "secret-token-value") {
+		t.Error("log line leaks the token")
 	}
 }
