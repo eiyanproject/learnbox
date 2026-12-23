@@ -44,7 +44,7 @@ Plex Mono. Dark and light themes.
 
 **Exam - Review** (4) — Cumulative exams over the Beginner section, topics arriving mixed and unlabelled: values, text and decisions; collections and comprehensions; functions and failure; a class that saves itself
 
-**Official Tutorial** (17) — The Python Tutorial from python.org (3.15.3), its own wording, chapter by chapter beside the terminal. Reading only: no tests, no XP, and not counted in the track's progress. `scripts/import-python-tutorial.py` makes the lessons and says how to bring in a newer version
+**Official Tutorial** (17) — The Python Tutorial from python.org (3.15.3), its own wording, chapter by chapter beside the terminal, with a LearnBox word list opening each chapter so unfamiliar words show their meaning. Reading only: no tests, no XP, and not counted in the track's progress. `scripts/import-python-tutorial.py` makes the lessons and says how to bring in a newer version
 
 
 ### CCNA

@@ -49,7 +49,8 @@ affiliated with or endorsed by the Python Software Foundation.
 Changes made: converted from reStructuredText to Markdown by
 `scripts/import-python-tutorial.py`, with links pointing at docs.python.org or
 at the other chapters here, and a title, summary and blank practice file
-(`try.py`) added to each chapter. The wording is unchanged.
+(`try.py`) added to each chapter. The wording is unchanged. The word list that
+opens each chapter ("Chapter 0") is LearnBox's own and not from python.org.
 
 ### PSF License Version 2
 

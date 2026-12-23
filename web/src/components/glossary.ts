@@ -8,19 +8,23 @@
 // each row's first cell (a backticked one is code), or, in a row with no bold,
 // each code span in it (the "names" and "commands" tables). That section
 // itself gets no boxes, and it is folded into a <details>, closed, so the
-// lesson text starts at once. Code blocks, links, headings and drill editors get no boxes;
-// an inline code span gets one when it is a term. Matching rules are in
+// lesson text starts at once. Code blocks, headings and drill editors get no
+// boxes; an inline code span gets one when it is a term, and so does a link
+// whose whole text is a term. A link still opens: on a click or Enter, or on
+// the second tap of a touch screen, where the first tap shows the meaning. Matching rules are in
 // glossmatch.ts.
 
 import { GlossMatcher, type GlossTerm } from "../glossmatch";
 
 let nextId = 0;
 
+const isLink = (el: Element) => el.tagName === "A";
+
 /** The open box, page-wide: one at a time. */
 const page: { open: Glossary | null } = { open: null };
 let listening = false;
 
-const SKIP = new Set(["PRE", "A", "H1", "H2", "H3", "H4", "H5", "H6", "BUTTON", "SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SELECT"]);
+const SKIP = new Set(["PRE", "H1", "H2", "H3", "H4", "H5", "H6", "BUTTON", "SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SELECT"]);
 
 interface Entry extends GlossTerm {
   meaning: Element;
@@ -103,6 +107,9 @@ class Glossary {
   private box: HTMLElement;
   private shown: HTMLElement | null = null;
   private pinned = false;
+  /** The last press was a touch, and on which link the box was already open then. */
+  private touch = false;
+  private armed: HTMLElement | null = null;
 
   constructor(
     readonly root: HTMLElement,
@@ -120,12 +127,17 @@ class Glossary {
 
     const texts: Text[] = [];
     const codes: HTMLElement[] = [];
+    const links: HTMLElement[] = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         if (n.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
         const el = n as HTMLElement;
         if (skip.has(el) || SKIP.has(el.tagName) || el.isContentEditable) return NodeFilter.FILTER_REJECT;
         if (el.classList.contains("drill-slot") || el.classList.contains("gloss")) return NodeFilter.FILTER_REJECT;
+        if (el.tagName === "A") {
+          links.push(el);
+          return NodeFilter.FILTER_REJECT;
+        }
         if (el.tagName === "CODE") {
           codes.push(el);
           return NodeFilter.FILTER_REJECT;
@@ -141,6 +153,10 @@ class Glossary {
       const t = this.trigger(i);
       code.replaceWith(t);
       t.append(code);
+    }
+    for (const link of links) {
+      const i = this.linkTerm(link);
+      if (i >= 0) this.mark(link, i);
     }
     for (const node of texts) {
       const s = node.data;
@@ -185,11 +201,21 @@ class Glossary {
     });
     root.addEventListener("click", (e) => {
       const t = this.target(e);
-      if (t) this.toggle(t);
+      if (!t) return;
+      if (!isLink(t)) this.toggle(t);
+      else if (this.touch && this.armed !== t) {
+        e.preventDefault();
+        this.show(t);
+        this.pinned = true;
+      }
+    });
+    root.addEventListener("pointerdown", (e) => {
+      this.touch = e.pointerType === "touch";
+      this.armed = this.shown;
     });
     root.addEventListener("keydown", (e) => {
       const t = this.target(e);
-      if (t && (e.key === "Enter" || e.key === " ")) {
+      if (t && !isLink(t) && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         this.toggle(t);
       }
@@ -202,8 +228,26 @@ class Glossary {
     return el && this.root.contains(el) ? el : null;
   }
 
+  /** The term a link's whole text is, or -1. */
+  private linkTerm(a: HTMLElement): number {
+    const s = (a.textContent ?? "").trim();
+    const only = a.children.length === 1 ? a.children[0] : null;
+    if (only?.tagName === "CODE" && (only.textContent ?? "").trim() === s) return this.matcher.matchCode(s);
+    const hit = this.matcher.matchText(s)[0];
+    return hit && hit.start === 0 && hit.end === s.length ? hit.term : -1;
+  }
+
   /** The element for one mention of term i. */
   private trigger(i: number): HTMLElement {
+    const t = document.createElement("span");
+    t.tabIndex = 0;
+    t.setAttribute("role", "button");
+    this.mark(t, i);
+    return t;
+  }
+
+  /** Makes t show the meaning of term i. */
+  private mark(t: HTMLElement, i: number) {
     if (!this.descIds[i]) {
       const id = `gloss-${++nextId}`;
       const d = document.createElement("span");
@@ -212,13 +256,9 @@ class Glossary {
       this.descs.append(d);
       this.descIds[i] = id;
     }
-    const t = document.createElement("span");
-    t.className = "gloss";
-    t.tabIndex = 0;
-    t.setAttribute("role", "button");
+    t.classList.add("gloss");
     t.setAttribute("aria-describedby", this.descIds[i]);
     t.dataset.term = String(i);
-    return t;
   }
 
   private toggle(t: HTMLElement) {

@@ -4,7 +4,45 @@ summary: "From the official Python tutorial."
 order: 13
 files: ["try.py"]
 run: "python -i try.py"
-source: "[13. What Now?](https://docs.python.org/3/tutorial/whatnow.html) from the Python 3.15.3 documentation, © 2001 Python Software Foundation, under the [PSF License Version 2](https://docs.python.org/3/license.html). Converted to Markdown; the wording is unchanged."
+source: "[13. What Now?](https://docs.python.org/3/tutorial/whatnow.html) from the Python 3.15.3 documentation, © 2001 Python Software Foundation, under the [PSF License Version 2](https://docs.python.org/3/license.html). Converted to Markdown; the wording is unchanged. Chapter 0, the word list, is LearnBox's own."
+---
+
+## Chapter 0: the words in this lesson
+
+The words and pieces of code in this chapter that may be new to you, with
+what they mean. LearnBox added this list; the text after it is python.org's
+own. Read the list first, or point at an underlined word in the text to see
+its meaning there (on a phone, tap it).
+
+### Terms
+
+| Term | Meaning |
+|---|---|
+| **reference material** | something you look things up in, rather than read from start to end |
+| **terse** | using very few words |
+| **standard library** | the large set of modules that comes with Python |
+| **module** | a Python file whose functions and values other files can use |
+| **distribution** | everything you get when you install Python |
+| **Unix mailbox**, **Unix mailboxes** | a file in which Linux and macOS programs keep email |
+| **HTTP** | the rules by which web browsers and websites talk |
+| **parse** | read text and split it into meaningful parts |
+| **command-line option** | an extra setting typed after a command, starting with `-` |
+| **compress** | make smaller |
+| **syntax** | the rules for how code must be written |
+| **semantics** | what code means and does |
+| **Python Package Index** | the website pypi.org, where people publish Python packages |
+| **index** | here, a searchable list |
+| **array** | a row or table of numbers |
+| **linear algebra** | the mathematics of tables of numbers |
+| **Fourier transform** | a calculation that splits a signal, such as a sound, into its frequencies |
+| **non-linear solver** | a program that finds solutions to equations whose graph is not a straight line |
+| **random number distribution** | a rule for how likely each random number is |
+| **newsgroup** | an old kind of internet discussion board |
+| **mailing list** | one email address that passes each message on to everyone who joined |
+| **gatewayed** | connected, so that a message in one appears in the other |
+| **archive** | a store of old messages |
+| **FAQ** | frequently asked questions, with their answers |
+
 ---
 
 Reading this tutorial has probably reinforced your interest in using Python — you should be eager to apply Python to solving your real-world problems. Where should you go to learn more?

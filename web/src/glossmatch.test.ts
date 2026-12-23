@@ -45,6 +45,14 @@ test("plurals", () => {
   ]);
 });
 
+test("plurals of a vowel and y take -s", () => {
+  const k = new GlossMatcher([{ text: "key", code: false }, { text: "array", code: false }]);
+  assert.deepEqual(
+    k.matchText("Keys, arrays, a key").map((x) => [x.start, x.end]),
+    [[0, 4], [6, 12], [16, 19]],
+  );
+});
+
 test("a phrase matches across a line break", () => {
   assert.deepEqual(hits("the local\nscope"), [["local\nscope", "local scope"]]);
 });

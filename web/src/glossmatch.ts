@@ -2,7 +2,7 @@
 // (components/glossary.ts walks the page and draws them).
 //
 // A plain term matches in any case, as a whole word, with a plural -s, -es or
-// (for a final y) -ies, and the longest term wins where two start at the same
+// (for a final y after a consonant) -ies, and the longest term wins where two start at the same
 // place: "local scope" before "scope". A backticked term matches only an
 // inline code span: one that is exactly it, or failing that one with the same
 // name (codeKey), so `format!("{x}")` finds the term `format!(...)`. An
@@ -33,7 +33,7 @@ function escape(s: string): string {
 /** The regex source for one plain term. */
 function pattern(term: string): string {
   let body: string;
-  if (/\p{L}y$/u.test(term)) body = escape(term.slice(0, -1)) + "(?:y|ies)";
+  if (/[^\P{L}aeiou]y$/iu.test(term)) body = escape(term.slice(0, -1)) + "(?:y|ies)";
   else if (/\p{L}$/u.test(term)) body = escape(term) + "(?:e?s)?";
   else body = escape(term);
   body = body.replace(/\s+/g, "\\s+");

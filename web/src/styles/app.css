@@ -1246,6 +1246,14 @@ details.raw summary::-webkit-details-marker {
   border-radius: 2px;
 }
 
+/* a link that is a term still opens, so it keeps the link's look and pointer */
+a.gloss {
+  border-bottom: 0;
+  cursor: pointer;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--cy);
+}
+
 .gloss:hover,
 .gloss[data-open] {
   background: var(--cyw);

@@ -12,7 +12,9 @@ docs.python.org shows; a release tag misses later corrections):
     docker run --rm -v "$PWD:/w" -v /tmp/cpython/Doc:/doc:ro python:3 sh -c \
       'pip install -q sphinx && python /w/scripts/import-python-tutorial.py /doc 3.X.Y /w/content/python/tutorial'
 
-Lesson folders are named after the chapter files, so progress survives.
+Lesson folders are named after the chapter files, so progress survives. Each
+page's Chapter 0 word list is ours and comes from python-tutorial-words, put in
+by tutorial_words.py; a new chapter needs a list there first.
 """
 
 import json
@@ -26,6 +28,8 @@ from docutils import nodes
 from sphinx import addnodes
 from sphinx.application import Sphinx
 from sphinx.builders import Builder
+
+import tutorial_words
 
 DOCS = "https://docs.python.org/3/"
 LESSONS = "/learn/python/tutorial/"
@@ -298,6 +302,7 @@ def main(doc: Path, version: str, out: Path) -> None:
         (lesson / "lesson.md").write_text(f"{text}---\n\n{body}\n", encoding="utf-8", newline="\n")
         (lesson / "starter/try.py").write_text(STARTER, encoding="utf-8", newline="\n")
         print(f"{slug:24} {title}")
+    tutorial_words.main(out)
 
 
 if __name__ == "__main__":
