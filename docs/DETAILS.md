@@ -518,7 +518,7 @@ refreshes the Exercism import and restarts the service. It never touches
 | `scripts/create-lxc.sh` | Proxmox host | creates the CT, clones the repo, runs `install.sh` |
 | `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
-| `scripts/install-python.sh` | inside the CT, by `install.sh` | the newest stable Python (3.15 or later) for the learner's `~/.venv`, from python-build-standalone, checked against its published SHA-256. Rebuilds `~/.venv` when the version changes and reinstalls what was in it. The voice service and the AWS tools stay on Debian's `python3` |
+| `scripts/install-python.sh` | inside the CT, by `install.sh` | the newest stable Python (3.15 or later) for the learner's `~/.venv`, from python-build-standalone, checked against its published SHA-256. Rebuilds `~/.venv` when the version changes and reinstalls what was in it. The AWS tools use the same Python; the voice service stays on Debian's `python3` |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
 | `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`, whether Listen is on. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
 | `scripts/make-lofi-bed.py` | a dev machine | synthesises `web/public/listen/lofi-bed.opus`, the Beat loop (numpy; the encode command is in its docstring) |

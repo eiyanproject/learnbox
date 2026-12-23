@@ -36,8 +36,8 @@ def use_venv() -> None:
     """Make boto3 and moto importable from whatever Python is running.
 
     Appended rather than prepended, so a learner's own packages keep
-    precedence in their own environment. The venv is built from the same
-    system python3 as the learner's, so the compiled parts match.
+    precedence in their own environment. install.sh builds the venv
+    with the same Python as the learner's, so the compiled parts match.
     """
     for site in glob.glob(os.path.join(venv(), "lib", "python3*", "site-packages")):
         if site not in sys.path:

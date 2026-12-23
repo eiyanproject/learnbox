@@ -8,8 +8,9 @@
 # Official Tutorial section is 3.15's). python.org publishes no Linux builds,
 # so this takes the one uv and others use, python-build-standalone, checked
 # against the SHA-256 list published with it. Nothing is pinned: each update
-# picks up the newest stable release. The system's python3 is left alone; the
-# voice service and the AWS tools have their own environments on it.
+# picks up the newest stable release, but waits for x.y.1: packages often have
+# no build for an x.y.0 yet, and the AWS tools (install.sh) need theirs. The
+# system's python3 is left alone; the voice service has its environment on it.
 #
 # Safe to re-run. If GitHub cannot be reached and a good enough Python is
 # already here, that one stays. When the version changes, ~/.venv is rebuilt
@@ -37,8 +38,8 @@ trap 'rm -rf "$TMP"' EXIT
 # ------------------------------------------------------------- the newest one
 have=$(version_of "$BASE/bin/python3")
 if curl -fsSL --retry 2 "$URL/SHA256SUMS" -o "$TMP/sums"; then
-  # Stable versions only: a pre-release (3.16.0a3) does not match X.Y.Z+date.
-  line=$(grep -E '  cpython-3\.[0-9]+\.[0-9]+\+[0-9]+-x86_64-unknown-linux-gnu-install_only_stripped\.tar\.gz$' "$TMP/sums" |
+  # A pre-release (3.16.0a3) or a first release (3.16.0) does not match.
+  line=$(grep -E '  cpython-3\.[0-9]+\.[1-9][0-9]*\+[0-9]+-x86_64-unknown-linux-gnu-install_only_stripped\.tar\.gz$' "$TMP/sums" |
     sort -V -k2 | tail -1) || true
   file=${line##* }
   want=${file#cpython-}

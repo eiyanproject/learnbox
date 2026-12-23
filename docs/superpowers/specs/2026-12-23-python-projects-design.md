@@ -55,6 +55,7 @@ projects too.
 Asked for in the same session: the learner's Python moves from Debian's 3.13
 to the newest stable release (3.15.3 today) to match the Official Tutorial.
 `scripts/install-python.sh` installs python-build-standalone's build, checked
-against its published SHA-256, and rebuilds `~/.venv`. The voice service and
-the AWS tools stay on Debian's Python: kokoro-onnx does not install on 3.14
-or later. Every pytest-graded track is re-verified on 3.15.
+against its published SHA-256, and rebuilds `~/.venv`. The AWS
+tools move with it, because a check loads the emulator into the learner's
+pytest. The voice service stays on Debian's Python: kokoro-onnx does not
+install on 3.14 or later. Every pytest-graded track is re-verified on 3.15.

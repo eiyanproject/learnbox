@@ -234,10 +234,14 @@ if [ "$WITH_AWS" -eq 1 ]; then
   # environment stays small, and nothing in it can shadow the tools a
   # lesson's check depends on. awslab (lib/awslab) puts it on sys.path for
   # the checks, and the wrappers below put the commands on PATH.
+  # It has to be on the learner's Python: a check loads moto into the
+  # learner's pytest, and moto's compiled parts only load in the version they
+  # were installed for. So a new Python rebuilds it.
   AWSV="$TOOLS/aws"
-  if [ "$("$AWSV/bin/python" -c 'import awscli, moto; print(awscli.__version__, moto.__version__)' 2>/dev/null)" != "$AWSCLI_VERSION $MOTO_VERSION" ]; then
+  PYV=$("$TOOLS/python/bin/python3" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+  if [ "$("$AWSV/bin/python" -c 'import sys, awscli, moto; print("%d.%d" % sys.version_info[:2], awscli.__version__, moto.__version__)' 2>/dev/null)" != "$PYV $AWSCLI_VERSION $MOTO_VERSION" ]; then
     rm -rf "$AWSV"
-    python3 -m venv "$AWSV"
+    "$TOOLS/python/bin/python3" -m venv "$AWSV"
     "$AWSV/bin/pip" install -q --upgrade pip
     "$AWSV/bin/pip" install -q "awscli==$AWSCLI_VERSION" "moto[server]==$MOTO_VERSION"
   fi
