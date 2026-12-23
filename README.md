@@ -12,6 +12,8 @@ on my home network. Built with Claude Code.
   MATLAB, CCNA (networking labs), Security, Programming mindset and AWS.
 - **AWS without an account:** the real AWS CLI against a local emulator, plus
   certification-style practice exams.
+- **Projects:** a real Python program, a service monitor, with a few functions
+  removed for you to write. It grows over four stages.
 - **Practice:** ~130 Python and ~90 Rust exercises imported from
   [Exercism](https://exercism.org) (MIT licence).
 - **The official Python tutorial** from python.org, readable beside the terminal.

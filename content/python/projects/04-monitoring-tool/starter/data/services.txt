@@ -1,0 +1,5 @@
+# name = kind://host:port/path     kinds come from the plugins folder
+# With --demo the program writes its own list, for its demo services.
+shop   = http://127.0.0.1:8001/health
+mail   = tcp://127.0.0.1:8003
+disk   = disk://localhost/

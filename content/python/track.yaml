@@ -20,6 +20,10 @@ sections:
     xp: 150
     title: Pro
     description: Metaprogramming, testing strategy, process pools, async servers, and building real tools.
+  - id: projects
+    xp: 200
+    title: Projects
+    description: A real program, a service monitor, with a few functions removed for you to write. It grows over four stages, one after each of Beginner, Intermediate, Advanced and Pro.
   - id: exam-basic
     xp: 100
     title: Exam - Certification

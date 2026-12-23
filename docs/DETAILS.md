@@ -38,6 +38,8 @@ Plex Mono. Dark and light themes.
 
 **Pro** (10) — Metaprogramming; Command-line tools; Testing strategy; Multiprocessing; An async network server; Memory and weak references; Build a mini ORM; Structured logging and context; A plugin architecture; Capstone: a persistent key-value store
 
+**Projects** (4) — `watchpost`, a service monitor that grows over four stages, one after each level: the uptime report; the outage finder; the live monitor; the monitoring tool. Each stage is a complete program of 9 to 16 files with 7 parts removed; the program names the next missing one when it runs, and Check tests each on its own, then the whole program
+
 **Exam - Certification** (6) — Six papers for the Python 3 Engineer Certification Basic Exam, weighted the way the real paper is: numbers, strings and lists; control flow and functions (the heaviest section); data structures; errors and exceptions; a standard library tour; modules, classes and I/O
 
 **Exam - Review** (4) — Cumulative exams over the Beginner section, topics arriving mixed and unlabelled: values, text and decisions; collections and comprehensions; functions and failure; a class that saves itself
@@ -516,6 +518,7 @@ refreshes the Exercism import and restarts the service. It never touches
 | `scripts/create-lxc.sh` | Proxmox host | creates the CT, clones the repo, runs `install.sh` |
 | `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
+| `scripts/install-python.sh` | inside the CT, by `install.sh` | the newest stable Python (3.15 or later) for the learner's `~/.venv`, from python-build-standalone, checked against its published SHA-256. Rebuilds `~/.venv` when the version changes and reinstalls what was in it. The voice service and the AWS tools stay on Debian's `python3` |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
 | `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`, whether Listen is on. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
 | `scripts/make-lofi-bed.py` | a dev machine | synthesises `web/public/listen/lofi-bed.opus`, the Beat loop (numpy; the encode command is in its docstring) |
@@ -576,10 +579,10 @@ Cloudflare Access, the tunnel and Caddy.
 | Path | Owner | Purpose |
 |---|---|---|
 | `/opt/learnbox` | root | this repo, `bin/learnbox`, `web/dist` |
-| `/opt/learnbox-toolchain` | root | Go and Node, used only to build |
+| `/opt/learnbox-toolchain` | root | Go and Node, used only to build; `python/`, the learner's Python; the other lesson toolchains |
 | `/opt/learnbox-tts` | root (read by `learnbox-tts`) | the voice service's venv, `models/kokoro.onnx` and `voices.bin` with their digests, `render.id` |
 | `/var/lib/learnbox` | root | `profiles.json`, `progress*.json` (one per profile), Exercism checkouts and import, `audio/` (Listen cache) |
-| `/home/learner` | learner | workspaces, `.venv` (pytest), `.cargo` / `.rustup` |
+| `/home/learner` | learner | workspaces, `.venv` (Python 3.15 or later, pytest), `.cargo` / `.rustup` |
 
 ### Monitoring
 

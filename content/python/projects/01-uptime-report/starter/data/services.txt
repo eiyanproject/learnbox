@@ -1,0 +1,7 @@
+# The services to watch:  name = host:port
+shop   = 127.0.0.1:8001
+blog   = 127.0.0.1:8002
+
+mail   = 127.0.0.1:8003
+backup = 127.0.0.1:8004
+wiki   = 127.0.0.1:8005
