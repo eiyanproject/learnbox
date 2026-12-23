@@ -40,6 +40,23 @@ sits behind Cloudflare Access, and the app verifies the Access token itself.
 **Stack:** Go · TypeScript · Vite · Python · Rust · xterm.js · WebSocket ·
 cgroups v2 · Proxmox LXC · GitHub Actions
 
+## If compromised
+
+If you suspect someone else has reached learnbox (a burst of `access denied`
+alerts you did not cause, or a shell you did not open):
+
+1. Cut access first: stop the Cloudflare tunnel, or `systemctl stop learnbox`
+   in the container.
+2. Read what happened: `journalctl -u learnbox | grep -E 'access denied|request'`.
+3. Remember it is a shell as an unprivileged user in a resource-limited cgroup,
+   holding only lesson progress and profile names; it holds no secrets beyond
+   `/etc/learnbox.env`.
+4. Rotate: the Cloudflare Access application and audience tag, then the values
+   in `/etc/learnbox.env`; restore from a snapshot if you doubt the container.
+5. Bring it back with the Access policy checked first (docs/REMOTE-ACCESS.md).
+
+Alert rule for the burst: [docs/alerts/](docs/alerts/).
+
 ## Repository layout
 
 | Folder | What's in it |
