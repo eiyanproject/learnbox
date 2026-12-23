@@ -152,8 +152,8 @@ section explains.
 
 - **The `__main__` guard is mandatory** on platforms that start workers by
   importing your module fresh. That is "spawn", the default on macOS and
-  Windows, and "forkserver", the Linux default from Python 3.14. Earlier
-  versions on Linux use "fork", which copies the running process instead,
+  Windows, and "forkserver", the default on Linux since Python 3.14. Earlier
+  versions on Linux used "fork", which copies the running process instead,
   but the guard is still the portable habit. Each worker imports your file
   to find the worker function. Without the guard, that import would run the
   pool-creating code again, and each worker would try to start its own pool.

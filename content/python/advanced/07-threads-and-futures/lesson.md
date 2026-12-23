@@ -53,7 +53,7 @@ again, with examples, where the lesson uses it.
 | **GIL** (Global Interpreter Lock) | lets only one thread run Python bytecode at a time; released while waiting |
 | **I/O-bound** | work that mostly waits on something outside the program: network, disk |
 | **CPU-bound** | work that mostly computes; threads do not speed it up (processes do) |
-| **free-threaded build** | an experimental Python 3.13 build without the GIL |
+| **free-threaded build** | a separate build of Python without the GIL, supported since 3.14 |
 | **thread pool** | a fixed number of worker threads that run the calls you hand them |
 | **worker** | a thread that takes jobs and runs them |
 | **future** | a handle to a result that does not exist yet |
@@ -127,8 +127,9 @@ the others run. Waiting is what can overlap.
 - Heavy computation in Python: processes, which each have their own GIL
   (Pro lesson 4, *Multiprocessing*).
 
-Python 3.13 ships an experimental free-threaded build without the GIL. The
-patterns in this lesson stay correct either way.
+There is also a separate free-threaded build of Python without the GIL,
+officially supported since 3.14. The normal build, which you use here, still
+has the GIL. The patterns in this lesson stay correct either way.
 
 ## ThreadPoolExecutor
 

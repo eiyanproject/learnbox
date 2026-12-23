@@ -119,10 +119,7 @@ fi
 chown root:root "$DATA_DIR"
 
 say "Python environment for $LEARNER"
-if [ ! -x "$LHOME/.venv/bin/python" ]; then
-  as_learner python3 -m venv "$LHOME/.venv"
-fi
-as_learner "$LHOME/.venv/bin/pip" install -q --upgrade pip pytest
+"$ROOT/scripts/install-python.sh" "$LEARNER" "$TOOLS"
 
 # netlab (the CCNA simulator) is shipped on PYTHONPATH rather than pip-installed:
 # the repo is root-owned, so an editable install into a learner-owned venv would
