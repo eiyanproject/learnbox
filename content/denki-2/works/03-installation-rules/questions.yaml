@@ -1,0 +1,251 @@
+- id: wk-cable-support
+  kind: choice
+  en: "VVF cable runs along the underside of a building part. What is the longest support spacing [m]?"
+  ja: "VVFケーブルを造営材の下面に沿って取り付ける場合の支持点間の距離の最大値[m]は。"
+  options:
+    - "1.5"
+    - "1"
+    - "2"
+    - "3"
+  correct: [C]
+  why: "2 m or less. It may be 6 m when the cable is vertical and out of reach."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-cable-vertical
+  kind: choice
+  en: "A cable is fixed vertically where people cannot touch it. What is the longest support spacing [m]?"
+  ja: "接触防護措置を施した場所で、ケーブルを造営材に垂直に取り付ける場合の支持点間の距離の最大値[m]は。"
+  options:
+    - "6"
+    - "2"
+    - "3"
+    - "8"
+  correct: [A]
+  why: "6 m or less in this case only."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-ve-support
+  kind: choice
+  en: "What is the longest support spacing [m] for rigid plastic (VE) pipe?"
+  ja: "合成樹脂管工事で、硬質ポリ塩化ビニル電線管の支持点間の距離の最大値[m]は。"
+  options:
+    - "1"
+    - "3"
+    - "2"
+    - "1.5"
+  correct: [D]
+  why: "1.5 m or less."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-duct-support
+  kind: choice
+  en: "What is the longest support spacing [m] for metal duct fixed to a building part?"
+  ja: "金属ダクトを造営材に取り付ける場合の支持点間の距離の最大値[m]は。"
+  options:
+    - "6"
+    - "1.5"
+    - "3"
+    - "2"
+  correct: [C]
+  why: "3 m or less. A lighting duct needs 2 m or less."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-pipe-bend
+  kind: choice
+  en: "A metal pipe has an inner diameter of 25 mm. What is the smallest inside bend radius [mm]?"
+  ja: "内径25mmの金属管を曲げるとき、内側の曲げ半径の最小値[mm]は。"
+  options:
+    - "150"
+    - "200"
+    - "75"
+    - "100"
+  correct: [A]
+  why: "Six times the inner diameter: 6 × 25 = 150 mm."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-joint-resistance
+  kind: choice
+  en: "What is the rule for the electrical resistance of a wire at a joint?"
+  ja: "電線を接続するとき、接続部分の電気抵抗は。"
+  options:
+    - "2倍まで増加してよい (it may double)"
+    - "増加させてはならない (it must not increase)"
+    - "20%まで増加してよい (it may rise by 20%)"
+    - "10%まで増加してよい (it may rise by 10%)"
+  correct: [B]
+  why: "No increase at all. The 20% figure belongs to strength."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-joint-strength
+  kind: choice
+  en: "By what percentage must a joint NOT reduce the strength of a wire?"
+  ja: "電線を接続するとき、電線の引張強さを何%以上減少させてはならないか。"
+  options:
+    - "5"
+    - "10"
+    - "20"
+    - "30"
+  correct: [C]
+  why: "A joint must not lower the strength by 20% or more."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-joint-in-pipe
+  kind: choice
+  en: "What is right about wire joints in metal pipe work?"
+  ja: "金属管工事における電線の接続について、適切なものは。"
+  options:
+    - "直線部分なら管内で接続してよい (joints are fine in a straight part)"
+    - "管が太ければ管内で接続してよい (joints are fine if the pipe is thick)"
+    - "テープを巻けば管内で接続してよい (joints in the pipe are fine with tape)"
+    - "管内に接続点を設けず、ボックス内で接続する (no joints in the pipe; join in a box)"
+  correct: [D]
+  why: "A joint in a pipe cannot be checked or repaired."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-pipe-ow
+  kind: choice
+  en: "Which wire may NOT be used in metal pipe work?"
+  ja: "金属管工事に使用できない電線は。"
+  options:
+    - "600Vビニル絶縁電線(IV) (vinyl wire)"
+    - "600V二種ビニル絶縁電線(HIV) (heat-resistant vinyl wire)"
+    - "屋外用ビニル絶縁電線(OW) (outdoor wire)"
+    - "600Vポリエチレン絶縁電線 (polyethylene wire)"
+  correct: [C]
+  why: "OW has thinner insulation, made for overhead lines."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-balance
+  kind: choice
+  en: "Three-phase three-wire circuits run in metal pipes. Which layout is right?"
+  ja: "三相3線式回路を金属管に収めるとき、適切な方法は。"
+  options:
+    - "1回路の3線を同じ管に収める (all three wires of a circuit in one pipe)"
+    - "2線を一つの管、残り1線を別の管に収める (two wires in one pipe, one in another)"
+    - "異なる回路の線を1本ずつ組み合わせて収める (one wire from each of three circuits)"
+    - "3線を1本ずつ別の管に収める (each wire in its own pipe)"
+  correct: [A]
+  why: "With the whole circuit together, the magnetic fields cancel. If they are split up, the pipe heats."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-gas-pipe
+  kind: choice
+  en: "What is the rule for a cable that comes near a gas pipe?"
+  ja: "ケーブル工事で、ケーブルがガス管と接近する場合の施工方法は。"
+  options:
+    - "接触させて接地をとる (let them touch, for earthing)"
+    - "接触しないように施設する (keep them from touching)"
+    - "必ず1m以上離す (always keep 1 m or more)"
+    - "ガス管に直接固定する (fix the cable to the gas pipe)"
+  correct: [B]
+  why: "They must not touch. The same rule covers water pipes and weak-current wires."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-lath
+  kind: choice
+  en: "A metal pipe passes through a wall with metal lath. What must be done?"
+  ja: "メタルラス張りの壁を金属管が貫通する部分の施工方法は。"
+  options:
+    - "メタルラスに塗料を塗る (paint the lath)"
+    - "金属管とメタルラスを電気的に接続する (connect the pipe to the lath)"
+    - "金属管に接地工事を施しそのまま貫通させる (earth the pipe and pass it through)"
+    - "メタルラスを切り開き、耐久性のある絶縁管に収める (cut the lath back and use an insulating tube)"
+  correct: [D]
+  why: "The pipe and the lath must be insulated from each other, so a leak cannot heat the wall."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-lighting-duct-wrong
+  kind: choice
+  en: "Which way of installing lighting duct is WRONG?"
+  ja: "ライティングダクト工事の施工方法として、不適切なものは。"
+  options:
+    - "支持点間を2m以下にする (supports within 2 m)"
+    - "壁を貫通して施設する (passing it through a wall)"
+    - "開口部を下に向ける (opening facing down)"
+    - "終端部を閉そくする (closing the end)"
+  correct: [B]
+  why: "A lighting duct may not pass through a building part."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-service-height
+  kind: choice
+  en: "As a rule, how high [m] must a service drop's fixing point on the building be, at least?"
+  ja: "低圧架空引込線の取付点の高さは、原則として地表上何m以上か。"
+  options:
+    - "5"
+    - "2.5"
+    - "4"
+    - "3"
+  correct: [C]
+  why: "4 m or more. 2.5 m is allowed when there is no other way and traffic is not blocked."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-bury-vehicle
+  kind: choice
+  en: "A cable is buried directly where vehicles pass. What is the smallest depth [m]?"
+  ja: "直接埋設式の地中電線路で、車両その他の重量物の圧力を受けるおそれがある場所の埋設深さの最小値[m]は。"
+  options:
+    - "0.3"
+    - "0.6"
+    - "1.2"
+    - "1.5"
+  correct: [C]
+  why: "1.2 m or more under vehicles, and 0.6 m or more elsewhere."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-outbuilding
+  kind: choice
+  en: "A 20 A breaker in the house protects the line to a garage. Up to what length [m] may the garage's main switch be left out?"
+  ja: "20A配線用遮断器で保護された屋内電路から車庫へ電気を供給する電路で、車庫側の引込口の開閉器を省略できる屋外電路の長さの最大値[m]は。"
+  options:
+    - "8"
+    - "20"
+    - "10"
+    - "15"
+  correct: [D]
+  why: "15 m or shorter."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-tape
+  kind: choice
+  en: "Vinyl tape 0.2 mm thick covers a joint of 1.6 mm IV wire. How is it wound?"
+  ja: "直径1.6mmのIV電線の接続部分を厚さ約0.2mmのビニルテープで絶縁する方法は。"
+  options:
+    - "半幅以上重ねて2回以上巻く(4層以上) (half overlap, twice or more: four layers)"
+    - "半幅以上重ねて1回巻く(2層) (half overlap, once: two layers)"
+    - "重ねずに1回巻く(1層) (no overlap, once: one layer)"
+    - "重ねずに2回巻く(2層) (no overlap, twice: two layers)"
+  correct: [A]
+  why: "The wire's insulation is 0.8 mm thick. Four layers of 0.2 mm match it."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]
+
+- id: wk-shoseiryoku
+  kind: choice
+  en: "What is the highest voltage [V] of a 小勢力回路, such as a doorbell circuit?"
+  ja: "小勢力回路の最大使用電圧[V]は。"
+  options:
+    - "24"
+    - "60"
+    - "100"
+    - "150"
+  correct: [B]
+  why: "60 V or less. These circuits feed bells and remote controls."
+  ref: "電気設備の技術基準の解釈 第12条・第158条〜第167条"
+  exams: [gakka]

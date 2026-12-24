@@ -13,7 +13,8 @@ are stuck. Everything runs in one small LXC on your own network.
   certification practice exams
 - **Practice**: ~130 Python and ~90 Rust exercises imported from [Exercism](https://exercism.org) (MIT)
 - **Misc**: things that are not programming, as question banks with timed mock
-  exams - so far the written tests for a Japanese driving licence
+  exams - the written tests for a Japanese driving licence, and for the
+  second-class electrician licence (第二種電気工事士)
 - **Profiles**: a few people can share one box, each with their own progress
   and files - picked from a list, no login
 - **Terminal**: a free scratch shell with `python`, `cargo` and `git`
@@ -341,6 +342,34 @@ internet connection) and each scenario is drawn from above by the app itself,
 with its description underneath. Treat it as practice, not as legal advice: check
 anything that matters against the 教則 itself.
 
+### Misc: Second-class electrician (第二種電気工事士)
+
+Practice for the written test (学科試験) of Japan's second-class electrician
+licence, and the Japanese used in electrical work. 288 original four-option
+questions in English and Japanese, with the options in Japanese first.
+
+**Electrical theory** (4) - Ohm's law and DC circuits; Wire resistance, power and heat; AC circuits and power factor; Three-phase circuits
+
+**Wiring design** (3) - Supply systems and voltage drop; Allowable current and feeders; Branch circuits
+
+**Equipment, materials and tools** (3) - Wires, pipes and their parts; Tools and which job they are for; Breakers, motors and lighting
+
+**Installation work** (3) - Earthing and leakage breakers; Which wiring method fits which place; Installation rules and joints
+
+**Inspection and law** (2) - Testing finished work; The laws an electrician works under
+
+**Wiring diagrams** (3) - Reading the symbols; From single-line to full wiring diagrams; Counting wires and choosing joints
+
+**Practical test** (1) - The practical test
+
+The mock exam is 50 questions in 120 minutes and passes at 60 of 100: 30
+general questions, then 20 on wiring diagrams. The app does not draw wiring
+diagrams, so those questions describe the circuit in words.
+
+The law questions were checked against the texts on e-Gov (2026-12-24). The
+figures from the 電気設備の技術基準の解釈 were not checked against METI's own
+file. Treat the course as practice, not as a guide to doing electrical work.
+
 
 ## How it works
 
@@ -409,7 +438,7 @@ bar has focus. The phone's lock screen and headphone buttons work too.
 - **Speed.** Rendering runs at about 0.8× real time on one core, so a
   section's first chunk can take a few seconds, and at 1.5× playback can catch
   up with it ("Preparing the audio…"). Cached sections play at once.
-- **English only.** Tracks with Japanese text (the driving test) say so
+- **English only.** Tracks with Japanese text (driving test, electrician) say so
   instead of reading; non-Latin text in other lessons is skipped.
 
 ### Profiles

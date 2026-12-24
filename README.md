@@ -20,8 +20,8 @@ on my home network. Built with Claude Code.
 - **Practice:** ~130 Python and ~90 Rust exercises imported from
   [Exercism](https://exercism.org) (MIT licence).
 - **The official Python tutorial** from python.org, readable beside the terminal.
-- **Quizzes and timed mock exams**, including the Japanese driving-licence
-  written test.
+- **Quizzes and timed mock exams**, including the written tests for a
+  Japanese driving licence and the second-class electrician licence.
 - **Listen:** lessons read aloud by a local text-to-speech service.
 - **Game layer:** XP, levels, badges and a coding "arena".
 - **Profiles:** a few people share one box, each with their own progress.

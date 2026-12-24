@@ -1,0 +1,223 @@
+- id: eq-elb-detect
+  kind: choice
+  en: "What does an earth leakage breaker use to sense a leak?"
+  ja: "漏電遮断器に内蔵され、地絡電流を検出するものは。"
+  options:
+    - "熱動継電器 (thermal relay)"
+    - "安定器 (ballast)"
+    - "進相コンデンサ (phase-advance capacitor)"
+    - "零相変流器 (zero-phase current transformer)"
+  correct: [D]
+  why: "With no leak, the currents in all wires cancel out. A leak leaves a difference, which this part senses."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-elb-button
+  kind: choice
+  en: "What does the test button on a breaker tell you?"
+  ja: "遮断器にテストボタンが付いているとき、その遮断器は。"
+  options:
+    - "モータブレーカ (motor breaker)"
+    - "漏電遮断器 (earth leakage breaker)"
+    - "配線用遮断器 (molded-case breaker)"
+    - "カバー付ナイフスイッチ (covered knife switch)"
+  correct: [B]
+  why: "The button makes a small false leak to prove that the breaker trips."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-magnetic-switch
+  kind: choice
+  en: "Which two parts make up a magnetic switch (電磁開閉器)?"
+  ja: "電磁開閉器を構成する機器の組合せは。"
+  options:
+    - "漏電遮断器と変圧器 (leakage breaker and transformer)"
+    - "配線用遮断器とヒューズ (breaker and fuse)"
+    - "電磁接触器と熱動継電器 (contactor and thermal relay)"
+    - "安定器とグロースタータ (ballast and glow starter)"
+  correct: [C]
+  why: "The contactor switches the motor. The thermal relay opens it on an overload."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-trip-125
+  kind: choice
+  en: "A 20 A molded-case breaker carries 25 A. Within how many minutes must it trip?"
+  ja: "定格電流20Aの配線用遮断器に25Aの電流が継続して流れたとき、何分以内に動作しなければならないか。"
+  options:
+    - "2"
+    - "30"
+    - "60"
+    - "120"
+  correct: [C]
+  why: "25 ÷ 20 = 1.25 times, so 60 minutes."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-trip-200
+  kind: choice
+  en: "A 20 A molded-case breaker carries 40 A. Within how many minutes must it trip?"
+  ja: "定格電流20Aの配線用遮断器に40Aの電流が継続して流れたとき、何分以内に動作しなければならないか。"
+  options:
+    - "4"
+    - "60"
+    - "1"
+    - "2"
+  correct: [D]
+  why: "40 ÷ 20 = 2 times, so 2 minutes for a breaker of 30 A or less."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-2p2e
+  kind: choice
+  en: "Which breaker suits a 200 V branch from a single-phase three-wire supply?"
+  ja: "単相3線式100/200Vの分電盤から200V回路を分岐する配線用遮断器は。"
+  options:
+    - "2極2素子(2P2E) (two poles, two elements)"
+    - "1極0素子(1P0E) (one pole, no element)"
+    - "1極1素子(1P1E) (one pole, one element)"
+    - "2極1素子(2P1E) (two poles, one element)"
+  correct: [A]
+  why: "Both wires of a 200 V branch are live, so both poles need an overcurrent element."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-sync-speed-50
+  kind: choice
+  en: "What is the synchronous speed [min⁻¹] of a 4-pole three-phase induction motor at 50 Hz?"
+  ja: "極数4の三相かご形誘導電動機を周波数50Hzで使用するときの同期速度[min⁻¹]は。"
+  options:
+    - "1,000"
+    - "1,500"
+    - "1,800"
+    - "3,000"
+  correct: [B]
+  why: "120 × 50 ÷ 4 = 1,500."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-sync-speed-60
+  kind: choice
+  en: "What is the synchronous speed [min⁻¹] of a 6-pole three-phase induction motor at 60 Hz?"
+  ja: "極数6の三相かご形誘導電動機を周波数60Hzで使用するときの同期速度[min⁻¹]は。"
+  options:
+    - "600"
+    - "1,200"
+    - "1,800"
+    - "1,000"
+  correct: [B]
+  why: "120 × 60 ÷ 6 = 1,200."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-motor-reverse
+  kind: choice
+  en: "How do you reverse a three-phase induction motor?"
+  ja: "三相誘導電動機の回転方向を逆にする方法は。"
+  options:
+    - "3本の結線のうち2本を入れ替える (swap two of the three wires)"
+    - "コンデンサを取り付ける (add a capacitor)"
+    - "3本の結線を3本とも入れ替える (move all three wires around)"
+    - "スターデルタ始動器を取り付ける (add a star-delta starter)"
+  correct: [A]
+  why: "Swapping two wires reverses the magnetic field. Moving all three on by one place leaves the direction the same."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-star-delta
+  kind: choice
+  en: "Compared with starting directly, what does star-delta starting do to the starting current?"
+  ja: "全電圧始動と比べて、スターデルタ始動の始動電流は何倍になるか。"
+  options:
+    - "1/√3倍 (1/√3)"
+    - "3倍 (three times)"
+    - "√3倍 (√3 times)"
+    - "1/3倍 (one third)"
+  correct: [D]
+  why: "It falls to one third. The starting torque falls to one third as well."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-motor-start-current
+  kind: choice
+  en: "About how large is the starting current of a cage induction motor started directly on the line?"
+  ja: "三相かご形誘導電動機を全電圧始動したときの始動電流は、全負荷電流のおよそ何倍か。"
+  options:
+    - "15〜20倍 (15 to 20 times)"
+    - "0.5〜1倍 (0.5 to 1 times)"
+    - "4〜8倍 (4 to 8 times)"
+    - "1〜2倍 (1 to 2 times)"
+  correct: [C]
+  why: "This is why motor circuits get special rules for feeders and breakers."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-motor-frequency
+  kind: choice
+  en: "A motor is moved from a 50 Hz area to a 60 Hz area with no load change. What happens to its speed?"
+  ja: "三相誘導電動機を50Hzの地域から60Hzの地域に移して使用すると、回転速度はどうなるか。"
+  options:
+    - "停止する (it stops)"
+    - "減少する (it falls)"
+    - "増加する (it rises)"
+    - "変わらない (it does not change)"
+  correct: [C]
+  why: "Speed follows frequency: 120f ÷ p."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-capacitor-place
+  kind: choice
+  en: "Where is a capacitor connected to improve the power factor of a motor?"
+  ja: "三相誘導電動機の力率を改善するコンデンサの接続方法は。"
+  options:
+    - "手元開閉器の電源側に電動機と並列 (supply side of the switch, in parallel with the motor)"
+    - "手元開閉器の電源側に電動機と直列 (supply side of the switch, in series with the motor)"
+    - "手元開閉器の負荷側に電動機と直列 (load side of the switch, in series with the motor)"
+    - "手元開閉器の負荷側に電動機と並列 (load side of the switch, in parallel with the motor)"
+  correct: [D]
+  why: "On the load side it is switched off together with the motor."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-ballast
+  kind: choice
+  en: "What is the ballast of a fluorescent lamp for?"
+  ja: "蛍光灯の安定器の働きは。"
+  options:
+    - "放電を安定させ電流を制限する (steadies the discharge and limits the current)"
+    - "漏電を検出する (senses a leak)"
+    - "光の色を変える (changes the colour of the light)"
+    - "明るさを自動で調節する (adjusts the brightness by itself)"
+  correct: [A]
+  why: "Without it, the current in the tube would keep growing."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-led
+  kind: choice
+  en: "How does the power factor of an LED lamp compare with that of an incandescent lamp?"
+  ja: "LEDランプの力率を白熱電球と比べたときの記述として、正しいものは。"
+  options:
+    - "力率は常に100%である (its power factor is always 100%)"
+    - "力率が低い (its power factor is lower)"
+    - "力率は0である (its power factor is zero)"
+    - "力率が高い (its power factor is higher)"
+  correct: [B]
+  why: "An incandescent lamp is a pure resistor, near 100%. An LED's electronics bring its power factor down."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]
+
+- id: eq-sodium
+  kind: choice
+  en: "Which lamp gives light that carries well through fog and is used in tunnels?"
+  ja: "霧の濃い場所やトンネル内の照明に適しているものは。"
+  options:
+    - "蛍光ランプ (fluorescent lamp)"
+    - "ナトリウムランプ (sodium lamp)"
+    - "白熱電球 (incandescent lamp)"
+    - "ハロゲン電球 (halogen lamp)"
+  correct: [B]
+  why: "Its yellow light passes through fog and exhaust smoke well."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (機器)"
+  exams: [gakka]

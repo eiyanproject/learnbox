@@ -1,0 +1,44 @@
+title: "Second-class electrician (第二種電気工事士)"
+group: misc
+order: 110
+description: "Practice for the written test (学科試験) of Japan's second-class electrician licence, and the Japanese used in electrical work. Original four-option questions in English and Japanese, each with the reason behind the answer."
+bilingual: true
+# The written test: 50 four-option questions, 30 general and 20 on a wiring
+# diagram. The pass mark is set each time; it is usually 60 of 100.
+exams:
+  - id: gakka
+    title: "Written test (学科試験)"
+    minutes: 120
+    pass: 60
+    max: 100
+    note: "30 general questions, then 20 on wiring diagrams. In the real exam those 20 share one printed diagram; here each is described in words. The real pass mark is usually 60."
+    draw:
+      - { kind: choice, count: 7, points: 2, from: denki-2/theory/ }
+      - { kind: choice, count: 5, points: 2, from: denki-2/design/ }
+      - { kind: choice, count: 6, points: 2, from: denki-2/equipment/ }
+      - { kind: choice, count: 5, points: 2, from: denki-2/works/ }
+      - { kind: choice, count: 4, points: 2, from: denki-2/inspection/01-testing }
+      - { kind: choice, count: 3, points: 2, from: denki-2/inspection/02-laws }
+      - { kind: choice, count: 20, points: 2, from: denki-2/diagrams/ }
+sections:
+  - id: theory
+    title: "Electrical theory (基礎理論)"
+    description: "Ohm's law, wire resistance and heat, AC circuits, and three-phase."
+  - id: design
+    title: "Wiring design (配線設計)"
+    description: "Supply systems, voltage drop, allowable current, feeders and branch circuits."
+  - id: equipment
+    title: "Equipment, materials and tools (機器・材料・工具)"
+    description: "Wires, pipes and fittings, the tool for each job, breakers, motors and lamps."
+  - id: works
+    title: "Installation work (施工方法)"
+    description: "Earthing, which wiring method fits which place, and the rules for supports and joints."
+  - id: inspection
+    title: "Inspection and law (検査・法令)"
+    description: "Testing finished work, and the laws an electrician works under."
+  - id: diagrams
+    title: "Wiring diagrams (配線図)"
+    description: "Symbols, full wiring diagrams, wire counts and ring sleeves: 20 of the 50 exam questions."
+  - id: practical
+    title: "Practical test (技能試験)"
+    description: "How the hands-on test works, and the defects that fail it. Not part of the written mock."

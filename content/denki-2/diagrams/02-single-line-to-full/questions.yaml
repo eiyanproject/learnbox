@@ -1,0 +1,223 @@
+- id: dg-first-step
+  kind: choice
+  en: "When you redraw a circuit with every wire, where does the earthed-side wire go?"
+  ja: "複線図を描くとき、電源の接地側電線を接続するものは。"
+  options:
+    - "点滅器だけ (switches only)"
+    - "電灯と点滅器 (lamps and switches)"
+    - "点滅器とコンセント (switches and outlets)"
+    - "電灯とコンセント (lamps and outlets)"
+  correct: [D]
+  why: "N goes to the loads. L goes to the switches and outlets."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-live-step
+  kind: choice
+  en: "Where does the live-side wire go from the supply?"
+  ja: "複線図を描くとき、電源の非接地側電線を接続するものは。"
+  options:
+    - "点滅器とコンセント (switches and outlets)"
+    - "電灯とコンセント (lamps and outlets)"
+    - "電灯だけ (lamps only)"
+    - "接地極 (the earth electrode)"
+  correct: [A]
+  why: "The lamp gets its live wire through the switch."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-switch-side
+  kind: choice
+  en: "Why is a single-pole switch put in the live side?"
+  ja: "単極スイッチを非接地側電線に施設する理由は。"
+  options:
+    - "電灯を明るくするため (to make the lamp brighter)"
+    - "「切」のとき電灯側に電圧がかからないようにするため (so the lamp is dead when it is off)"
+    - "接地工事を省略するため (to leave out earthing)"
+    - "電線を細くするため (to allow thinner wire)"
+  correct: [B]
+  why: "If the switch were in the earthed side, the lamp socket would stay live after it was turned off."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-color-n
+  kind: choice
+  en: "Which colour is the earthed-side wire in home wiring?"
+  ja: "屋内配線で接地側電線に用いる絶縁被覆の色は。"
+  options:
+    - "黒 (black)"
+    - "緑 (green)"
+    - "白 (white)"
+    - "赤 (red)"
+  correct: [C]
+  why: "White is the earthed side and black is the live side. Green is for earthing work."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-outlet-slot
+  kind: choice
+  en: "Which terminal of a standard 100 V outlet takes the white wire?"
+  ja: "100V用コンセントで、白色の接地側電線を接続する端子は。"
+  options:
+    - "「W」または「N」の表示がある端子 (the terminal marked W or N)"
+    - "接地端子 (the earth terminal)"
+    - "どちらの端子でもよい (either terminal)"
+    - "表示のない端子 (the unmarked terminal)"
+  correct: [A]
+  why: "The terminal marked W belongs to the longer slot, which is the earthed side."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-3way-use
+  kind: choice
+  en: "What do two three-way switches let you do?"
+  ja: "3路スイッチ2個を用いる目的は。"
+  options:
+    - "三相回路を開閉する (switch a three-phase circuit)"
+    - "1つの電灯を2か所で点滅する (work one lamp from two places)"
+    - "電灯の明るさを3段階に変える (dim a lamp in three steps)"
+    - "3つの電灯を1か所で点滅する (work three lamps from one place)"
+  correct: [B]
+  why: "A common example is a lamp over stairs, worked from the top and the bottom."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-4way-use
+  kind: choice
+  en: "One lamp must be worked from three places. Which switches are needed?"
+  ja: "1つの電灯を3か所で点滅するために必要なスイッチの組合せは。"
+  options:
+    - "4路スイッチ3個 (three four-way)"
+    - "3路スイッチ1個と4路スイッチ2個 (one three-way and two four-way)"
+    - "3路スイッチ3個 (three three-way)"
+    - "3路スイッチ2個と4路スイッチ1個 (two three-way and one four-way)"
+  correct: [D]
+  why: "Three-way at both ends, and one four-way for each extra place between."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-4way-four-places
+  kind: choice
+  en: "One lamp must be worked from four places. How many four-way switches are needed?"
+  ja: "1つの電灯を4か所で点滅するために必要な4路スイッチの個数は。"
+  options:
+    - "1"
+    - "2"
+    - "3"
+    - "4"
+  correct: [B]
+  why: "Two three-way switches at the ends and two four-way switches between them."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-3way-wires
+  kind: choice
+  en: "How many wires run to one three-way switch that sits alone in its box?"
+  ja: "3路スイッチ1個だけのスイッチボックスに至る電線の最少本数は。"
+  options:
+    - "5"
+    - "2"
+    - "3"
+    - "4"
+  correct: [C]
+  why: "One to the common terminal 0, and one each to terminals 1 and 3."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-4way-wires
+  kind: choice
+  en: "How many wires run to one four-way switch that sits alone in its box?"
+  ja: "4路スイッチ1個だけのスイッチボックスに至る電線の最少本数は。"
+  options:
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+  correct: [C]
+  why: "Two from one side and two to the other."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-3way-common
+  kind: choice
+  en: "In a pair of three-way switches, where does the live wire from the supply go?"
+  ja: "3路スイッチ2個の回路で、電源の非接地側電線を接続する端子は。"
+  options:
+    - "一方のスイッチの「1」端子 (terminal 1 of one switch)"
+    - "一方のスイッチの「3」端子 (terminal 3 of one switch)"
+    - "両方のスイッチの「0」端子 (terminal 0 of both switches)"
+    - "一方のスイッチの「0」端子 (terminal 0 of one switch)"
+  correct: [D]
+  why: "The other switch's terminal 0 goes to the lamp. Live on both would leave the lamp always lit or never controlled."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-pilot-always
+  kind: choice
+  en: "A pilot lamp must be lit at all times. How is it connected?"
+  ja: "パイロットランプを常時点灯させる接続は。"
+  options:
+    - "電源の2線間に並列に接続する (across the two supply wires)"
+    - "点滅器と並列に接続する (in parallel with the switch)"
+    - "電灯と並列に接続する (in parallel with the lamp)"
+    - "電灯と直列に接続する (in series with the lamp)"
+  correct: [A]
+  why: "Straight across L and N, no switch can turn it off."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-pilot-same
+  kind: choice
+  en: "A pilot lamp must light together with the lamp. How is it connected?"
+  ja: "パイロットランプを電灯と同時に点滅させる接続は。"
+  options:
+    - "点滅器と直列に接続するだけ (only in series with the switch)"
+    - "電灯と並列に接続する (in parallel with the lamp)"
+    - "点滅器と並列に接続する (in parallel with the switch)"
+    - "電源の2線間に接続する (across the supply)"
+  correct: [B]
+  why: "It then gets the same voltage as the lamp, at the same time."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-pilot-opposite
+  kind: choice
+  en: "A pilot lamp must light when the lamp is off. How is it connected?"
+  ja: "電灯が消灯しているときにパイロットランプを点灯させる接続は。"
+  options:
+    - "電灯と並列に接続する (in parallel with the lamp)"
+    - "接地線に接続する (to the earth wire)"
+    - "点滅器と並列に接続する (in parallel with the switch)"
+    - "電源の2線間に接続する (across the supply)"
+  correct: [C]
+  why: "When the switch is open, the voltage appears across it and lights the pilot. Closing it shorts the pilot out."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-letter-match
+  kind: choice
+  en: "A lamp is marked イ. Which switch works it?"
+  ja: "「イ」と傍記された電灯を点滅するスイッチは。"
+  options:
+    - "傍記のないスイッチ (the switch with no mark)"
+    - "最も近いスイッチ (the nearest switch)"
+    - "分電盤の主開閉器 (the main switch on the board)"
+    - "「イ」と傍記されたスイッチ (the switch marked イ)"
+  correct: [D]
+  why: "Matching letters show which switch belongs to which lamp."
+  ref: "配線図 (複線図)"
+  exams: [gakka]
+
+- id: dg-word-fukusenzu
+  kind: choice
+  en: "What is a 複線図?"
+  ja: "「複線図」とは。"
+  options:
+    - "すべての電線を描いた図 (a drawing that shows every wire)"
+    - "建物の外観図 (a drawing of the building's outside)"
+    - "ケーブルを1本の線で描いた図 (a drawing with one line per cable)"
+    - "分電盤の写真 (a photo of the distribution board)"
+  correct: [A]
+  why: "複 means several. The one-line version is 単線図."
+  ref: "配線図 (複線図)"
+  exams: [gakka]

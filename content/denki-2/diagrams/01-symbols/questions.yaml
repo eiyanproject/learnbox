@@ -1,0 +1,265 @@
+- id: dg-line-solid
+  kind: choice
+  en: "On a wiring diagram, what does a solid line show?"
+  ja: "配線図の実線で示される配線は。"
+  options:
+    - "地中埋設配線 (buried)"
+    - "露出配線 (exposed)"
+    - "天井隠ぺい配線 (hidden above the ceiling)"
+    - "床隠ぺい配線 (hidden under the floor)"
+  correct: [C]
+  why: "Solid: ceiling. Dashed: floor. Dotted: exposed. Dash and dot: buried."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-line-dashed
+  kind: choice
+  en: "On a wiring diagram, what does a dashed line (longer dashes) show?"
+  ja: "配線図の破線で示される配線は。"
+  options:
+    - "地中埋設配線 (buried)"
+    - "床隠ぺい配線 (hidden under the floor)"
+    - "露出配線 (exposed)"
+    - "天井隠ぺい配線 (hidden above the ceiling)"
+  correct: [B]
+  why: "Dashed is under the floor. Dotted, with much shorter marks, is exposed."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-line-dotted
+  kind: choice
+  en: "On a wiring diagram, what does a dotted line show?"
+  ja: "配線図の点線で示される配線は。"
+  options:
+    - "地中埋設配線 (buried)"
+    - "床隠ぺい配線 (hidden under the floor)"
+    - "天井隠ぺい配線 (hidden above the ceiling)"
+    - "露出配線 (exposed)"
+  correct: [D]
+  why: "Dotted means the wiring is in plain sight."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-sw-3
+  kind: choice
+  en: "A switch symbol ● has \"3\" beside it. What is it?"
+  ja: "図記号●に「3」と傍記されている器具は。"
+  options:
+    - "3極スイッチ (three-pole switch)"
+    - "3路スイッチ (three-way switch)"
+    - "3A用スイッチ (a 3 A switch)"
+    - "3個の単極スイッチ (three single switches)"
+  correct: [B]
+  why: "One of a pair that controls the same lamp from two places."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-sw-h
+  kind: choice
+  en: "A switch symbol ● has \"H\" beside it. What is it?"
+  ja: "図記号●に「H」と傍記されている器具は。"
+  options:
+    - "遅延スイッチ (delay switch)"
+    - "確認表示灯内蔵スイッチ (its light shows that the load is on)"
+    - "位置表示灯内蔵スイッチ (its light shows where the switch is)"
+    - "熱線式自動スイッチ (motion sensor switch)"
+  correct: [C]
+  why: "H lights when the switch is off, so you can find it in the dark."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-sw-l
+  kind: choice
+  en: "A switch symbol ● has \"L\" beside it. When is its small lamp lit?"
+  ja: "図記号●に「L」と傍記されたスイッチの表示灯が点灯するのは。"
+  options:
+    - "負荷が「入」のとき (when the load is on)"
+    - "漏電したとき (when there is a leak)"
+    - "常時 (always)"
+    - "負荷が「切」のとき (when the load is off)"
+  correct: [A]
+  why: "確認表示灯 confirms that something is running, such as a fan in another room."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-sw-a
+  kind: choice
+  en: "A switch symbol ● has \"A\" beside it. What is it?"
+  ja: "図記号●に「A」と傍記されている器具は。"
+  options:
+    - "プルスイッチ (pull switch)"
+    - "遅延スイッチ (delay switch)"
+    - "調光器 (dimmer)"
+    - "自動点滅器 (automatic daylight switch)"
+  correct: [D]
+  why: "It turns outdoor lamps on at dusk and off at dawn. D is the delay switch."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-sw-p
+  kind: choice
+  en: "A switch symbol ● has \"P\" beside it. What is it?"
+  ja: "図記号●に「P」と傍記されている器具は。"
+  options:
+    - "パイロットランプ (pilot lamp)"
+    - "防水スイッチ (waterproof switch)"
+    - "圧力スイッチ (pressure switch)"
+    - "プルスイッチ (pull switch)"
+  correct: [D]
+  why: "You pull a cord to work it."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-out-lk
+  kind: choice
+  en: "An outlet symbol has \"LK\" beside it. What is it?"
+  ja: "コンセントの図記号に「LK」と傍記されているものは。"
+  options:
+    - "抜け止め形コンセント (outlet that holds the plug)"
+    - "防雨形コンセント (rainproof outlet)"
+    - "引掛形コンセント (twist-lock outlet)"
+    - "漏電遮断器付コンセント (outlet with a leakage breaker)"
+  correct: [A]
+  why: "The plug is held after a small turn. T is the twist-lock type, which needs its own plug."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-out-et
+  kind: choice
+  en: "An outlet symbol has \"ET\" beside it. What does it have?"
+  ja: "コンセントの図記号に「ET」と傍記されているものは。"
+  options:
+    - "接地極付 (an earth pole)"
+    - "タイマー付 (a timer)"
+    - "接地端子付 (an earth terminal)"
+    - "漏電遮断器付 (a leakage breaker)"
+  correct: [C]
+  why: "ET is a screw or push terminal for an earth wire. E is the third hole."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-out-el
+  kind: choice
+  en: "An outlet symbol has \"EL\" beside it. What does it have?"
+  ja: "コンセントの図記号に「EL」と傍記されているものは。"
+  options:
+    - "接地極付 (an earth pole)"
+    - "漏電遮断器付 (a leakage breaker)"
+    - "抜け止め形 (a plug-holding type)"
+    - "表示灯付 (a pilot lamp)"
+  correct: [B]
+  why: "EL stands for earth leakage."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-out-250
+  kind: choice
+  en: "An outlet symbol has \"20A 250V E\" beside it. What is it?"
+  ja: "コンセントの図記号に「20A 250V E」と傍記されているものは。"
+  options:
+    - "200V回路用、定格20A、接地極付 (for 200 V, rated 20 A, with an earth pole)"
+    - "三相200V用、定格20A、接地なし (three-phase 200 V, rated 20 A, no earth)"
+    - "100V回路用、定格20A、接地端子付 (for 100 V, rated 20 A, with an earth terminal)"
+    - "200V回路用、定格20A、漏電遮断器付 (for 200 V, rated 20 A, with a leakage breaker)"
+  correct: [A]
+  why: "250V marks a 200 V outlet. Three-phase outlets also carry 3P."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-wp
+  kind: choice
+  en: "What does \"WP\" beside a switch or outlet mean?"
+  ja: "スイッチやコンセントの図記号に「WP」と傍記されているものは。"
+  options:
+    - "防爆形 (explosion-proof)"
+    - "防雨形 (rainproof)"
+    - "医用 (for medical use)"
+    - "床面取付 (floor-mounted)"
+  correct: [B]
+  why: "WP comes from weatherproof. It is used on outside walls."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-dl
+  kind: choice
+  en: "A lamp symbol has \"DL\" in the circle. What is it?"
+  ja: "照明器具の図記号に「DL」とあるものは。"
+  options:
+    - "ペンダント (pendant)"
+    - "シャンデリア (chandelier)"
+    - "埋込器具(ダウンライト) (recessed downlight)"
+    - "シーリングライト (ceiling light)"
+  correct: [C]
+  why: "CL is on the ceiling, CH is a chandelier and DL is recessed."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-be
+  kind: choice
+  en: "A square symbol holds the letters \"BE\". What is it?"
+  ja: "四角の中に「BE」と表示された図記号は。"
+  options:
+    - "電力量計 (electricity meter)"
+    - "電磁開閉器 (magnetic switch)"
+    - "配線用遮断器 (molded-case breaker)"
+    - "過負荷保護付漏電遮断器 (leakage breaker with overcurrent protection)"
+  correct: [D]
+  why: "B is a breaker and E is a leakage breaker. BE does both jobs."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-rc-o
+  kind: choice
+  en: "A room air conditioner symbol \"RC\" has \"O\" beside it. What is it?"
+  ja: "図記号「RC」に「O」と傍記されているものは。"
+  options:
+    - "ルームエアコンの屋外ユニット (the outdoor unit)"
+    - "ルームエアコンの屋内ユニット (the indoor unit)"
+    - "リモコンリレー (a remote-control relay)"
+    - "換気扇 (a ventilation fan)"
+  correct: [A]
+  why: "O for outdoor and I for indoor."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-label-e19
+  kind: choice
+  en: "A line is labelled \"IV1.6 (E19)\". What is the pipe?"
+  ja: "配線に「IV1.6(E19)」と傍記されている。使用されている電線管は。"
+  options:
+    - "内径19mmの硬質ポリ塩化ビニル電線管 (VE pipe, inner diameter 19 mm)"
+    - "内径19mmの2種金属製可とう電線管 (flexible metal pipe, inner diameter 19 mm)"
+    - "内径19mmの厚鋼電線管 (thick steel pipe, inner diameter 19 mm)"
+    - "外径19mmのねじなし電線管 (threadless pipe, outer diameter 19 mm)"
+  correct: [D]
+  why: "E marks threadless pipe, sized by outer diameter. VE marks plastic pipe."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-label-vvf
+  kind: choice
+  en: "A line is labelled \"VVF1.6-3C\". What is it?"
+  ja: "配線に「VVF1.6-3C」と傍記されている。このケーブルは。"
+  options:
+    - "断面積1.6mm²の3心 (three cores of 1.6 mm²)"
+    - "直径1.6mmの3心 (three cores of 1.6 mm)"
+    - "長さ1.6mのケーブル3本 (three cables 1.6 m long)"
+    - "直径1.6mmの2心ケーブル3本 (three cables with two cores)"
+  correct: [B]
+  why: "The number before the dash is the diameter, and 3C means three cores."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]
+
+- id: dg-word-boki
+  kind: choice
+  en: "In diagram questions, what is 傍記?"
+  ja: "「傍記」とは。"
+  options:
+    - "施工者の署名 (the installer's signature)"
+    - "図記号の色 (the colour of a symbol)"
+    - "図記号のそばに書かれた文字や数字 (letters or numbers beside a symbol)"
+    - "配線図の題名 (the title of the diagram)"
+  correct: [C]
+  why: "傍 means beside and 記 means to write."
+  ref: "配線図 (JIS C 0303 構内電気設備の配線用図記号)"
+  exams: [gakka]

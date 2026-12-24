@@ -1,0 +1,209 @@
+- id: th-ohm-current
+  kind: choice
+  en: "A 20 Ω resistor is connected to 100 V. What current [A] flows?"
+  ja: "20Ωの抵抗に100Vの電圧を加えたとき、流れる電流[A]は。"
+  options:
+    - "10"
+    - "2"
+    - "20"
+    - "5"
+  correct: [D]
+  why: "I = V ÷ R = 100 ÷ 20 = 5 A."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-ohm-resistance
+  kind: choice
+  en: "A heater draws 8 A at 200 V. What is its resistance [Ω]?"
+  ja: "200Vで8Aの電流が流れる電熱器の抵抗[Ω]は。"
+  options:
+    - "12.5"
+    - "25"
+    - "40"
+    - "1,600"
+  correct: [B]
+  why: "R = V ÷ I = 200 ÷ 8 = 25 Ω."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-series
+  kind: choice
+  en: "Resistors of 3 Ω, 5 Ω and 12 Ω are in series. What is the combined resistance [Ω]?"
+  ja: "3Ω、5Ω、12Ωの抵抗を直列に接続したときの合成抵抗[Ω]は。"
+  options:
+    - "15"
+    - "1.6"
+    - "20"
+    - "8"
+  correct: [C]
+  why: "Series resistances add: 3 + 5 + 12 = 20 Ω."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-parallel-two
+  kind: choice
+  en: "Resistors of 6 Ω and 3 Ω are in parallel. What is the combined resistance [Ω]?"
+  ja: "6Ωと3Ωの抵抗を並列に接続したときの合成抵抗[Ω]は。"
+  options:
+    - "2"
+    - "4.5"
+    - "3"
+    - "9"
+  correct: [A]
+  why: "Product over sum: (6 × 3) ÷ (6 + 3) = 2 Ω."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-parallel-equal
+  kind: choice
+  en: "Three 30 Ω resistors are in parallel. What is the combined resistance [Ω]?"
+  ja: "30Ωの抵抗を3個並列に接続したときの合成抵抗[Ω]は。"
+  options:
+    - "30"
+    - "90"
+    - "10"
+    - "15"
+  correct: [C]
+  why: "Equal resistors in parallel: one of them divided by the number, 30 ÷ 3 = 10 Ω."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-mixed
+  kind: choice
+  en: "A 4 Ω resistor is in series with a parallel pair of 6 Ω and 12 Ω. What is the combined resistance [Ω]?"
+  ja: "6Ωと12Ωの並列回路に4Ωの抵抗を直列に接続した。合成抵抗[Ω]は。"
+  options:
+    - "22"
+    - "3"
+    - "13"
+    - "8"
+  correct: [D]
+  why: "The pair makes (6 × 12) ÷ 18 = 4 Ω. Adding 4 Ω in series gives 8 Ω."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-divider
+  kind: choice
+  en: "20 Ω and 30 Ω are in series across 100 V. What is the voltage [V] across the 30 Ω resistor?"
+  ja: "20Ωと30Ωの抵抗を直列に接続し、100Vを加えた。30Ωの抵抗の両端の電圧[V]は。"
+  options:
+    - "30"
+    - "60"
+    - "50"
+    - "40"
+  correct: [B]
+  why: "The current is 100 ÷ 50 = 2 A, so the voltage is 2 × 30 = 60 V."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-current-share
+  kind: choice
+  en: "A total of 9 A flows into 6 Ω and 3 Ω in parallel. What current [A] flows in the 3 Ω resistor?"
+  ja: "6Ωと3Ωの並列回路に合計9Aの電流が流れている。3Ωの抵抗に流れる電流[A]は。"
+  options:
+    - "3"
+    - "4.5"
+    - "6"
+    - "9"
+  correct: [C]
+  why: "The pair makes 2 Ω, so the voltage is 18 V. 18 ÷ 3 = 6 A."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-open-switch
+  kind: choice
+  en: "A lamp and an open switch are in series across 100 V. What voltage [V] is across the open switch?"
+  ja: "100Vの電源に電灯と開いたスイッチが直列に接続されている。スイッチの両端の電圧[V]は。"
+  options:
+    - "100"
+    - "0"
+    - "50"
+    - "200"
+  correct: [A]
+  why: "No current flows, so the lamp drops no voltage. The whole 100 V appears across the switch."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-short-resistor
+  kind: choice
+  en: "10 Ω and 40 Ω are in series across 100 V. A closed switch shorts out the 40 Ω resistor. What current [A] flows?"
+  ja: "10Ωと40Ωの直列回路に100Vを加え、40Ωの抵抗と並列のスイッチを閉じた。流れる電流[A]は。"
+  options:
+    - "12.5"
+    - "10"
+    - "2"
+    - "2.5"
+  correct: [B]
+  why: "The closed switch bypasses the 40 Ω. Only 10 Ω is left: 100 ÷ 10 = 10 A."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-ammeter
+  kind: choice
+  en: "How are an ammeter and a voltmeter connected to measure a load?"
+  ja: "負荷の電流と電圧を測定するときの電流計と電圧計の接続方法は。"
+  options:
+    - "電流計は直列、電圧計は並列 (ammeter in series, voltmeter in parallel)"
+    - "両方とも並列 (both in parallel)"
+    - "両方とも直列 (both in series)"
+    - "電流計は並列、電圧計は直列 (ammeter in parallel, voltmeter in series)"
+  correct: [A]
+  why: "The load's current must pass through the ammeter. The voltmeter compares the load's two ends."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-multiplier
+  kind: choice
+  en: "A voltmeter has an internal resistance r. To measure 10 times its range, what multiplier is put in series?"
+  ja: "内部抵抗rの電圧計の測定範囲を10倍にするとき、直列に接続する倍率器の抵抗は。"
+  options:
+    - "r÷10"
+    - "r÷9"
+    - "10r"
+    - "9r"
+  correct: [D]
+  why: "The multiplier must take 9 of the 10 parts of the voltage, so its resistance is 9r."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-shunt
+  kind: choice
+  en: "An ammeter has an internal resistance r. To measure 10 times its range, what shunt is put in parallel?"
+  ja: "内部抵抗rの電流計の測定範囲を10倍にするとき、並列に接続する分流器の抵抗は。"
+  options:
+    - "r÷9"
+    - "9r"
+    - "r÷10"
+    - "10r"
+  correct: [A]
+  why: "The shunt must carry 9 times the meter's current, so its resistance is one ninth of r."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-voltage-change
+  kind: choice
+  en: "The voltage on a fixed resistor falls from 100 V to 80 V. What happens to its current?"
+  ja: "一定の抵抗に加える電圧を100Vから80Vに下げたとき、電流はどうなるか。"
+  options:
+    - "64%になる (it becomes 64%)"
+    - "125%になる (it becomes 125%)"
+    - "80%になる (it becomes 80%)"
+    - "変わらない (it does not change)"
+  correct: [C]
+  why: "Current is proportional to voltage when the resistance is fixed: 80 ÷ 100 = 80%."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]
+
+- id: th-word-goseiteiko
+  kind: choice
+  en: "What does 合成抵抗 mean?"
+  ja: "「合成抵抗」の意味は。"
+  options:
+    - "電線と大地の間の抵抗 (resistance between a wire and the ground)"
+    - "接地極の抵抗 (resistance of an earth electrode)"
+    - "電流を流さない材料 (a material that carries no current)"
+    - "複数の抵抗を一つにまとめた値 (one value standing for several resistors)"
+  correct: [D]
+  why: "合成 means combining. The other options describe insulation resistance, an insulator and earth resistance."
+  ref: "電気に関する基礎理論 (オームの法則)"
+  exams: [gakka]

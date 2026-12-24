@@ -1,0 +1,223 @@
+- id: in-ins-1p3w
+  kind: choice
+  en: "What is the lowest insulation resistance [MΩ] for a single-phase three-wire 100/200 V circuit?"
+  ja: "単相3線式100/200V電路の絶縁抵抗の最小値[MΩ]は。"
+  options:
+    - "0.1"
+    - "0.2"
+    - "0.4"
+    - "1.0"
+  correct: [A]
+  why: "Its voltage to ground is 100 V, within 150 V, so 0.1 MΩ."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-ins-3p3w
+  kind: choice
+  en: "What is the lowest insulation resistance [MΩ] for a three-phase three-wire 200 V circuit?"
+  ja: "三相3線式200V電路の絶縁抵抗の最小値[MΩ]は。"
+  options:
+    - "0.1"
+    - "0.2"
+    - "0.4"
+    - "1.0"
+  correct: [B]
+  why: "The voltage to ground is 200 V, over 150 V, and the working voltage is within 300 V."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-ins-400
+  kind: choice
+  en: "What is the lowest insulation resistance [MΩ] for a three-phase four-wire 400 V circuit?"
+  ja: "三相4線式400V電路の絶縁抵抗の最小値[MΩ]は。"
+  options:
+    - "0.1"
+    - "0.2"
+    - "0.4"
+    - "1.0"
+  correct: [C]
+  why: "Over 300 V: 0.4 MΩ."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-leak-limit
+  kind: choice
+  en: "The power cannot be cut to measure insulation. What is the highest leakage current [mA] allowed?"
+  ja: "停電できず絶縁抵抗測定が困難な場合、漏えい電流は何mA以下に保つか。"
+  options:
+    - "30"
+    - "5"
+    - "0.1"
+    - "1"
+  correct: [D]
+  why: "1 mA or less. 30 mA is a common breaker sensitivity, not this limit."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-order
+  kind: choice
+  en: "Which order is right for a completion inspection of home wiring?"
+  ja: "一般用電気工作物の竣工検査の一般的な手順は。"
+  options:
+    - "導通試験→目視点検→接地抵抗測定→絶縁抵抗測定 (continuity, look, earth, insulation)"
+    - "接地抵抗測定→導通試験→絶縁抵抗測定→目視点検 (earth, continuity, insulation, look)"
+    - "絶縁抵抗測定→導通試験→目視点検→接地抵抗測定 (insulation, continuity, look, earth)"
+    - "目視点検→絶縁抵抗測定→接地抵抗測定→導通試験 (look, insulation, earth, continuity)"
+  correct: [D]
+  why: "Looking comes first, before any instrument is connected."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-not-needed
+  kind: choice
+  en: "Which test is NOT normally done when home wiring is finished?"
+  ja: "一般用電気工作物の竣工検査で、一般に行われていないものは。"
+  options:
+    - "絶縁耐力試験 (withstand-voltage test)"
+    - "目視点検 (visual check)"
+    - "絶縁抵抗測定 (insulation resistance)"
+    - "接地抵抗測定 (earth resistance)"
+  correct: [A]
+  why: "The withstand-voltage test is for high-voltage equipment."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-megger-ground
+  kind: choice
+  en: "How do you prepare the circuit to measure insulation between all wires and the ground?"
+  ja: "低圧屋内配線の電路と大地間の絶縁抵抗を一括測定する方法は。"
+  options:
+    - "負荷を取り外し、点滅器を「切」にする (loads out, switches off)"
+    - "負荷を接続したまま、点滅器を「入」にする (loads left in, switches on)"
+    - "負荷を接続したまま、点滅器を「切」にする (loads left in, switches off)"
+    - "負荷を取り外し、電源を入れたままにする (loads out, power left on)"
+  correct: [B]
+  why: "This way every part of the circuit, loads included, is tested against the ground."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-megger-lines
+  kind: choice
+  en: "How do you prepare the circuit to measure insulation between the wires?"
+  ja: "低圧屋内配線の電線相互間の絶縁抵抗を測定する方法は。"
+  options:
+    - "負荷を接続したまま、点滅器を「切」にする (loads left in, switches off)"
+    - "負荷を取り外し、点滅器を「切」にする (loads out, switches off)"
+    - "負荷を取り外し、点滅器を「入」にする (loads out, switches on)"
+    - "負荷を接続したまま、点滅器を「入」にする (loads left in, switches on)"
+  correct: [C]
+  why: "A connected lamp would join the two wires and give a false low reading."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-megger-dc
+  kind: choice
+  en: "Which kind of voltage does an insulation tester put on the circuit?"
+  ja: "絶縁抵抗計(電池内蔵)の出力電圧は。"
+  options:
+    - "交流電圧 (AC)"
+    - "出力電圧はない (none)"
+    - "直流と交流が交互 (DC and AC in turn)"
+    - "直流電圧 (DC)"
+  correct: [D]
+  why: "It uses DC. An earth tester uses AC."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-earth-layout
+  kind: choice
+  en: "How are the electrodes placed to measure earth resistance?"
+  ja: "直読式接地抵抗計で測定するとき、被測定接地極Eと補助接地極P、Cの配置は。"
+  options:
+    - "E・P・Cの順に一直線上に約10m間隔 (E, P, C in a line, about 10 m apart)"
+    - "三角形に約5m間隔 (in a triangle, about 5 m apart)"
+    - "E・C・Pの順に一直線上に約1m間隔 (E, C, P in a line, about 1 m apart)"
+    - "P・E・Cの順に一直線上に約10m間隔 (P, E, C in a line, about 10 m apart)"
+  correct: [A]
+  why: "E is the electrode under test, P is in the middle and C is at the end."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-clamp-leak
+  kind: choice
+  en: "How do you measure leakage current on a single-phase two-wire circuit with a clamp meter?"
+  ja: "単相2線式回路の漏れ電流をクランプ形漏れ電流計で測定する方法は。"
+  options:
+    - "接地側の1本だけを挟む (clamp only the earthed wire)"
+    - "非接地側の1本だけを挟む (clamp only the live wire)"
+    - "2本の電線をまとめて挟む (clamp both wires together)"
+    - "電線を切断して直列に接続する (cut the wire and connect in series)"
+  correct: [C]
+  why: "With no leak, the two currents cancel and the meter shows zero. One wire alone shows the load current."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-phase-meter
+  kind: choice
+  en: "What does a 検相器 check?"
+  ja: "検相器の用途は。"
+  options:
+    - "周波数 (frequency)"
+    - "三相回路の相順 (the order of the three phases)"
+    - "電路の充電の有無 (whether a circuit is live)"
+    - "絶縁抵抗 (insulation resistance)"
+  correct: [B]
+  why: "The order decides which way a motor turns."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-detector
+  kind: choice
+  en: "Which instrument shows whether a circuit is live?"
+  ja: "低圧電路の充電の有無を確認するために用いるものは。"
+  options:
+    - "回転計 (tachometer)"
+    - "検相器 (phase-sequence meter)"
+    - "照度計 (light meter)"
+    - "検電器 (voltage detector)"
+  correct: [D]
+  why: "検電 means checking for electricity. Do it before you touch a wire."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-pf-meters
+  kind: choice
+  en: "Which instruments let you work out the power factor of a load?"
+  ja: "負荷の力率を求めるために必要な計器の組合せは。"
+  options:
+    - "電圧計・電流計・電力計 (voltmeter, ammeter, wattmeter)"
+    - "電圧計・照度計・電力計 (voltmeter, light meter, wattmeter)"
+    - "電圧計・電流計・周波数計 (voltmeter, ammeter, frequency meter)"
+    - "電流計・電力計・回転計 (ammeter, wattmeter, tachometer)"
+  correct: [A]
+  why: "Power factor = P ÷ (V × I)."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-ct-open
+  kind: choice
+  en: "An ammeter on a live current transformer must be taken off. What comes first?"
+  ja: "変流器(CT)に接続した電流計を通電中に取り外すとき、最初に行うことは。"
+  options:
+    - "変流器の二次側を短絡する (short the secondary side)"
+    - "電流計の端子を接地する (earth the ammeter's terminal)"
+    - "変流器の一次側を短絡する (short the primary side)"
+    - "変流器の二次側を開放する (open the secondary side)"
+  correct: [A]
+  why: "An open secondary side produces a dangerously high voltage."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]
+
+- id: in-continuity-purpose
+  kind: choice
+  en: "What is NOT a purpose of a continuity test with a circuit tester?"
+  ja: "回路計(テスタ)による導通試験の目的として、誤っているものは。"
+  options:
+    - "器具への結線の未接続を発見する (finding a wire that is not connected)"
+    - "充電の有無を確認する (checking whether the circuit is live)"
+    - "電線の断線を発見する (finding a broken wire)"
+    - "回路の接続の正誤を判別する (checking the connections are right)"
+  correct: [B]
+  why: "The test is done with the power off. A 検電器 checks whether a circuit is live."
+  ref: "電気設備に関する技術基準を定める省令 第58条; 一般用電気工作物の検査方法"
+  exams: [gakka]

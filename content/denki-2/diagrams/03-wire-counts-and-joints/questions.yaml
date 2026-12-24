@@ -1,0 +1,223 @@
+- id: dg-count-one
+  kind: choice
+  en: "How many wires, at least, run to a box with one single-pole switch?"
+  ja: "単極スイッチ1個だけのスイッチボックスに至る最少電線本数は。"
+  options:
+    - "4"
+    - "2"
+    - "3"
+    - "1"
+  correct: [B]
+  why: "The live wire goes in, and the return comes out to the lamp."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-two
+  kind: choice
+  en: "Two single-pole switches in one box work two different lamps. What is the fewest wires to that box?"
+  ja: "別々の電灯を点滅する単極スイッチ2個が入ったスイッチボックスに至る最少電線本数は。"
+  options:
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+  correct: [B]
+  why: "They share one live wire, and each has its own return: 1 + 2 = 3."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-three
+  kind: choice
+  en: "Three single-pole switches in one box work three different lamps. What is the fewest wires to that box?"
+  ja: "別々の電灯を点滅する単極スイッチ3個が入ったスイッチボックスに至る最少電線本数は。"
+  options:
+    - "6"
+    - "3"
+    - "5"
+    - "4"
+  correct: [D]
+  why: "One shared live wire and three returns."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-sw-outlet
+  kind: choice
+  en: "One single-pole switch and one 100 V outlet with no earth share a box. What is the fewest wires to that box?"
+  ja: "単極スイッチ1個と接地極のない100Vコンセント1個が入ったボックスに至る最少電線本数は。"
+  options:
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+  correct: [B]
+  why: "L serves both, N goes to the outlet, and one return goes to the lamp."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-box-lamp-far
+  kind: choice
+  en: "Supply and switch are at box A. The lamp is at box B. What is the fewest wires between A and B?"
+  ja: "電源と単極スイッチがボックスA側、その電灯がボックスB側にある。A−B間の最少電線本数は。"
+  options:
+    - "1"
+    - "2"
+    - "3"
+    - "4"
+  correct: [B]
+  why: "N goes to the lamp, and the return comes from the switch."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-box-lamp-outlet
+  kind: choice
+  en: "Supply and switch are at box A. The lamp and a 100 V outlet with no earth are at box B. What is the fewest wires between A and B?"
+  ja: "電源と単極スイッチがボックスA側、その電灯と接地極のない100VコンセントがボックスB側にある。A−B間の最少電線本数は。"
+  options:
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+  correct: [B]
+  why: "N, L for the outlet, and the switch return for the lamp."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-box-switch-far
+  kind: choice
+  en: "Supply and a lamp are at box A. The switch for that lamp and a 100 V outlet with no earth are at box B. What is the fewest wires between A and B?"
+  ja: "電源と電灯がボックスA側、その点滅用の単極スイッチと接地極のない100VコンセントがボックスB側にある。A−B間の最少電線本数は。"
+  options:
+    - "3"
+    - "4"
+    - "2"
+    - "5"
+  correct: [A]
+  why: "N for the outlet, L for the switch and outlet, and the return back to the lamp."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-3way-far
+  kind: choice
+  en: "Supply and one three-way switch are at box A. The other three-way switch and the lamp are at box B. What is the fewest wires between A and B?"
+  ja: "電源と3路スイッチ1個がボックスA側、もう1個の3路スイッチと電灯がボックスB側にある。A−B間の最少電線本数は。"
+  options:
+    - "2"
+    - "3"
+    - "4"
+    - "5"
+  correct: [B]
+  why: "Two wires join the switches, and N goes to the lamp. L stays at A."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-3way-outlet
+  kind: choice
+  en: "Supply, a lamp and one three-way switch are at box A. The other three-way switch and a 100 V outlet with no earth are at box B. What is the fewest wires between A and B?"
+  ja: "電源、電灯、3路スイッチ1個がボックスA側、もう1個の3路スイッチと接地極のない100VコンセントがボックスB側にある。A−B間の最少電線本数は。"
+  options:
+    - "5"
+    - "6"
+    - "4"
+    - "3"
+  correct: [C]
+  why: "N and L go to the outlet, and that L also feeds the switch at B. Two more wires join the switches, and the lamp is fed from the switch at A. Starting L at A would take 5."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-count-earth
+  kind: choice
+  en: "A 200 V single-phase outlet with an earth pole is fed alone. How many cores does its cable need, with the earth wire?"
+  ja: "単相200V接地極付コンセント1個だけに至るケーブルの心線数は、接地線を含めて何本か。"
+  options:
+    - "3"
+    - "5"
+    - "2"
+    - "4"
+  correct: [A]
+  why: "Two live wires and one earth wire."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-sleeve-16x2
+  kind: choice
+  en: "Two 1.6 mm wires are joined with a ring sleeve. Which sleeve and mark are right?"
+  ja: "直径1.6mmの電線2本をリングスリーブで接続するときの、スリーブの種類と圧着マークは。"
+  options:
+    - "中スリーブ・○ (medium sleeve, mark ○)"
+    - "小スリーブ・小 (small sleeve, mark 小)"
+    - "中スリーブ・中 (medium sleeve, mark 中)"
+    - "小スリーブ・○ (small sleeve, mark ○)"
+  correct: [D]
+  why: "This is the only common joint that takes ○. The sleeve is still the small one."
+  ref: "JIS C 2806 (リングスリーブの圧着)"
+  exams: [gakka]
+
+- id: dg-sleeve-20x1-16x2
+  kind: choice
+  en: "One 2.0 mm wire and two 1.6 mm wires are joined. Which sleeve and mark are right?"
+  ja: "直径2.0mm1本と1.6mm2本をリングスリーブで接続するときの、スリーブの種類と圧着マークは。"
+  options:
+    - "中スリーブ・中 (medium sleeve, mark 中)"
+    - "小スリーブ・○ (small sleeve, mark ○)"
+    - "小スリーブ・小 (small sleeve, mark 小)"
+    - "大スリーブ・大 (large sleeve, mark 大)"
+  correct: [C]
+  why: "Count 2.0 mm as two: 2 + 2 = 4, so 小."
+  ref: "JIS C 2806 (リングスリーブの圧着)"
+  exams: [gakka]
+
+- id: dg-sleeve-20x2-16x1
+  kind: choice
+  en: "Two 2.0 mm wires and one 1.6 mm wire are joined. Which sleeve and mark are right?"
+  ja: "直径2.0mm2本と1.6mm1本をリングスリーブで接続するときの、スリーブの種類と圧着マークは。"
+  options:
+    - "小スリーブ・小 (small sleeve, mark 小)"
+    - "小スリーブ・○ (small sleeve, mark ○)"
+    - "中スリーブ・中 (medium sleeve, mark 中)"
+    - "大スリーブ・大 (large sleeve, mark 大)"
+  correct: [C]
+  why: "Count 2.0 mm as two: 4 + 1 = 5, so 中."
+  ref: "JIS C 2806 (リングスリーブの圧着)"
+  exams: [gakka]
+
+- id: dg-sleeve-16x4
+  kind: choice
+  en: "Four 1.6 mm wires are joined. Which sleeve and mark are right?"
+  ja: "直径1.6mmの電線4本をリングスリーブで接続するときの、スリーブの種類と圧着マークは。"
+  options:
+    - "小スリーブ・小 (small sleeve, mark 小)"
+    - "中スリーブ・中 (medium sleeve, mark 中)"
+    - "中スリーブ・小 (medium sleeve, mark 小)"
+    - "小スリーブ・○ (small sleeve, mark ○)"
+  correct: [A]
+  why: "A total of 3 or 4 takes 小."
+  ref: "JIS C 2806 (リングスリーブの圧着)"
+  exams: [gakka]
+
+- id: dg-sleeve-box
+  kind: choice
+  en: "A box joins a supply, a lamp, a single-pole switch and an outlet, all in VVF 1.6-2C. Which marks are needed?"
+  ja: "電源、電灯、単極スイッチ、コンセントに至るVVF1.6-2Cをボックス内で接続する。必要な圧着マークの組合せは。"
+  options:
+    - "小が1個、○が2個 (one 小 and two ○)"
+    - "小が3個 (three 小)"
+    - "○が3個 (three ○)"
+    - "小が2個、○が1個 (two 小 and one ○)"
+  correct: [D]
+  why: "N joins three wires, L joins three, and the switch return joins two."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]
+
+- id: dg-connector-box
+  kind: choice
+  en: "The same box is made with push-in connectors: supply, lamp, single-pole switch and outlet. Which connectors are needed?"
+  ja: "電源、電灯、単極スイッチ、コンセントに至る2心ケーブルを差込形コネクタで接続する。必要なコネクタは。"
+  options:
+    - "3本用3個 (three 3-wire)"
+    - "2本用2個と3本用1個 (two 2-wire and one 3-wire)"
+    - "4本用2個 (two 4-wire)"
+    - "2本用1個と3本用2個 (one 2-wire and two 3-wire)"
+  correct: [D]
+  why: "Choose by the number of wires at each joint: 3, 3 and 2."
+  ref: "配線図 (最少電線本数・リングスリーブ)"
+  exams: [gakka]

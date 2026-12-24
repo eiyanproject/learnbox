@@ -1,0 +1,209 @@
+- id: eq-vvf
+  kind: choice
+  en: "What does the short name VVF stand for?"
+  ja: "略称(記号)VVFが示すものは。"
+  options:
+    - "引込用ビニル絶縁電線 (service drop wire)"
+    - "600Vビニル絶縁ビニルシースケーブル平形 (flat vinyl cable)"
+    - "600V架橋ポリエチレン絶縁ビニルシースケーブル (cross-linked cable)"
+    - "600Vビニル絶縁電線 (single vinyl wire)"
+  correct: [B]
+  why: "V insulation, V sheath, F for flat. The others are IV, DV and CV."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-dv
+  kind: choice
+  en: "Which wire is made for the span from the pole to a building?"
+  ja: "低圧架空引込線に用いる「DV」の名称は。"
+  options:
+    - "600Vビニル絶縁電線 (single vinyl wire)"
+    - "屋外用ビニル絶縁電線 (outdoor wire)"
+    - "ビニルコード (vinyl cord)"
+    - "引込用ビニル絶縁電線 (service drop wire)"
+  correct: [D]
+  why: "DV is for the service drop. OW is for overhead lines, and IV is for indoor pipes."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-temp-vvf
+  kind: choice
+  en: "What is the highest allowed conductor temperature [°C] of a VVF cable?"
+  ja: "600Vビニル絶縁ビニルシースケーブル平形(VVF)の絶縁物の最高許容温度[℃]は。"
+  options:
+    - "60"
+    - "45"
+    - "75"
+    - "90"
+  correct: [A]
+  why: "VVF and IV: 60 °C."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-temp-cv
+  kind: choice
+  en: "What is the highest allowed conductor temperature [°C] of a CV cable?"
+  ja: "600V架橋ポリエチレン絶縁ビニルシースケーブル(CV)の絶縁物の最高許容温度[℃]は。"
+  options:
+    - "60"
+    - "75"
+    - "120"
+    - "90"
+  correct: [D]
+  why: "Cross-linked polyethylene stands up to 90 °C."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-emeef
+  kind: choice
+  en: "Which statement about EM-EEF cable is right?"
+  ja: "EM-EEFケーブルの説明として、適切なものは。"
+  options:
+    - "燃えてもハロゲン系ガスを出さない (it gives off no halogen gas when it burns)"
+    - "絶縁物がゴムである (its insulation is rubber)"
+    - "最高許容温度が60℃である (its limit is 60 °C)"
+    - "コンクリートに直接埋設する専用品である (it is made only for concrete)"
+  correct: [A]
+  why: "It is polyethylene, with no halogen, and its limit is 75 °C."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-cord-heater
+  kind: choice
+  en: "Which cord may feed an electric foot warmer?"
+  ja: "電気こたつなどの電熱器具に使用できるコードは。"
+  options:
+    - "ビニル平形コード (flat vinyl cord)"
+    - "ゴム絶縁の袋打コード (rubber-insulated braided cord)"
+    - "ビニルコード (vinyl cord)"
+    - "ビニルキャブタイヤコード (vinyl cabtyre cord)"
+  correct: [B]
+  why: "Vinyl softens with heat, so vinyl cords may not feed heating appliances."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-cd
+  kind: choice
+  en: "Which statement about CD pipe is right?"
+  ja: "CD管の説明として、適切なものは。"
+  options:
+    - "金属製で接地が必要である (it is metal and needs earthing)"
+    - "曲げられない硬い管である (it is rigid and cannot bend)"
+    - "主にコンクリートに埋め込んで使う (it is mainly buried in concrete)"
+    - "自己消火性があり露出配管に使う (it stops a flame and is used exposed)"
+  correct: [C]
+  why: "CD pipe can carry a flame, so it is buried in concrete. It is coloured orange to be recognised."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-pf
+  kind: choice
+  en: "Which bendable plastic pipe does not carry a flame and may be used exposed?"
+  ja: "自己消火性があり、露出して施設できる合成樹脂製可とう電線管は。"
+  options:
+    - "VE管"
+    - "CD管"
+    - "FEP管"
+    - "PF管"
+  correct: [D]
+  why: "PF pipe. VE is rigid, and FEP is a wavy pipe for burying in the ground."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-fep
+  kind: choice
+  en: "What is an FEP pipe (波付硬質合成樹脂管) mainly used for?"
+  ja: "波付硬質合成樹脂管(FEP)の主な用途は。"
+  options:
+    - "地中に埋設してケーブルを収める (buried in the ground to hold cables)"
+    - "金属管の接続 (joining metal pipes)"
+    - "電動機の端子箱への接続 (connecting to a motor's terminals)"
+    - "天井の照明器具の支持 (holding ceiling lights)"
+  correct: [A]
+  why: "Its wavy wall stands up to the weight of soil."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-thick-steel
+  kind: choice
+  en: "How is the size of thick steel pipe (厚鋼電線管) given?"
+  ja: "厚鋼電線管の太さの呼び方は。"
+  options:
+    - "外径に近い奇数 (odd number close to the outer diameter)"
+    - "内径に近い偶数 (even number close to the inner diameter)"
+    - "内径に近い奇数 (odd number close to the inner diameter)"
+    - "管の厚さ (thickness of the wall)"
+  correct: [B]
+  why: "Thick steel: inner diameter, even. Thin steel and threadless: outer diameter, odd."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-ring-reducer
+  kind: choice
+  en: "What is a リングレジューサ used for?"
+  ja: "リングレジューサの用途は。"
+  options:
+    - "管を直角に曲げる (bending a pipe at a right angle)"
+    - "電線相互を接続する (joining wires)"
+    - "ボックスの穴が管より大きいときに管を固定する (fixing a pipe when the box hole is too large)"
+    - "管の切り口のばりを取る (removing burrs from a cut)"
+  correct: [C]
+  why: "Two ring reducers fill the oversized hole, one on each side of the box wall."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-bushing
+  kind: choice
+  en: "Why is an insulating bushing put on the end of a metal pipe?"
+  ja: "金属管の管端に絶縁ブッシングを取り付ける目的は。"
+  options:
+    - "管を造営材に固定するため (to fix the pipe to the building)"
+    - "電線の被覆を傷つけないため (to protect the wires' insulation)"
+    - "雨水の浸入を防ぐため (to keep rain out)"
+    - "管を接地するため (to earth the pipe)"
+  correct: [B]
+  why: "A cut steel edge is sharp. The bushing covers it."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-entrance-cap
+  kind: choice
+  en: "What is used at the top end of a vertical metal pipe outdoors, to keep rain out?"
+  ja: "屋外に垂直に立ち上げた金属管の上端に取り付け、雨水の浸入を防ぐものは。"
+  options:
+    - "ユニバーサル (universal elbow)"
+    - "ロックナット (locknut)"
+    - "絶縁ブッシング (insulating bushing)"
+    - "エントランスキャップ (entrance cap)"
+  correct: [D]
+  why: "Its opening points down at an angle. A ターミナルキャップ suits a horizontal end."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-ts-depth
+  kind: choice
+  en: "Two VE pipes are joined with adhesive. How deep must the pipe go in, at least, as a multiple of its outer diameter?"
+  ja: "接着剤を使用して硬質ポリ塩化ビニル電線管相互を接続するとき、差し込む深さは管の外径の何倍以上か。"
+  options:
+    - "0.5"
+    - "0.8"
+    - "1.2"
+    - "1.5"
+  correct: [B]
+  why: "0.8 times with adhesive, and 1.2 times without it."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]
+
+- id: eq-outlet-box
+  kind: choice
+  en: "What is the main use of an アウトレットボックス in metal pipe work?"
+  ja: "金属管工事におけるアウトレットボックスの主な用途は。"
+  options:
+    - "過電流の遮断 (cutting an overcurrent)"
+    - "接地抵抗を測ること (measuring earth resistance)"
+    - "電線の接続や引き入れ、器具の取付け (joining and pulling wires, mounting devices)"
+    - "管を曲げること (bending pipes)"
+  correct: [C]
+  why: "Joints are not allowed inside a pipe, so they are made in a box."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (材料)"
+  exams: [gakka]

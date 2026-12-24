@@ -1,0 +1,209 @@
+- id: th-wire-diameter
+  kind: choice
+  en: "Two copper wires have the same length. Wire B has twice the diameter of wire A. How does B's resistance compare?"
+  ja: "同じ長さの銅線で、直径を2倍にすると抵抗は何倍になるか。"
+  options:
+    - "2倍 (twice)"
+    - "1/4倍 (one quarter)"
+    - "4倍 (four times)"
+    - "1/2倍 (one half)"
+  correct: [B]
+  why: "Twice the diameter gives four times the area, and resistance is inverse to area."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-wire-length-diameter
+  kind: choice
+  en: "Wire A is 1.6 mm thick and 20 m long. Wire B, also copper, is 3.2 mm thick and 40 m long. How many times B's resistance is A's?"
+  ja: "直径1.6mm・長さ20mの銅線Aの抵抗は、直径3.2mm・長さ40mの銅線Bの抵抗の何倍か。"
+  options:
+    - "1"
+    - "2"
+    - "4"
+    - "8"
+  correct: [B]
+  why: "B is twice as long (×2) with four times the area (÷4), so B is half of A. A is twice B."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-wire-formula
+  kind: choice
+  en: "A wire has resistivity ρ, length L and diameter D. Which expression gives its resistance?"
+  ja: "抵抗率ρ、長さL、直径Dの電線の抵抗を表す式は。"
+  options:
+    - "4ρL÷(πD²)"
+    - "ρL÷(πD²)"
+    - "πD²ρ÷(4L)"
+    - "4L÷(πρD²)"
+  correct: [A]
+  why: "The area is πD² ÷ 4, so R = ρL ÷ (πD² ÷ 4) = 4ρL ÷ (πD²)."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-wire-temperature
+  kind: choice
+  en: "What happens to a copper conductor's resistance when its temperature rises?"
+  ja: "銅導体の温度が上昇すると、抵抗はどうなるか。"
+  options:
+    - "0になる (it becomes zero)"
+    - "小さくなる (it falls)"
+    - "変わらない (it stays the same)"
+    - "大きくなる (it rises)"
+  correct: [D]
+  why: "The resistance of metals rises with temperature."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-resistivity-order
+  kind: choice
+  en: "Which list runs from the lowest resistivity to the highest?"
+  ja: "抵抗率の小さい順に並べたものは。"
+  options:
+    - "アルミニウム・銅・銀 (aluminium, copper, silver)"
+    - "銅・銀・アルミニウム (copper, silver, aluminium)"
+    - "銀・銅・アルミニウム (silver, copper, aluminium)"
+    - "銅・アルミニウム・銀 (copper, aluminium, silver)"
+  correct: [C]
+  why: "Silver conducts best, then copper, then aluminium. Copper is used because silver costs far more."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-power-basic
+  kind: choice
+  en: "What power [W] does a 100 V appliance use when it draws 12 A at a power factor of 100%?"
+  ja: "100Vで12Aの電流が流れる力率100%の電気機器の消費電力[W]は。"
+  options:
+    - "1,200"
+    - "1,440"
+    - "600"
+    - "120"
+  correct: [A]
+  why: "P = V × I = 100 × 12 = 1,200 W."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-power-i2r
+  kind: choice
+  en: "A current of 10 A flows in a 0.5 Ω wire. What power [W] is lost in the wire?"
+  ja: "抵抗0.5Ωの電線に10Aの電流が流れている。電線の電力損失[W]は。"
+  options:
+    - "5"
+    - "20"
+    - "500"
+    - "50"
+  correct: [D]
+  why: "P = I² × R = 100 × 0.5 = 50 W."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-power-voltage-drop
+  kind: choice
+  en: "A heater rated 100 V, 1,000 W runs at 90 V. What power [W] does it use, if its resistance does not change?"
+  ja: "定格100V、1,000Wの電熱器を90Vで使用したときの消費電力[W]は。ただし、抵抗は変わらないものとする。"
+  options:
+    - "900"
+    - "1,000"
+    - "810"
+    - "729"
+  correct: [C]
+  why: "Power goes with the square of the voltage: 0.9² × 1,000 = 810 W."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-energy-kwh
+  kind: choice
+  en: "A 1.5 kW heater runs for 4 hours. How much energy [kWh] does it use?"
+  ja: "消費電力1.5kWの電熱器を4時間使用したときの電力量[kWh]は。"
+  options:
+    - "2.7"
+    - "6"
+    - "4.5"
+    - "5.5"
+  correct: [B]
+  why: "kWh = kW × hours = 1.5 × 4 = 6 kWh."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-heat-kj
+  kind: choice
+  en: "A 500 W heater runs for 2 hours. How much heat [kJ] does it give?"
+  ja: "消費電力500Wの電熱器を2時間使用したときの発熱量[kJ]は。"
+  options:
+    - "3,600"
+    - "1,800"
+    - "7,200"
+    - "1,000"
+  correct: [A]
+  why: "0.5 kW × 2 h = 1 kWh, and 1 kWh = 3,600 kJ."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-heat-contact
+  kind: choice
+  en: "A joint has a contact resistance of 0.2 Ω and carries 15 A for 1 hour. How much heat [kJ] does it give?"
+  ja: "接触抵抗0.2Ωの接続点に15Aの電流が1時間流れたときの発熱量[kJ]は。"
+  options:
+    - "324"
+    - "11"
+    - "162"
+    - "45"
+  correct: [C]
+  why: "P = 15² × 0.2 = 45 W. Over 3,600 s that is 162,000 J = 162 kJ. Bad joints cause fires."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-heat-water
+  kind: choice
+  en: "How much energy [kWh] raises 60 L of water by 20 °C, with no losses? Use 4.2 kJ per litre per degree."
+  ja: "水60Lの温度を20℃上昇させるのに必要な電力量[kWh]は。ただし、熱損失はなく、水の比熱は4.2kJ/(kg・K)とする。"
+  options:
+    - "5.0"
+    - "0.7"
+    - "2.8"
+    - "1.4"
+  correct: [D]
+  why: "4.2 × 60 × 20 = 5,040 kJ, and 5,040 ÷ 3,600 = 1.4 kWh."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-insulator
+  kind: choice
+  en: "Which of these is an insulator?"
+  ja: "次のうち、絶縁体はどれか。"
+  options:
+    - "銅 (copper)"
+    - "ビニル (vinyl)"
+    - "アルミニウム (aluminium)"
+    - "鉄 (iron)"
+  correct: [B]
+  why: "Vinyl covers wires because it carries almost no current. The metals are conductors."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-lamps-series
+  kind: choice
+  en: "A 100 V 100 W lamp and a 100 V 40 W lamp are in series across 100 V. Which is brighter, if resistances stay fixed?"
+  ja: "100V・100Wと100V・40Wの白熱電球を直列に接続し100Vを加えた。明るいのは。抵抗は一定とする。"
+  options:
+    - "40Wの電球 (the 40 W lamp)"
+    - "同じ明るさ (both the same)"
+    - "どちらも点灯しない (neither lights)"
+    - "100Wの電球 (the 100 W lamp)"
+  correct: [A]
+  why: "The 40 W lamp has the higher resistance. The same current flows in both, so I²R is larger in the 40 W lamp."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]
+
+- id: th-energy-word
+  kind: choice
+  en: "Which unit is used for 電力量?"
+  ja: "「電力量」の単位は。"
+  options:
+    - "Ω・m"
+    - "kW・h"
+    - "kW"
+    - "V・A"
+  correct: [B]
+  why: "電力量 is energy: power times time. kW is power, V・A is apparent power and Ω・m is resistivity."
+  ref: "電気に関する基礎理論 (抵抗・電力・熱量)"
+  exams: [gakka]

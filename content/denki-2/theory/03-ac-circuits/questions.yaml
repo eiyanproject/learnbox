@@ -1,0 +1,209 @@
+- id: th-peak
+  kind: choice
+  en: "What is the peak value [V] of a sine wave whose effective value is 200 V?"
+  ja: "実効値200Vの正弦波交流電圧の最大値[V]は。"
+  options:
+    - "141"
+    - "200"
+    - "283"
+    - "346"
+  correct: [C]
+  why: "Peak = √2 × effective = 1.414 × 200 ≈ 283 V."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-frequency-east
+  kind: choice
+  en: "Which pair gives the frequency of eastern and western Japan?"
+  ja: "東日本と西日本の商用周波数の組合せは。"
+  options:
+    - "どちらも50Hz (both 50 Hz)"
+    - "東日本60Hz・西日本50Hz (east 60 Hz, west 50 Hz)"
+    - "どちらも60Hz (both 60 Hz)"
+    - "東日本50Hz・西日本60Hz (east 50 Hz, west 60 Hz)"
+  correct: [D]
+  why: "The east uses 50 Hz and the west 60 Hz, so motors turn faster in the west."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-coil-frequency
+  kind: choice
+  en: "A coil draws 6 A at 50 Hz. At the same voltage, what current [A] does it draw at 60 Hz? Ignore resistance."
+  ja: "50Hzで6Aの電流が流れるコイルに、同じ電圧で60Hzを加えたときの電流[A]は。抵抗は無視する。"
+  options:
+    - "4.2"
+    - "5"
+    - "6"
+    - "7.2"
+  correct: [B]
+  why: "Reactance rises with frequency, so the current falls to 6 × 50 ÷ 60 = 5 A."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-capacitor-frequency
+  kind: choice
+  en: "What happens to a capacitor's current when the frequency rises at the same voltage?"
+  ja: "電圧が一定で周波数が高くなると、コンデンサに流れる電流はどうなるか。"
+  options:
+    - "変わらない (it does not change)"
+    - "流れなくなる (it stops)"
+    - "増加する (it increases)"
+    - "減少する (it decreases)"
+  correct: [C]
+  why: "Capacitive reactance is 1 ÷ (2πfC). It falls as f rises, so more current flows."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-impedance
+  kind: choice
+  en: "A 6 Ω resistor and an 8 Ω inductive reactance are in series. What is the impedance [Ω]?"
+  ja: "抵抗6Ωと誘導性リアクタンス8Ωの直列回路のインピーダンス[Ω]は。"
+  options:
+    - "2"
+    - "3.4"
+    - "10"
+    - "14"
+  correct: [C]
+  why: "Z = √(6² + 8²) = √100 = 10 Ω."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-ac-current
+  kind: choice
+  en: "100 V AC is put on 3 Ω of resistance and 4 Ω of reactance in series. What current [A] flows?"
+  ja: "抵抗3Ωとリアクタンス4Ωの直列回路に交流100Vを加えたときの電流[A]は。"
+  options:
+    - "25"
+    - "14.3"
+    - "33.3"
+    - "20"
+  correct: [D]
+  why: "Z = √(3² + 4²) = 5 Ω, so I = 100 ÷ 5 = 20 A."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-series-voltage
+  kind: choice
+  en: "In a series circuit, the resistor has 80 V and the coil has 60 V. What is the supply voltage [V]?"
+  ja: "抵抗とコイルの直列回路で、抵抗の電圧が80V、コイルの電圧が60Vのとき、電源電圧[V]は。"
+  options:
+    - "20"
+    - "70"
+    - "100"
+    - "140"
+  correct: [C]
+  why: "The two are 90° apart, so V = √(80² + 60²) = 100 V."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-pf-series
+  kind: choice
+  en: "A series circuit has 8 Ω of resistance and 10 Ω of impedance. What is its power factor [%]?"
+  ja: "抵抗8Ω、インピーダンス10Ωの直列回路の力率[%]は。"
+  options:
+    - "80"
+    - "100"
+    - "125"
+    - "60"
+  correct: [A]
+  why: "Power factor = R ÷ Z = 8 ÷ 10 = 0.8, or 80%."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-pf-voltage
+  kind: choice
+  en: "A series circuit is on 200 V. The resistor has 180 V across it. What is the power factor [%]?"
+  ja: "電源電圧200Vの直列回路で、抵抗の両端の電圧が180Vのとき、力率[%]は。"
+  options:
+    - "90"
+    - "44"
+    - "81"
+    - "111"
+  correct: [A]
+  why: "In a series circuit, cos θ = V_R ÷ V = 180 ÷ 200 = 90%."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-ac-power
+  kind: choice
+  en: "A single-phase 200 V motor draws 10 A at a power factor of 80%. What power [W] does it use?"
+  ja: "単相200Vの電動機に10Aの電流が流れ、力率は80%である。消費電力[W]は。"
+  options:
+    - "2,500"
+    - "1,200"
+    - "2,000"
+    - "1,600"
+  correct: [D]
+  why: "P = V × I × cos θ = 200 × 10 × 0.8 = 1,600 W."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-pf-from-power
+  kind: choice
+  en: "A single-phase 100 V load uses 900 W and draws 12 A. What is its power factor [%]?"
+  ja: "単相100Vの負荷の消費電力が900W、電流が12Aのとき、力率[%]は。"
+  options:
+    - "60"
+    - "75"
+    - "90"
+    - "133"
+  correct: [B]
+  why: "cos θ = P ÷ (V × I) = 900 ÷ 1,200 = 75%."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-resistor-phase
+  kind: choice
+  en: "How is the current related to the voltage in a circuit with only a resistor?"
+  ja: "抵抗だけの交流回路で、電圧と電流の位相の関係は。"
+  options:
+    - "電流が90°進む (the current is 90° ahead)"
+    - "同相である (they are in step)"
+    - "電流が180°ずれる (the current is 180° away)"
+    - "電流が90°遅れる (the current is 90° behind)"
+  correct: [B]
+  why: "A resistor does not shift the wave. A coil's current lags and a capacitor's current leads."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-coil-phase
+  kind: choice
+  en: "In a circuit with only a coil, how does the current sit against the voltage?"
+  ja: "コイルだけの交流回路で、電流は電圧に対してどうなるか。"
+  options:
+    - "同相 (in step)"
+    - "45°遅れる (45° behind)"
+    - "90°進む (90° ahead)"
+    - "90°遅れる (90° behind)"
+  correct: [D]
+  why: "A coil opposes changes in current, so its current comes a quarter of a cycle late."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-pf-improve
+  kind: choice
+  en: "A capacitor is put in parallel with a motor and the power factor improves. What happens to the current in the supply wires?"
+  ja: "電動機と並列にコンデンサを接続して力率を改善すると、電源側の電線の電流はどうなるか。"
+  options:
+    - "減少する (it decreases)"
+    - "変わらない (it does not change)"
+    - "2倍になる (it doubles)"
+    - "増加する (it increases)"
+  correct: [A]
+  why: "The capacitor's leading current cancels part of the motor's lagging current. Less current also means less loss in the wires."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]
+
+- id: th-lowest-pf
+  kind: choice
+  en: "Which appliance usually has the lowest power factor?"
+  ja: "次の機器のうち、一般に力率が最も低いものは。"
+  options:
+    - "電気ストーブ (electric heater)"
+    - "白熱電球 (incandescent lamp)"
+    - "単相誘導電動機 (single-phase induction motor)"
+    - "電気トースター (toaster)"
+  correct: [C]
+  why: "Heaters and incandescent lamps are resistors, near 100%. A motor contains coils, so its power factor is lower."
+  ref: "電気に関する基礎理論 (交流回路)"
+  exams: [gakka]

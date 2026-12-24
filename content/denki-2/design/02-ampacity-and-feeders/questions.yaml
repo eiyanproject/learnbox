@@ -1,0 +1,195 @@
+- id: ds-amp-16
+  kind: choice
+  en: "What is the allowable current [A] of a 1.6 mm 600 V vinyl-insulated wire in open air, at 30 °C or less?"
+  ja: "直径1.6mmの600Vビニル絶縁電線(IV)の許容電流[A]は。ただし、周囲温度30℃以下で、がいし引き工事とする。"
+  options:
+    - "27"
+    - "35"
+    - "19"
+    - "48"
+  correct: [A]
+  why: "1.6 mm: 27 A. 2.0 mm is 35 A and 2.6 mm is 48 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-amp-20
+  kind: choice
+  en: "What is the allowable current [A] of a 2.0 mm 600 V vinyl-insulated wire in open air, at 30 °C or less?"
+  ja: "直径2.0mmの600Vビニル絶縁電線(IV)の許容電流[A]は。ただし、周囲温度30℃以下で、がいし引き工事とする。"
+  options:
+    - "24"
+    - "27"
+    - "35"
+    - "48"
+  correct: [C]
+  why: "2.0 mm: 35 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-amp-55
+  kind: choice
+  en: "What is the allowable current [A] of a 5.5 mm² stranded 600 V vinyl-insulated wire in open air, at 30 °C or less?"
+  ja: "断面積5.5mm²の600Vビニル絶縁電線(より線)の許容電流[A]は。ただし、周囲温度30℃以下で、がいし引き工事とする。"
+  options:
+    - "61"
+    - "37"
+    - "88"
+    - "49"
+  correct: [D]
+  why: "5.5 mm²: 49 A. 3.5 mm² is 37 A and 8 mm² is 61 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-pipe-16x3
+  kind: choice
+  en: "Three 1.6 mm vinyl wires are in one metal pipe. What is the allowable current per wire [A]? The factor is 0.70."
+  ja: "金属管に直径1.6mmの600Vビニル絶縁電線3本を収めたときの電線1本当たりの許容電流[A]は。電流減少係数は0.70とする。"
+  options:
+    - "24"
+    - "19"
+    - "27"
+    - "15"
+  correct: [B]
+  why: "27 × 0.70 = 18.9, rounded to 19 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-pipe-20x3
+  kind: choice
+  en: "Three 2.0 mm vinyl wires are in one plastic pipe. What is the allowable current per wire [A]? The factor is 0.70."
+  ja: "合成樹脂管に直径2.0mmの600Vビニル絶縁電線3本を収めたときの電線1本当たりの許容電流[A]は。電流減少係数は0.70とする。"
+  options:
+    - "19"
+    - "24"
+    - "27"
+    - "35"
+  correct: [B]
+  why: "35 × 0.70 = 24.5. The exam rounds this to 24 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-pipe-55x4
+  kind: choice
+  en: "Four 5.5 mm² vinyl wires are in one metal pipe. What is the allowable current per wire [A]? The factor is 0.63."
+  ja: "金属管に断面積5.5mm²の600Vビニル絶縁電線4本を収めたときの電線1本当たりの許容電流[A]は。電流減少係数は0.63とする。"
+  options:
+    - "27"
+    - "31"
+    - "34"
+    - "49"
+  correct: [B]
+  why: "49 × 0.63 = 30.9, about 31 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-pipe-reason
+  kind: choice
+  en: "Why does the allowable current fall when more wires share a pipe?"
+  ja: "同じ管に収める電線の本数が増えると、許容電流が小さくなる理由は。"
+  options:
+    - "電線の断面積が減るため (the wires become thinner)"
+    - "電線が長くなるため (the wires become longer)"
+    - "電源の電圧が下がるため (the supply voltage falls)"
+    - "熱がこもり温度が上がりやすいため (heat is trapped and the wires get hotter)"
+  correct: [D]
+  why: "The limit is set by temperature. Wires packed together cannot lose heat well."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-ambient
+  kind: choice
+  en: "What happens to a wire's allowable current when the air around it gets hotter?"
+  ja: "周囲温度が高くなると、電線の許容電流はどうなるか。"
+  options:
+    - "小さくなる (it falls)"
+    - "変わらない (it does not change)"
+    - "大きくなる (it rises)"
+    - "2倍になる (it doubles)"
+  correct: [A]
+  why: "A wire in warm air reaches its temperature limit with less current."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-feeder-small-motor
+  kind: choice
+  en: "A feeder supplies motors totalling 30 A and heaters totalling 20 A. What is the least allowable current [A] for its wire?"
+  ja: "定格電流の合計が30Aの電動機と20Aの電熱器を接続する幹線の電線の許容電流の最小値[A]は。需要率は100%とする。"
+  options:
+    - "57.5"
+    - "50"
+    - "53"
+    - "62.5"
+  correct: [A]
+  why: "The motors are larger, and not over 50 A: 1.25 × 30 + 20 = 57.5 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-feeder-big-motor
+  kind: choice
+  en: "A feeder supplies motors totalling 60 A and heaters totalling 20 A. What is the least allowable current [A] for its wire?"
+  ja: "定格電流の合計が60Aの電動機と20Aの電熱器を接続する幹線の電線の許容電流の最小値[A]は。需要率は100%とする。"
+  options:
+    - "80"
+    - "86"
+    - "88"
+    - "95"
+  correct: [B]
+  why: "The motors are over 50 A, so use 1.1: 1.1 × 60 + 20 = 86 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-feeder-heater-more
+  kind: choice
+  en: "A feeder supplies motors totalling 20 A and heaters totalling 30 A. What is the least allowable current [A] for its wire?"
+  ja: "定格電流の合計が20Aの電動機と30Aの電熱器を接続する幹線の電線の許容電流の最小値[A]は。需要率は100%とする。"
+  options:
+    - "57.5"
+    - "55"
+    - "52"
+    - "50"
+  correct: [D]
+  why: "The motors are not larger than the other loads, so the currents add with no extra factor."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-feeder-demand
+  kind: choice
+  en: "Motors total 50 A and heaters total 20 A, with a demand factor of 80%. What is the least allowable current [A] for the feeder?"
+  ja: "電動機の合計50A、電熱器の合計20A、需要率80%の幹線の電線の許容電流の最小値[A]は。"
+  options:
+    - "56"
+    - "66"
+    - "70"
+    - "82.5"
+  correct: [B]
+  why: "First 50 × 0.8 = 40 A and 20 × 0.8 = 16 A. Then 1.25 × 40 + 16 = 66 A."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-feeder-breaker
+  kind: choice
+  en: "Motors total 30 A and heaters 20 A. The wire allows 61 A. What is the largest rated current [A] the feeder's breaker may have?"
+  ja: "電動機の合計30A、電熱器の合計20A、電線の許容電流61Aの幹線を保護する過電流遮断器の定格電流の最大値[A]は。"
+  options:
+    - "152.5"
+    - "90"
+    - "110"
+    - "61"
+  correct: [C]
+  why: "3 × 30 + 20 = 110 A. The other limit, 2.5 × 61 = 152.5 A, is higher, so 110 A decides."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]
+
+- id: ds-word-kansen
+  kind: choice
+  en: "What is a 幹線?"
+  ja: "「幹線」とは。"
+  options:
+    - "分岐回路へ電気を送る主な配線 (the main line that feeds branch circuits)"
+    - "大地につなぐ電線 (the wire to the earth)"
+    - "電柱から建物までの電線 (the wire from the pole to the building)"
+    - "電灯と点滅器をつなぐ配線 (the wire between a lamp and its switch)"
+  correct: [A]
+  why: "幹 means trunk, as of a tree. The branches are 分岐回路, and the wire from the pole is 引込線."
+  ref: "電気設備の技術基準の解釈 第146条・第148条"
+  exams: [gakka]

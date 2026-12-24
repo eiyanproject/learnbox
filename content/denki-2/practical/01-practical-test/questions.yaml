@@ -1,0 +1,167 @@
+- id: pr-time
+  kind: choice
+  en: "How many minutes do you have for the second-class practical test?"
+  ja: "第二種電気工事士の技能試験の試験時間[分]は。"
+  options:
+    - "30"
+    - "40"
+    - "60"
+    - "90"
+  correct: [B]
+  why: "40 minutes. Aim to be done in 30 to 35, so you can check."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-problems
+  kind: choice
+  en: "How many candidate problems are published before the practical test?"
+  ja: "第二種電気工事士の技能試験で事前に公表される候補問題の数は。"
+  options:
+    - "5"
+    - "10"
+    - "13"
+    - "20"
+  correct: [C]
+  why: "13, and one of them is set on the day."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-tools
+  kind: choice
+  en: "Which tools may you use in the practical test?"
+  ja: "技能試験で使用できる工具は。"
+  options:
+    - "電動工具以外の工具 (any tools except power tools)"
+    - "試験会場で貸し出される工具だけ (only tools lent at the venue)"
+    - "工具は使用できない (no tools)"
+    - "電動工具だけ (only power tools)"
+  correct: [A]
+  why: "You bring your own hand tools, including the listed ones (指定工具). Power tools are not allowed."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-defects
+  kind: choice
+  en: "How many defects may your work have and still pass?"
+  ja: "技能試験に合格するために許される欠陥の数は。"
+  options:
+    - "0"
+    - "2"
+    - "3"
+    - "1"
+  correct: [A]
+  why: "None. One defect is enough to fail."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-first
+  kind: choice
+  en: "What should you do first when the practical test starts?"
+  ja: "技能試験で最初に行うとよい作業は。"
+  options:
+    - "作品の形を整える (shape the finished work)"
+    - "すべてのケーブルを同じ長さに切る (cut all cables to one length)"
+    - "複線図を描く (draw the full wiring diagram)"
+    - "リングスリーブを圧着する (crimp the ring sleeves)"
+  correct: [C]
+  why: "The drawing tells you the lengths, the joints and the sleeve marks."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-loop
+  kind: choice
+  en: "Which way must the wire loop run around a terminal screw?"
+  ja: "ねじ端子に取り付ける心線の輪の向きは。"
+  options:
+    - "輪をつくらず真っすぐ挟む (no loop, held straight)"
+    - "どちらでもよい (either way)"
+    - "左巻き (counter-clockwise)"
+    - "右巻き(ねじの締まる方向) (clockwise, the way the screw tightens)"
+  correct: [D]
+  why: "Turning the screw then pulls the loop closed. The other way pushes it open."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-receptacle
+  kind: choice
+  en: "Where does the white wire go on a lamp receptacle?"
+  ja: "ランプレセプタクルで接地側電線(白)を接続する端子は。"
+  options:
+    - "受金ねじ部の端子 (the screw-shell terminal)"
+    - "接地端子 (an earth terminal)"
+    - "どちらの端子でもよい (either terminal)"
+    - "中央の接点につながる端子 (the terminal of the centre contact)"
+  correct: [A]
+  why: "The shell can be touched when you change a lamp, so it must be on the earthed side."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-mark
+  kind: choice
+  en: "Two 1.6 mm wires are crimped and the sleeve shows the mark 小. How is this judged?"
+  ja: "直径1.6mmの電線2本を小スリーブで圧着し、マークが「小」になっていた。判定は。"
+  options:
+    - "テープを巻けばよい (acceptable if taped)"
+    - "問題ない (acceptable)"
+    - "刻印を2回打てばよい (acceptable if crimped twice)"
+    - "欠陥である (a defect)"
+  correct: [D]
+  why: "Two 1.6 mm wires need ○. Cut the joint off and make it again if there is time."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-sleeve-insulation
+  kind: choice
+  en: "Wire insulation is caught inside a crimped ring sleeve. How is this judged?"
+  ja: "リングスリーブの圧着部に絶縁被覆がかみ込んでいる。判定は。"
+  options:
+    - "問題ない (acceptable)"
+    - "心線が見えていれば問題ない (acceptable if copper shows)"
+    - "欠陥である (a defect)"
+    - "1か所だけなら問題ない (acceptable if only once)"
+  correct: [C]
+  why: "Insulation keeps the sleeve from gripping the copper."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-connector
+  kind: choice
+  en: "How do you know a wire is in a push-in connector far enough?"
+  ja: "差込形コネクタに電線が十分差し込まれていることを確認する方法は。"
+  options:
+    - "被覆が先端部まで入っている (the insulation reaches the far end)"
+    - "電線を引くと抜ける (the wire pulls out)"
+    - "先端部を正面から見て心線が見える (the copper shows at the far end)"
+    - "差込口の外に心線が10mm見える (10 mm of copper shows outside)"
+  correct: [C]
+  why: "The copper must reach the end, and none may show outside the holes."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-stop-unfinished
+  kind: choice
+  en: "Your work is not finished when time runs out. How is it judged?"
+  ja: "試験時間内に作品が完成しなかった場合の判定は。"
+  options:
+    - "不合格 (a fail)"
+    - "後日続きを行う (you finish on another day)"
+    - "減点されるが合格できる (points are lost, but it can pass)"
+    - "完成した部分だけ採点される (only the finished part is marked)"
+  correct: [A]
+  why: "Unfinished work is a defect. Speed comes from knowing the 13 problems."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]
+
+- id: pr-word-kekkan
+  kind: choice
+  en: "In the practical test, what does 欠陥 mean?"
+  ja: "技能試験における「欠陥」とは。"
+  options:
+    - "支給材料の不足 (missing materials)"
+    - "試験の休憩時間 (a break in the test)"
+    - "指定された工具 (a listed tool)"
+    - "不合格となる施工の不備 (a fault in the work that fails you)"
+  correct: [D]
+  why: "Each defect is described in the official list, so study it before you practise."
+  ref: "第二種電気工事士 技能試験 (欠陥の判断基準)"
+  exams: [gakka]

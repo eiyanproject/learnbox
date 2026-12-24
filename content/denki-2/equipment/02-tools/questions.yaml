@@ -1,0 +1,181 @@
+- id: eq-tool-ve-bend
+  kind: choice
+  en: "Which tool is used to bend rigid plastic (VE) pipe?"
+  ja: "硬質ポリ塩化ビニル電線管(VE管)の曲げ加工に用いる工具は。"
+  options:
+    - "ガストーチランプ (gas torch)"
+    - "パイプベンダ (pipe bender)"
+    - "パイプバイス (pipe vise)"
+    - "プリカナイフ (Plica knife)"
+  correct: [A]
+  why: "VE pipe is softened with heat. A pipe bender is for metal pipe."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-metal-set
+  kind: choice
+  en: "Which set of tools is used to cut metal pipe and finish the cut?"
+  ja: "金属管の切断及び切断面の仕上げに使用する工具の組合せは。"
+  options:
+    - "ガストーチランプ・面取器・ウエス (gas torch, chamfering tool, rag)"
+    - "ケーブルカッタ・圧着工具・ペンチ (cable cutter, crimper, pliers)"
+    - "プリカナイフ・張線器・ホルソ (Plica knife, tensioner, hole saw)"
+    - "金切りのこ・やすり・リーマ (hacksaw, file, reamer)"
+  correct: [D]
+  why: "Cut with the saw, smooth the outside with a file, and clear the inside with a reamer."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-clickball
+  kind: choice
+  en: "What is a リーマ fitted to a クリックボール used for?"
+  ja: "リーマをクリックボールに取り付けて行う作業は。"
+  options:
+    - "電線の圧着 (crimping wires)"
+    - "木材の穴あけ (boring wood)"
+    - "金属管の管端内側のばり取り (removing burrs inside the end of a metal pipe)"
+    - "金属管のねじ切り (threading a metal pipe)"
+  correct: [C]
+  why: "The reamer is turned inside the pipe end, so the wires are not scratched."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-plica
+  kind: choice
+  en: "Which tool cuts type 2 flexible metal pipe?"
+  ja: "2種金属製可とう電線管の切断に用いる工具は。"
+  options:
+    - "プリカナイフ (Plica knife)"
+    - "ケーブルストリッパ (cable stripper)"
+    - "パイプカッタ (pipe cutter)"
+    - "合成樹脂管用カッタ (plastic pipe cutter)"
+  correct: [A]
+  why: "This pipe is often called プリカチューブ, and its knife has the same name."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-knockout
+  kind: choice
+  en: "Which tool makes a pipe hole in a steel box by oil pressure?"
+  ja: "油圧を利用して鋼製キャビネットに電線管用の穴をあける工具は。"
+  options:
+    - "ノックアウトパンチャ (knockout punch)"
+    - "パイプベンダ (pipe bender)"
+    - "リーマ (reamer)"
+    - "ホルソ (hole saw)"
+  correct: [A]
+  why: "A hole saw also cuts round holes in steel, but it is turned by an electric drill."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-holesaw
+  kind: choice
+  en: "What is a ホルソ used for?"
+  ja: "ホルソの用途は。"
+  options:
+    - "管のねじを切る (threading a pipe)"
+    - "コンクリートに埋めた管を探す (finding a pipe in concrete)"
+    - "鋼板に円形の穴をあける (cutting a round hole in steel plate)"
+    - "電線をたるみなく張る (pulling a wire tight)"
+  correct: [C]
+  why: "It is a ring-shaped saw that fits an electric drill."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-tensioner
+  kind: choice
+  en: "Which tool pulls an overhead wire tight?"
+  ja: "架空線のたるみを調整する工具は。"
+  options:
+    - "ノックアウトパンチャ (knockout punch)"
+    - "張線器(シメラー) (wire tensioner)"
+    - "パイプレンチ (pipe wrench)"
+    - "呼び線挿入器 (fish tape)"
+  correct: [B]
+  why: "張線 means stretching a wire."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-fishtape
+  kind: choice
+  en: "Which tool is used to pull wires into a pipe?"
+  ja: "電線管に電線を通線するために用いる工具は。"
+  options:
+    - "ボルトクリッパ (bolt clipper)"
+    - "面取器 (chamfering tool)"
+    - "張線器 (wire tensioner)"
+    - "呼び線挿入器 (fish tape)"
+  correct: [D]
+  why: "You push it through first, tie the wires to its end, and pull it back."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-ring-color
+  kind: choice
+  en: "What colour are the handles of the crimping tool for ring sleeves?"
+  ja: "リングスリーブ用圧着工具の柄の色は。"
+  options:
+    - "緑色 (green)"
+    - "青色 (blue)"
+    - "黄色 (yellow)"
+    - "赤色 (red)"
+  correct: [C]
+  why: "Yellow is for ring sleeves (E形). Red is for bare crimp terminals."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-stripper
+  kind: choice
+  en: "Which tool removes the sheath and insulation of a VVF cable?"
+  ja: "VVFケーブルの外装や絶縁被覆をはぎ取る工具は。"
+  options:
+    - "ケーブルカッタ (cable cutter)"
+    - "プリカナイフ (Plica knife)"
+    - "手動油圧式圧着器 (hydraulic crimper)"
+    - "ケーブルストリッパ (cable stripper)"
+  correct: [D]
+  why: "A stripper takes off the cover without cutting the copper. A cable cutter cuts the whole cable."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-wrong-pair
+  kind: choice
+  en: "Which pair of job and tool is WRONG?"
+  ja: "電気工事の作業と使用する工具の組合せとして、誤っているものは。"
+  options:
+    - "金属管の曲げ加工・ガストーチランプ (bending metal pipe, gas torch)"
+    - "VE管の面取り・面取器 (smoothing VE pipe, chamfering tool)"
+    - "鋼板の穴あけ・ホルソ (holes in steel plate, hole saw)"
+    - "金属管のねじ切り・ねじ切り器 (threading metal pipe, threader)"
+  correct: [A]
+  why: "Metal pipe is bent with a pipe bender. The torch is for VE pipe."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-vise
+  kind: choice
+  en: "What is a パイプバイス used for?"
+  ja: "パイプバイスの用途は。"
+  options:
+    - "合成樹脂管を温める (warming a plastic pipe)"
+    - "金属管を固定する (holding a metal pipe still)"
+    - "金属管を曲げる (bending a metal pipe)"
+    - "電線を圧着する (crimping wires)"
+  correct: [B]
+  why: "It clamps the pipe while you cut or thread it."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]
+
+- id: eq-tool-concrete
+  kind: choice
+  en: "Which tool makes holes in a concrete wall for anchors?"
+  ja: "コンクリート壁に穴をあけるために用いる工具は。"
+  options:
+    - "振動ドリル (hammer drill)"
+    - "ホルソ (hole saw)"
+    - "タップセット (tap set)"
+    - "羽根ぎり (wood auger bit)"
+  correct: [A]
+  why: "The hammer drill strikes as it turns. The auger bit is for wood, and a tap set cuts threads in metal."
+  ref: "電気機器、配線器具並びに電気工事用の材料及び工具 (工具)"
+  exams: [gakka]

@@ -1,0 +1,265 @@
+- id: lw-issue
+  kind: choice
+  en: "Who issues an electrician's licence?"
+  ja: "電気工事士免状を交付する者は。"
+  options:
+    - "電力会社 (the power company)"
+    - "経済産業大臣 (the Minister of Economy, Trade and Industry)"
+    - "市町村長 (the mayor)"
+    - "都道府県知事 (the prefectural governor)"
+  correct: [D]
+  why: "The governor of the prefecture issues it."
+  ref: "電気工事士法 第4条第2項"
+  exams: [gakka]
+
+- id: lw-carry
+  kind: choice
+  en: "What must an electrician do with the licence?"
+  ja: "電気工事士免状の取扱いとして、正しいものは。"
+  options:
+    - "5年ごとに更新する (renew it every 5 years)"
+    - "営業所に掲示しておけば携帯しなくてよい (hang it in the office and leave it there)"
+    - "電気工事の作業に従事するときに携帯する (carry it while doing electrical work)"
+    - "自宅に保管しておけばよい (keep it at home)"
+  correct: [C]
+  why: "Carrying it at work is a duty. The licence itself has no renewal; the 5 years belongs to a contractor's registration."
+  ref: "電気工事士法 第5条第2項"
+  exams: [gakka]
+
+- id: lw-rewrite
+  kind: choice
+  en: "An electrician's name changes. Where do they apply to have the licence rewritten?"
+  ja: "電気工事士の氏名が変わったとき、免状の書換えを申請する先は。"
+  options:
+    - "電気技術者試験センター (the exam centre)"
+    - "経済産業大臣 (the minister)"
+    - "免状を交付した都道府県知事 (the governor who issued it)"
+    - "住所地の市町村長 (the mayor where they live)"
+  correct: [C]
+  why: "The order says the governor who issued the licence."
+  ref: "電気工事士法施行令 第5条"
+  exams: [gakka]
+
+- id: lw-return
+  kind: choice
+  en: "Who can order an electrician who broke the Act to give the licence back?"
+  ja: "電気工事士法に違反した電気工事士に免状の返納を命ずることができる者は。"
+  options:
+    - "消防署長 (the fire chief)"
+    - "経済産業大臣 (the minister)"
+    - "警察署長 (the police chief)"
+    - "都道府県知事 (the prefectural governor)"
+  correct: [D]
+  why: "The governor who issues licences can also order their return."
+  ref: "電気工事士法 第4条第6項"
+  exams: [gakka]
+
+- id: lw-scope
+  kind: choice
+  en: "Which work may a second-class electrician do with no other qualification?"
+  ja: "第二種電気工事士だけの資格で従事できる作業は。"
+  options:
+    - "最大電力500kW未満の自家用電気工作物の高圧部分の工事 (high-voltage work on a private site under 500 kW)"
+    - "一般用電気工作物の電気工事 (work on general installations)"
+    - "自家用電気工作物の非常用予備発電装置工事 (emergency generators on a private site)"
+    - "自家用電気工作物のネオン工事 (neon work on a private site)"
+  correct: [B]
+  why: "Private installations need a first-class licence or a special certificate."
+  ref: "電気工事士法 第3条第2項"
+  exams: [gakka]
+
+- id: lw-nintei
+  kind: choice
+  en: "Who may do 200 V indoor wiring on a private site under 500 kW, besides a first-class electrician?"
+  ja: "最大電力500kW未満の自家用電気工作物の200V屋内配線工事に、第一種電気工事士以外で従事できる者は。"
+  options:
+    - "認定電気工事従事者 (certified electrical worker)"
+    - "第二種電気工事士 (second-class electrician)"
+    - "資格のない補助者のみ (an unlicensed helper alone)"
+    - "特種電気工事資格者(ネオン工事) (special licence for neon)"
+  correct: [A]
+  why: "Work at 600 V or less there is 簡易電気工事. A second-class licence is not enough by itself."
+  ref: "電気工事士法 第3条第4項; 施行規則 第2条の3"
+  exams: [gakka]
+
+- id: lw-need-licence
+  kind: choice
+  en: "Which job needs an electrician's licence?"
+  ja: "電気工事士でなければ従事できない作業は。"
+  options:
+    - "地中電線用の管を設置する (laying pipe for underground cable)"
+    - "露出型コンセントを取り換える (swapping an exposed outlet)"
+    - "電力量計を取り付ける (fixing an electricity meter)"
+    - "金属製の電線管に電線を収める (pulling wires into a metal pipe)"
+  correct: [D]
+  why: "Pulling wires into a pipe is on the licensed list. The other three are not."
+  ref: "電気工事士法施行規則 第2条"
+  exams: [gakka]
+
+- id: lw-no-licence
+  kind: choice
+  en: "Which job may be done without a licence?"
+  ja: "電気工事士でなくても従事できる作業は。"
+  options:
+    - "二次電圧24Vのインターホン用変圧器の二次側配線 (24 V secondary wiring of an intercom transformer)"
+    - "埋込型コンセントを取り付ける (fixing a flush outlet)"
+    - "接地極を地面に埋設する (burying an earth electrode)"
+    - "電線相互を接続する (joining wires)"
+  correct: [A]
+  why: "Secondary wiring of 36 V or less is minor work."
+  ref: "電気工事士法施行令 第1条"
+  exams: [gakka]
+
+- id: lw-cord
+  kind: choice
+  en: "Which is minor work (軽微な工事) at 600 V or less?"
+  ja: "電圧600V以下の「軽微な工事」に該当するものは。"
+  options:
+    - "配電盤を造営材に取り付ける (fixing a switchboard to a wall)"
+    - "金属製のボックスを造営材に取り付ける (fixing a metal box to a wall)"
+    - "差込み接続器にコードを接続する (connecting a cord to a plug)"
+    - "電線管をねじ切りする (threading a pipe)"
+  correct: [C]
+  why: "A cord on a plug, socket or switch is minor work."
+  ref: "電気工事士法施行令 第1条第1号"
+  exams: [gakka]
+
+- id: lw-low-voltage-ac
+  kind: choice
+  en: "What is the highest AC voltage [V] that counts as low voltage?"
+  ja: "交流の低圧の最大値[V]は。"
+  options:
+    - "300"
+    - "600"
+    - "750"
+    - "7,000"
+  correct: [B]
+  why: "AC: 600 V or less."
+  ref: "電気設備に関する技術基準を定める省令 第2条"
+  exams: [gakka]
+
+- id: lw-low-voltage-dc
+  kind: choice
+  en: "What is the highest DC voltage [V] that counts as low voltage?"
+  ja: "直流の低圧の最大値[V]は。"
+  options:
+    - "7,000"
+    - "600"
+    - "300"
+    - "750"
+  correct: [D]
+  why: "DC: 750 V or less."
+  ref: "電気設備に関する技術基準を定める省令 第2条"
+  exams: [gakka]
+
+- id: lw-high-voltage
+  kind: choice
+  en: "What is the highest voltage [V] that counts as 高圧?"
+  ja: "高圧の最大値[V]は。"
+  options:
+    - "600"
+    - "6,600"
+    - "7,000"
+    - "10,000"
+  correct: [C]
+  why: "Up to 7,000 V. Anything higher is 特別高圧."
+  ref: "電気設備に関する技術基準を定める省令 第2条"
+  exams: [gakka]
+
+- id: lw-specified
+  kind: choice
+  en: "Which of these is a specified electrical product (特定電気用品)?"
+  ja: "特定電気用品に該当するものは。"
+  options:
+    - "消費電力40Wの蛍光ランプ (40 W fluorescent lamp)"
+    - "定格電流20Aの配線用遮断器 (20 A molded-case breaker)"
+    - "消費電力30Wの換気扇 (30 W ventilation fan)"
+    - "外径25mmの金属製電線管 (25 mm metal pipe)"
+  correct: [B]
+  why: "Breakers, wires, fuses and switches are specified. Pipes, fans and lamps are the other group."
+  ref: "電気用品安全法施行令 別表第一"
+  exams: [gakka]
+
+- id: lw-not-specified
+  kind: choice
+  en: "Which of these is NOT a specified electrical product?"
+  ja: "特定電気用品の適用を受けないものは。"
+  options:
+    - "ケーブル配線用スイッチボックス (switch box for cable work)"
+    - "定格電流20Aの差込み接続器 (20 A plug connector)"
+    - "定格電流30Aの漏電遮断器 (30 A leakage breaker)"
+    - "定格電流15Aのタンブラスイッチ (15 A tumbler switch)"
+  correct: [A]
+  why: "The box is under the law but in the other group, with the round mark."
+  ref: "電気用品安全法施行令 別表第一・別表第二"
+  exams: [gakka]
+
+- id: lw-pse-use
+  kind: choice
+  en: "What may an electrician not use in electrical work?"
+  ja: "電気工事士が電気工事に使用してはならないものは。"
+  options:
+    - "外国で製造された表示のある電気用品 (marked products made abroad)"
+    - "所定の表示のない電気用品 (approved-type products without the required mark)"
+    - "丸形PSEの表示のある電線管 (pipe with the round PSE mark)"
+    - "購入後1年を過ぎた電線 (wire bought over a year ago)"
+  correct: [B]
+  why: "Without the mark, the goods may not be used. Where they were made does not matter."
+  ref: "電気用品安全法 第28条"
+  exams: [gakka]
+
+- id: lw-registration
+  kind: choice
+  en: "How many years does a contractor's registration last?"
+  ja: "登録電気工事業者の登録の有効期間は何年か。"
+  options:
+    - "10"
+    - "3"
+    - "5"
+    - "1"
+  correct: [C]
+  why: "5 years, then it is renewed."
+  ref: "電気工事業の業務の適正化に関する法律 第3条第2項"
+  exams: [gakka]
+
+- id: lw-chief
+  kind: choice
+  en: "How many years of experience after the licence does a second-class electrician need to become chief electrician?"
+  ja: "第二種電気工事士が主任電気工事士になるために必要な、免状交付後の実務経験は何年以上か。"
+  options:
+    - "3"
+    - "1"
+    - "10"
+    - "5"
+  correct: [A]
+  why: "3 years or more. A first-class electrician does not need it."
+  ref: "電気工事業の業務の適正化に関する法律 第19条"
+  exams: [gakka]
+
+- id: lw-instruments
+  kind: choice
+  en: "Which instrument need NOT be kept at an office that only does work on general installations?"
+  ja: "一般用電気工事のみを行う営業所に備えることが義務づけられていない器具は。"
+  options:
+    - "接地抵抗計 (earth tester)"
+    - "絶縁抵抗計 (insulation tester)"
+    - "抵抗と交流電圧を測定できる回路計 (circuit tester)"
+    - "低圧検電器 (low-voltage detector)"
+  correct: [D]
+  why: "The three testers are required. Detectors are added for offices that work on private installations."
+  ref: "電気工事業の業務の適正化に関する法律施行規則 第11条"
+  exams: [gakka]
+
+- id: lw-general
+  kind: choice
+  en: "Which is a general electrical installation (一般用電気工作物)?"
+  ja: "一般用電気工作物に該当するものは。"
+  options:
+    - "低圧で受電し、発電設備のない住宅 (a home on low voltage with no generator)"
+    - "高圧で受電する事務所ビル (an office building that receives high voltage)"
+    - "高圧で受電する工場 (a factory that receives high voltage)"
+    - "低圧で受電し、出力60kWの太陽電池発電設備がある店舗 (a shop on low voltage with a 60 kW solar system)"
+  correct: [A]
+  why: "High-voltage sites are private installations. Solar counts as small-scale only under 50 kW."
+  ref: "電気事業法 第38条; 同施行規則 第48条"
+  exams: [gakka]

@@ -1,0 +1,181 @@
+- id: ds-br-20
+  kind: choice
+  en: "What is the thinnest copper wire for a branch circuit on a 20 A molded-case breaker?"
+  ja: "定格電流20Aの配線用遮断器で保護される分岐回路の軟銅線の最小の太さは。"
+  options:
+    - "1.2mm"
+    - "2.6mm"
+    - "2.0mm"
+    - "1.6mm"
+  correct: [D]
+  why: "1.6 mm is enough for a 20 A molded-case breaker. 2.0 mm is needed when it is a 20 A fuse."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-30-wire
+  kind: choice
+  en: "What is the thinnest wire for a branch circuit on a 30 A breaker?"
+  ja: "定格電流30Aの配線用遮断器で保護される分岐回路の電線の最小の太さは。"
+  options:
+    - "1.6mm (2mm²)"
+    - "2.0mm (3.5mm²)"
+    - "2.6mm (5.5mm²)"
+    - "3.2mm (8mm²)"
+  correct: [C]
+  why: "30 A needs 2.6 mm solid or 5.5 mm² stranded."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-40-wire
+  kind: choice
+  en: "What is the smallest wire for a branch circuit on a 40 A breaker?"
+  ja: "定格電流40Aの配線用遮断器で保護される分岐回路の電線の最小の太さは。"
+  options:
+    - "3.5mm²"
+    - "5.5mm²"
+    - "8mm²"
+    - "14mm²"
+  correct: [C]
+  why: "40 A needs 8 mm², and 50 A needs 14 mm²."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-50-wire
+  kind: choice
+  en: "What is the smallest wire for a branch circuit on a 50 A breaker?"
+  ja: "定格電流50Aの配線用遮断器で保護される分岐回路の電線の最小の太さは。"
+  options:
+    - "5.5mm²"
+    - "8mm²"
+    - "14mm²"
+    - "22mm²"
+  correct: [C]
+  why: "50 A needs 14 mm²."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-outlet-wrong
+  kind: choice
+  en: "Which branch circuit is NOT allowed?"
+  ja: "低圧屋内配線の分岐回路の組合せとして、不適切なものは。"
+  options:
+    - "30A遮断器・2.6mm・30Aコンセント (30 A breaker, 2.6 mm, 30 A outlet)"
+    - "20A配線用遮断器・2.0mm・20Aコンセント (20 A breaker, 2.0 mm, 20 A outlet)"
+    - "20A配線用遮断器・1.6mm・15Aコンセント (20 A breaker, 1.6 mm, 15 A outlet)"
+    - "30A遮断器・5.5mm²・15Aコンセント (30 A breaker, 5.5 mm², 15 A outlet)"
+  correct: [D]
+  why: "A 30 A circuit takes outlets of 20 A to 30 A. A 15 A outlet could overheat before the breaker trips."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-outlet-right
+  kind: choice
+  en: "Which branch circuit is allowed?"
+  ja: "低圧屋内配線の分岐回路の組合せとして、適切なものは。"
+  options:
+    - "40A遮断器・8mm²・30Aコンセント (40 A breaker, 8 mm², 30 A outlet)"
+    - "20A配線用遮断器・2.0mm・30Aコンセント (20 A breaker, 2.0 mm, 30 A outlet)"
+    - "40A遮断器・5.5mm²・30Aコンセント (40 A breaker, 5.5 mm², 30 A outlet)"
+    - "30A遮断器・2.0mm・20Aコンセント (30 A breaker, 2.0 mm, 20 A outlet)"
+  correct: [A]
+  why: "40 A goes with 8 mm² and outlets of 30 A to 40 A. The others have a wire that is too thin or an outlet that is too large."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-br-count
+  kind: choice
+  en: "Two 15 A outlets are added to a 20 A breaker circuit wired in 2.0 mm. Is the combination allowed?"
+  ja: "20A配線用遮断器・2.0mmの分岐回路に15Aコンセントを2個施設した。組合せとして適切か。"
+  options:
+    - "適切である (allowed)"
+    - "コンセントの数が多すぎる (too many outlets)"
+    - "電線が細すぎる (the wire is too thin)"
+    - "コンセントの定格が大きすぎる (the outlets are rated too high)"
+  correct: [A]
+  why: "15 A is within \"20 A or less\", and 2.0 mm is thicker than the 1.6 mm needed. The number of outlets is not part of this rule."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-tap-3m
+  kind: choice
+  en: "Within how many metres of the branch point may a branch breaker stand, whatever the size of the branch wire?"
+  ja: "分岐回路の過電流遮断器は、電線の許容電流にかかわらず、原則として分岐点から何m以下の箇所に施設するか。"
+  options:
+    - "1"
+    - "5"
+    - "8"
+    - "3"
+  correct: [D]
+  why: "3 m or less. Longer distances depend on the branch wire's allowable current."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-tap-8m
+  kind: choice
+  en: "A feeder has a 100 A breaker. The branch breaker stands 7 m from the branch point. What is the least allowable current [A] for the branch wire?"
+  ja: "定格電流100Aの過電流遮断器で保護された幹線から分岐し、分岐点から7mの箇所に過電流遮断器を施設する。分岐する電線の許容電流の最小値[A]は。"
+  options:
+    - "25"
+    - "35"
+    - "50"
+    - "55"
+  correct: [B]
+  why: "Over 3 m and within 8 m, the wire needs 35% of 100 A."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-tap-10m
+  kind: choice
+  en: "A feeder has a 60 A breaker. The branch breaker stands 10 m from the branch point. What is the least allowable current [A] for the branch wire?"
+  ja: "定格電流60Aの過電流遮断器で保護された幹線から分岐し、分岐点から10mの箇所に過電流遮断器を施設する。分岐する電線の許容電流の最小値[A]は。"
+  options:
+    - "27"
+    - "60"
+    - "33"
+    - "21"
+  correct: [C]
+  why: "Over 8 m, the wire needs 55% of 60 A = 33 A."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-tap-length
+  kind: choice
+  en: "A feeder has a 100 A breaker. The branch wire allows 42 A. What is the longest distance [m] from the branch point to its breaker?"
+  ja: "定格電流100Aの過電流遮断器で保護された幹線から、許容電流42Aの電線で分岐した。分岐点から過電流遮断器までの長さの最大値[m]は。"
+  options:
+    - "3"
+    - "5"
+    - "8"
+    - "10"
+  correct: [C]
+  why: "42 A is 42% of 100 A. That is over 35% but under 55%, so 8 m is the limit."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-tap-free
+  kind: choice
+  en: "A feeder has a 75 A breaker. The branch wire allows 49 A. How far from the branch point may its breaker stand?"
+  ja: "定格電流75Aの過電流遮断器で保護された幹線から、許容電流49Aの電線で分岐した。過電流遮断器の位置の制限は。"
+  options:
+    - "制限なし (no limit)"
+    - "5m以下 (within 5 m)"
+    - "8m以下 (within 8 m)"
+    - "3m以下 (within 3 m)"
+  correct: [A]
+  why: "49 ÷ 75 is about 65%, which is over 55%, so there is no limit."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]
+
+- id: ds-aircon-dedicated
+  kind: choice
+  en: "An air conditioner is on a branch that feeds nothing else. What is this circuit called?"
+  ja: "エアコンだけに電気を供給する分岐回路を何というか。"
+  options:
+    - "幹線 (feeder)"
+    - "引込線 (service drop)"
+    - "小勢力回路 (low-power control circuit)"
+    - "専用回路 (dedicated circuit)"
+  correct: [D]
+  why: "専用 means for one use only. Large appliances get their own branch, so they do not overload the others."
+  ref: "電気設備の技術基準の解釈 第149条"
+  exams: [gakka]

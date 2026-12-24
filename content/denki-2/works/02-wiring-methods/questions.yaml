@@ -1,0 +1,181 @@
+- id: wk-any-place
+  kind: choice
+  en: "Which method may be used in a damp, unreachable hidden place?"
+  ja: "点検できない隠ぺい場所で湿気の多い場所に施設できる工事は。"
+  options:
+    - "ライティングダクト工事 (lighting duct)"
+    - "金属線ぴ工事 (metal raceway)"
+    - "合成樹脂管工事(CD管を除く) (plastic pipe, not CD)"
+    - "金属ダクト工事 (metal duct)"
+  correct: [C]
+  why: "Plastic pipe is one of the four methods that fit every ordinary place. The others need a dry place you can reach."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-damp-open
+  kind: choice
+  en: "Which method is NOT allowed for 100 V wiring in a damp open place?"
+  ja: "湿気の多い展開した場所の100V屋内配線工事として、不適切なものは。"
+  options:
+    - "合成樹脂管工事 (plastic pipe)"
+    - "金属ダクト工事 (metal duct)"
+    - "金属管工事 (metal pipe)"
+    - "ケーブル工事 (cable)"
+  correct: [B]
+  why: "Metal duct needs a dry place."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-lighting-duct-place
+  kind: choice
+  en: "Where may lighting duct be installed for 100 V?"
+  ja: "使用電圧100Vのライティングダクト工事を施設できる場所は。"
+  options:
+    - "点検できる隠ぺい場所で乾燥した場所 (reachable hidden place, dry)"
+    - "展開した場所で湿気の多い場所 (open place, damp)"
+    - "点検できない隠ぺい場所で乾燥した場所 (unreachable hidden place, dry)"
+    - "点検できる隠ぺい場所で湿気の多い場所 (reachable hidden place, damp)"
+  correct: [A]
+  why: "It must be dry, and either open or reachable."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-raceway-hidden
+  kind: choice
+  en: "Why is metal raceway not allowed inside a finished wall?"
+  ja: "金属線ぴ工事を点検できない隠ぺい場所に施設できない理由として、適切なものは。"
+  options:
+    - "電線を2本以上収められないため (it cannot hold two wires)"
+    - "接地ができないため (it cannot be earthed)"
+    - "100Vでは使用できないため (it cannot be used at 100 V)"
+    - "展開した場所か点検できる場所に限られるため (it is limited to open or reachable places)"
+  correct: [D]
+  why: "Raceway belongs only where you can check it, and the place must be dry."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-raceway-voltage
+  kind: choice
+  en: "What is the highest working voltage [V] for metal raceway work?"
+  ja: "金属線ぴ工事を施設できる使用電圧の最大値[V]は。"
+  options:
+    - "600"
+    - "100"
+    - "300"
+    - "200"
+  correct: [C]
+  why: "300 V or less."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-gas
+  kind: choice
+  en: "Which method may be used where propane gas is moved into small containers?"
+  ja: "プロパンガスを他の小さな容器に小分けする場所の低圧屋内配線工事として、適切なものは。"
+  options:
+    - "金属線ぴ工事 (metal raceway)"
+    - "合成樹脂管工事 (plastic pipe)"
+    - "ライティングダクト工事 (lighting duct)"
+    - "厚鋼電線管による金属管工事 (metal pipe with thick steel pipe)"
+  correct: [D]
+  why: "With flammable gas, only metal pipe and cable are allowed."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-flour
+  kind: choice
+  en: "Which method is NOT allowed where flour is sifted and dust fills the air?"
+  ja: "小麦粉をふるい分けする粉じんのある場所の低圧屋内配線工事として、不適切なものは。"
+  options:
+    - "厚鋼電線管による金属管工事 (metal pipe)"
+    - "金属線ぴ工事 (metal raceway)"
+    - "ケーブル工事 (cable)"
+    - "厚さ2mm以上の硬質ポリ塩化ビニル電線管による合成樹脂管工事 (plastic pipe 2 mm thick or more)"
+  correct: [B]
+  why: "Flour is combustible dust. Metal pipe, cable and thick plastic pipe are allowed."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-fuel-store
+  kind: choice
+  en: "Which method is allowed in a petrol store, but not where propane gas is divided?"
+  ja: "石油類を貯蔵する場所では施設できるが、プロパンガスを小分けする場所では施設できない工事は。"
+  options:
+    - "金属管工事 (metal pipe)"
+    - "金属ダクト工事 (metal duct)"
+    - "厚さ2mm以上の合成樹脂管工事 (plastic pipe 2 mm thick or more)"
+    - "ケーブル工事 (cable)"
+  correct: [C]
+  why: "Metal pipe and cable fit both. Metal duct fits neither."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-wood-wall
+  kind: choice
+  en: "Which method is NOT allowed on the outside wall of a wooden building?"
+  ja: "木造住宅の屋側に施設する低圧の屋側電線路の工事として、不適切なものは。"
+  options:
+    - "金属管工事 (metal pipe)"
+    - "ビニル外装ケーブルによるケーブル工事 (vinyl-sheathed cable)"
+    - "合成樹脂管工事 (plastic pipe)"
+    - "展開した場所のがいし引き工事 (insulators in an open place)"
+  correct: [A]
+  why: "A leak from metal pipe could heat the metal lath in the wall and start a fire."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-flat-cable
+  kind: choice
+  en: "Which method runs flat under a carpet in a dry place?"
+  ja: "タイルカーペットの下に施設する、乾燥した場所に限られる工事は。"
+  options:
+    - "がいし引き工事 (insulator wiring)"
+    - "フロアダクト工事 (floor duct)"
+    - "金属ダクト工事 (metal duct)"
+    - "平形保護層工事 (flat protective-layer wiring)"
+  correct: [D]
+  why: "It is limited to 300 V or less, in a dry reachable place."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-knob-hidden
+  kind: choice
+  en: "Where may insulator wiring (がいし引き工事) NOT be used?"
+  ja: "がいし引き工事を施設できない場所は。"
+  options:
+    - "点検できない隠ぺい場所 (unreachable hidden place)"
+    - "湿気の多い展開した場所 (damp open place)"
+    - "点検できる隠ぺい場所 (reachable hidden place)"
+    - "乾燥した展開した場所 (dry open place)"
+  correct: [A]
+  why: "The wires must stay where someone can check them."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-word-inpei
+  kind: choice
+  en: "What does 点検できる隠ぺい場所 describe?"
+  ja: "「点検できる隠ぺい場所」の例は。"
+  options:
+    - "部屋の壁の表面 (the face of a room's wall)"
+    - "点検口のある天井裏 (an attic with a hatch)"
+    - "壁の中に塗り込めた部分 (inside a plastered wall)"
+    - "屋外の外壁の表面 (the face of an outside wall)"
+  correct: [B]
+  why: "点検できる means it can be checked, and 隠ぺい means hidden."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]
+
+- id: wk-show-window
+  kind: choice
+  en: "In a dry show window, what is the smallest cord or cabtyre cable allowed fixed to the surface at 100 V?"
+  ja: "乾燥した場所に施設し内部を乾燥状態で使用するショウウィンドー内に、100Vのコードを造営材に接触して施設する場合の最小断面積[mm²]は。"
+  options:
+    - "0.3"
+    - "0.75"
+    - "1.25"
+    - "2"
+  correct: [B]
+  why: "0.75 mm² or more. This is a special exception for places seen from outside; cords are not normally fixed wiring."
+  ref: "電気設備の技術基準の解釈 第156条・第175条〜第177条"
+  exams: [gakka]

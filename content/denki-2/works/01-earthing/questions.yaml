@@ -1,0 +1,195 @@
+- id: wk-earth-d-value
+  kind: choice
+  en: "What is the highest earth resistance [Ω] for class D earthing with no leakage breaker?"
+  ja: "漏電遮断器がない場合、D種接地工事の接地抵抗の最大値[Ω]は。"
+  options:
+    - "10"
+    - "100"
+    - "150"
+    - "500"
+  correct: [B]
+  why: "Class D: 100 Ω or less."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-d-elb
+  kind: choice
+  en: "A leakage breaker cuts a circuit within 0.1 seconds. What is the highest class D earth resistance [Ω]?"
+  ja: "動作時間0.1秒の漏電遮断器を施設した電路で、D種接地工事の接地抵抗の最大値[Ω]は。"
+  options:
+    - "500"
+    - "100"
+    - "300"
+    - "10"
+  correct: [A]
+  why: "It cuts within 0.5 seconds, so 500 Ω is allowed."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-c-value
+  kind: choice
+  en: "What is the highest earth resistance [Ω] for class C earthing with no leakage breaker?"
+  ja: "漏電遮断器がない場合、C種接地工事の接地抵抗の最大値[Ω]は。"
+  options:
+    - "3"
+    - "10"
+    - "100"
+    - "500"
+  correct: [B]
+  why: "Class C: 10 Ω or less."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-class-400
+  kind: choice
+  en: "Which earthing does the metal case of a three-phase 400 V motor need?"
+  ja: "使用電圧400Vの三相誘導電動機の金属製外箱に施す接地工事は。"
+  options:
+    - "B種接地工事 (class B)"
+    - "A種接地工事 (class A)"
+    - "D種接地工事 (class D)"
+    - "C種接地工事 (class C)"
+  correct: [D]
+  why: "Low voltage over 300 V needs class C. Class A is for high voltage, and class B is for transformers."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-class-200
+  kind: choice
+  en: "Which earthing does the metal case of a three-phase 200 V motor need?"
+  ja: "使用電圧200Vの三相誘導電動機の金属製外箱に施す接地工事は。"
+  options:
+    - "A種接地工事 (class A)"
+    - "B種接地工事 (class B)"
+    - "D種接地工事 (class D)"
+    - "C種接地工事 (class C)"
+  correct: [C]
+  why: "300 V or less: class D."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-wire
+  kind: choice
+  en: "What is the thinnest copper earthing wire for class D, for fixed equipment?"
+  ja: "固定した機器のD種接地工事に用いる接地線(軟銅線)の最小の太さ[mm]は。"
+  options:
+    - "1.2"
+    - "1.6"
+    - "2.0"
+    - "2.6"
+  correct: [B]
+  why: "1.6 mm. Class A needs 2.6 mm."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-omit-pipe-4m
+  kind: choice
+  en: "Which class D earthing may be left out? There is no protective cover on any of them."
+  ja: "D種接地工事を省略できるものは。ただし、いずれも接触防護措置は施していない。"
+  options:
+    - "湿気のある場所の三相200V配線を収めた長さ4mの金属管 (4 m metal pipe, three-phase 200 V, damp)"
+    - "乾燥した場所の三相200V配線を収めた長さ8mの金属管 (8 m metal pipe, three-phase 200 V, dry)"
+    - "乾燥した場所の三相200V配線を収めた長さ4mの金属管 (4 m metal pipe, three-phase 200 V, dry)"
+    - "コンクリートの床で使う三相200Vエアコンの外箱 (three-phase 200 V air conditioner on concrete)"
+  correct: [C]
+  why: "A pipe of 4 m or less in a dry place may go without. The 8 m rule needs 150 V or less to ground."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-omit-pipe-8m
+  kind: choice
+  en: "A single-phase three-wire 100/200 V circuit runs in a metal pipe in a dry place. How long [m] may the pipe be with no class D earthing?"
+  ja: "乾燥した場所で単相3線式100/200V配線を収めた金属管のD種接地工事を省略できる管の長さの最大値[m]は。"
+  options:
+    - "4"
+    - "6"
+    - "8"
+    - "12"
+  correct: [C]
+  why: "Its voltage to ground is 100 V, which is within 150 V, so 8 m applies."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-omit-floor
+  kind: choice
+  en: "A three-phase 200 V motor has a leakage breaker of 30 mA, 0.1 s. Where may its class D earthing be left out?"
+  ja: "定格感度電流30mA、動作時間0.1秒の漏電遮断器がある三相200V電動機で、D種接地工事を省略できる施設場所は。"
+  options:
+    - "乾燥した木製の床の上 (on a dry wooden floor)"
+    - "水気のある土間 (on a wet earth floor)"
+    - "屋外の地面の上 (on the ground outdoors)"
+    - "乾燥したコンクリートの床の上 (on a dry concrete floor)"
+  correct: [A]
+  why: "A dry wooden floor insulates the person. For omission by breaker, it must be 15 mA or less."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-omit-elb-sens
+  kind: choice
+  en: "A leakage breaker lets you leave out class D earthing in a place that is not wet. What is the highest rated sensitivity [mA]?"
+  ja: "水気のない場所で漏電遮断器によりD種接地工事を省略する場合、定格感度電流の最大値[mA]は。"
+  options:
+    - "50"
+    - "30"
+    - "100"
+    - "15"
+  correct: [D]
+  why: "15 mA or less, and it must trip within 0.1 seconds."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-elb-omit
+  kind: choice
+  en: "When may a leakage breaker be left out for a 200 V appliance with a metal case?"
+  ja: "使用電圧200Vの金属製外箱の機器に電気を供給する電路で、漏電遮断器を省略できる場合は。"
+  options:
+    - "機器の接地抵抗が100Ωである (its earth resistance is 100 Ω)"
+    - "機器の消費電力が2kW以下である (it uses 2 kW or less)"
+    - "機器を水気のある場所に施設する (the appliance is in a wet place)"
+    - "機器を乾燥した場所に施設する (the appliance is in a dry place)"
+  correct: [D]
+  why: "A dry place is one of the exceptions. By earth resistance, it would have to be 3 Ω or less."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-elb-omit-resistance
+  kind: choice
+  en: "A leakage breaker may be left out when the appliance's class C or D earth resistance is no more than what value [Ω]?"
+  ja: "機器に施したC種又はD種接地工事の接地抵抗値が何Ω以下の場合、漏電遮断器を省略できるか。"
+  options:
+    - "3"
+    - "30"
+    - "100"
+    - "10"
+  correct: [A]
+  why: "3 Ω or less keeps the voltage on the case low during a fault."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-elb-purpose
+  kind: choice
+  en: "What does an earth leakage breaker protect against?"
+  ja: "漏電遮断器を施設する主な目的は。"
+  options:
+    - "漏電による感電や火災の防止 (electric shock and fire from leakage)"
+    - "力率の改善 (a poor power factor)"
+    - "電圧降下の防止 (voltage drop)"
+    - "停電の防止 (power cuts)"
+  correct: [A]
+  why: "It senses current escaping to the ground and cuts the circuit."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]
+
+- id: wk-earth-color
+  kind: choice
+  en: "Which colour of wire is used for earthing in a cable such as VVF 3-core with a green core?"
+  ja: "緑色の線心があるケーブルで、接地線として用いる線心の色は。"
+  options:
+    - "白 (white)"
+    - "赤 (red)"
+    - "黒 (black)"
+    - "緑 (green)"
+  correct: [D]
+  why: "Green is for earthing. White is for the earthed supply wire, which is not the same thing."
+  ref: "電気設備の技術基準の解釈 第17条・第29条・第36条"
+  exams: [gakka]

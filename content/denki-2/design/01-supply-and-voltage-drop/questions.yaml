@@ -1,0 +1,209 @@
+- id: ds-1p3w-voltage
+  kind: choice
+  en: "In a single-phase three-wire 100/200 V supply, what is the voltage to ground [V] of a live wire?"
+  ja: "単相3線式100/200V電路の非接地側電線の対地電圧[V]は。"
+  options:
+    - "0"
+    - "100"
+    - "150"
+    - "200"
+  correct: [B]
+  why: "The neutral is earthed, and each live wire is 100 V away from it."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-3p3w-ground
+  kind: choice
+  en: "What is the voltage to ground [V] of a three-phase three-wire 200 V circuit?"
+  ja: "三相3線式200V電路の対地電圧[V]は。"
+  options:
+    - "100"
+    - "150"
+    - "115"
+    - "200"
+  correct: [D]
+  why: "One of the three wires is earthed at the transformer, so the others are 200 V from the ground."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-house-limit
+  kind: choice
+  en: "What is the general limit [V] on voltage to ground for indoor circuits in a home?"
+  ja: "住宅の屋内電路の対地電圧は、原則として何V以下か。"
+  options:
+    - "100"
+    - "150"
+    - "200"
+    - "300"
+  correct: [B]
+  why: "150 V. Single-phase three-wire stays within it, because each live wire is 100 V to ground."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-drop-2w
+  kind: choice
+  en: "A two-wire single-phase line has 0.1 Ω in each wire and carries 20 A. What is the voltage drop [V]?"
+  ja: "電線1線当たりの抵抗が0.1Ωの単相2線式電路に20Aの電流が流れている。電圧降下[V]は。"
+  options:
+    - "2"
+    - "3.5"
+    - "4"
+    - "1"
+  correct: [C]
+  why: "The current goes out and back through two wires: 2 × 20 × 0.1 = 4 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-drop-3w
+  kind: choice
+  en: "A balanced single-phase three-wire line has 0.1 Ω in each wire. Each live wire carries 20 A. What is the drop [V] on one 100 V load?"
+  ja: "1線当たりの抵抗が0.1Ωの単相3線式電路で、両側の負荷が平衡し各線に20Aが流れている。100V負荷1個分の電圧降下[V]は。"
+  options:
+    - "2"
+    - "0"
+    - "3.5"
+    - "4"
+  correct: [A]
+  why: "The neutral carries nothing, so only one wire drops voltage: 20 × 0.1 = 2 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-drop-3p
+  kind: choice
+  en: "A three-phase three-wire line has 0.2 Ω in each wire and carries 15 A at 100% power factor. What is the voltage drop [V]?"
+  ja: "1線当たりの抵抗が0.2Ωの三相3線式電路に15Aが流れている。力率100%のときの電圧降下[V]は。"
+  options:
+    - "5.2"
+    - "6.0"
+    - "3.0"
+    - "9.0"
+  correct: [A]
+  why: "√3 × I × r = 1.73 × 15 × 0.2 ≈ 5.2 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-drop-length
+  kind: choice
+  en: "A 1.6 mm copper wire has 8.92 Ω per km. A two-wire circuit is 10 m long and carries 15 A. What is the voltage drop [V]?"
+  ja: "抵抗が8.92Ω/kmの直径1.6mmの銅線を用いた長さ10mの単相2線式電路に15Aが流れるとき、電圧降下[V]は。"
+  options:
+    - "5.4"
+    - "1.3"
+    - "2.7"
+    - "0.9"
+  correct: [C]
+  why: "One wire is 0.0892 Ω. 2 × 15 × 0.0892 ≈ 2.7 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-drop-two-loads
+  kind: choice
+  en: "A two-wire line has 0.1 Ω per wire to a 10 A load, then another 0.1 Ω per wire to a 5 A load at the end. What is the drop [V] at the far end?"
+  ja: "1線当たり0.1Ωの先に10Aの負荷、さらに1線当たり0.1Ωの先に5Aの負荷がある単相2線式電路で、末端までの電圧降下[V]は。"
+  options:
+    - "2"
+    - "3"
+    - "1"
+    - "4"
+  correct: [D]
+  why: "The first part carries 15 A: 2 × 15 × 0.1 = 3 V. The second carries 5 A: 1 V. Together 4 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-neutral-current
+  kind: choice
+  en: "In a single-phase three-wire circuit, the two 100 V sides carry 15 A and 10 A at 100% power factor. What current [A] is in the neutral?"
+  ja: "単相3線式電路で、両側の100V負荷の電流が15Aと10A(力率100%)のとき、中性線の電流[A]は。"
+  options:
+    - "12.5"
+    - "25"
+    - "5"
+    - "0"
+  correct: [C]
+  why: "The neutral carries the difference: 15 − 10 = 5 A."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-neutral-break
+  kind: choice
+  en: "In a 100/200 V three-wire circuit, one side is 20 Ω and the other 30 Ω. The neutral breaks. What voltage [V] is on the 30 Ω load?"
+  ja: "単相3線式100/200V電路の両側に20Ωと30Ωの負荷がある。中性線が断線したとき、30Ωの負荷に加わる電圧[V]は。"
+  options:
+    - "80"
+    - "100"
+    - "120"
+    - "200"
+  correct: [C]
+  why: "The loads are now in series across 200 V: 200 × 30 ÷ 50 = 120 V, which is too high for a 100 V appliance."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-neutral-fuse
+  kind: choice
+  en: "Why is no fuse fitted in the neutral of a three-wire supply?"
+  ja: "単相3線式電路の中性線にヒューズを入れない理由は。"
+  options:
+    - "溶断すると異常電圧が負荷に加わるため (a blown fuse would put an abnormal voltage on loads)"
+    - "ヒューズが高価なため (fuses cost too much)"
+    - "中性線は細くてよいため (the neutral may be thin)"
+    - "中性線には常に電流が流れないため (the neutral never carries current)"
+  correct: [A]
+  why: "A blown neutral fuse acts like a broken neutral. The loads then share 200 V unevenly."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-power-loss
+  kind: choice
+  en: "Each wire of a balanced three-phase line has 0.1 Ω and carries 20 A. What is the total power loss [W]?"
+  ja: "1線当たりの抵抗が0.1Ωの三相3線式電路に各線20Aが流れている。電線路の電力損失[W]は。"
+  options:
+    - "69"
+    - "80"
+    - "40"
+    - "120"
+  correct: [D]
+  why: "Each wire loses I²r = 40 W, and there are three wires."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-loss-two-wire
+  kind: choice
+  en: "A two-wire line has 0.1 Ω per wire and carries 20 A. What is the total power loss [W]?"
+  ja: "1線当たりの抵抗が0.1Ωの単相2線式電路に20Aが流れている。電線路の電力損失[W]は。"
+  options:
+    - "4"
+    - "40"
+    - "80"
+    - "160"
+  correct: [C]
+  why: "Two wires, each losing 20² × 0.1 = 40 W."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-send-voltage
+  kind: choice
+  en: "A load needs 100 V. The two-wire line has 0.15 Ω per wire and carries 10 A. What must the sending voltage [V] be?"
+  ja: "負荷の電圧を100Vにしたい。1線当たり0.15Ωの単相2線式電路に10Aが流れるとき、電源側の電圧[V]は。"
+  options:
+    - "103"
+    - "97"
+    - "100"
+    - "106"
+  correct: [A]
+  why: "The drop is 2 × 10 × 0.15 = 3 V, so 100 + 3 = 103 V."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
+
+- id: ds-word-denatsukoka
+  kind: choice
+  en: "What is 電圧降下?"
+  ja: "「電圧降下」とは。"
+  options:
+    - "電圧を変圧器で下げること (lowering the voltage with a transformer)"
+    - "漏電により電流が流れ出ること (current leaking away)"
+    - "電源を切ること (switching the supply off)"
+    - "電線の抵抗により電圧が下がること (voltage lost to the resistance of the wires)"
+  correct: [D]
+  why: "降下 means a fall. The current through the wires' resistance uses up part of the voltage."
+  ref: "配電理論及び配線設計 (配電方式・電圧降下)"
+  exams: [gakka]
