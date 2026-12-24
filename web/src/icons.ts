@@ -30,5 +30,7 @@ export const icons = {
   skipFwd: svg(`<path d="M18 5v14"/><path d="M6 5l9 7-9 7z"/>`, 15, 2),
   music: svg(`<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>`, 15, 1.8),
   close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`, 14, 2),
+  files: svg(`<path d="M3.5 6.5h6l2 2.5h9v10h-17z"/>`, 13, 2),
+  open: svg(`<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v6H4V6h6"/>`, 13, 2),
   misc: svg(`<circle cx="7" cy="7" r="3"/><rect x="14" y="4" width="6" height="6"/><path d="M7 14l3.5 6h-7z"/><path d="M14 14l6 6M20 14l-6 6"/>`),
 };

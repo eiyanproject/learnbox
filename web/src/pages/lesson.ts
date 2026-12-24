@@ -1,15 +1,17 @@
-import { api, ApiError, quizHref, type CheckResponse, type Lesson, type TestResult } from "../api";
+import { api, ApiError, quizHref, type CheckResponse, type Lesson, type ProjectStatus, type TestResult } from "../api";
 import { CodeEditor } from "../components/editor";
 import { DrillBox } from "../components/drillbox";
 import { addGlossary } from "../components/glossary";
 import { drillSyntax, drillsText, firstLine, splitDrills, type DrillDoc } from "../drillsplit";
 import { keyBar } from "../components/keybar";
 import { Listener } from "../components/listen";
+import { FilesPanel, STEP_LABELS, stepNotice } from "../components/project";
 import { TermView } from "../components/terminal";
 import { clear, h, html, icon, toast } from "../dom";
 import { showReward, xpText } from "../game";
 import { clock } from "./arena";
 import { icons } from "../icons";
+import { appUrl } from "../projectfiles";
 import { navigate, type Page } from "../router";
 import type { Shell } from "../shell";
 import { store, stored } from "../theme";
@@ -94,6 +96,10 @@ class LessonView {
   private clockTimer = 0;
   private skew = 0;
   private listener: Listener | null = null;
+  // Project steps only: the list of all its files, and the notice over the text.
+  private filesPanel: FilesPanel | null = null;
+  private fileTabs!: HTMLElement;
+  private noticeBox = h("div", null);
 
   constructor(
     private shell: Shell,
@@ -139,6 +145,7 @@ class LessonView {
         ),
         h("h1", { title: l.title }, l.title),
       ),
+      l.project ? h("span", { class: "badge" }, STEP_LABELS[l.project.step]) : null,
       this.xpBadge,
       this.clockBadge,
       this.statusBadge,
@@ -166,6 +173,7 @@ class LessonView {
       h(
         "div",
         { class: "pane-scroll" },
+        this.noticeBox,
         (article = html("article", "prose", l.html)),
         l.hints_total > 0 ? this.hintsBox : null,
         l.source_html ? html("div", "source", l.source_html) : null,
@@ -186,7 +194,7 @@ class LessonView {
     head.querySelector(".crumbs")?.after(this.listener.button);
 
     // ---- right: editor over terminal/results
-    const fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" });
+    const fileTabs = (this.fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" }));
     for (const name of l.files) {
       const dot = h("span", { class: "dirty", hidden: true });
       const tab = h("button", { class: "tab", onclick: () => this.showFile(name) }, name, dot);
@@ -203,13 +211,27 @@ class LessonView {
       icon(icons.check),
       "Check",
     );
-    const resetBtn = h("button", { class: "btn ghost", title: "Restore the starter files", onclick: () => this.reset() }, icon(icons.reset));
+    const resetBtn = l.project
+      ? h("button", { class: "btn ghost", title: "Replace your code with finished code for every earlier step", onclick: () => void this.catchUp() }, icon(icons.reset), "Catch up")
+      : h("button", { class: "btn ghost", title: "Restore the starter files", onclick: () => this.reset() }, icon(icons.reset));
+    let filesBtn: HTMLElement | null = null;
+    if (l.project) {
+      const panel = (this.filesPanel = new FilesPanel({
+        open: (name) => void this.openFile(name),
+        create: (name) => void this.createFile(name),
+        load: async () => (await this.projectStatus())?.files ?? [],
+      }));
+      filesBtn = h("button", { class: "tab files", title: "Every file in the project", onclick: () => panel.toggle() }, icon(icons.files), "Files");
+    }
+    const appBtn = l.project?.port
+      ? h("button", { class: "btn", title: "Open the running app in a new tab", onclick: () => void this.openApp() }, icon(icons.open), "Open app")
+      : null;
 
-    const editorHost = h("div", { class: "editor-host" });
+    const editorHost = h("div", { class: "editor-host" }, this.filesPanel?.el);
     const editorPane = h(
       "section",
       { class: "pane" },
-      h("div", { class: "tabs" }, fileTabs, h("div", { class: "tools" }, this.saveState, resetBtn, runBtn, this.checkBtn)),
+      h("div", { class: "tabs" }, filesBtn, fileTabs, h("div", { class: "tools" }, this.saveState, resetBtn, runBtn, appBtn, this.checkBtn)),
       editorHost,
     );
 
@@ -242,6 +264,7 @@ class LessonView {
     });
     void this.loadFiles();
     void this.term.mount();
+    if (l.project) void this.projectStatus();
     this.pollTimer = window.setInterval(() => void this.poll(), 2500);
   }
 
@@ -325,7 +348,7 @@ class LessonView {
     if (document.hidden || this.disposed) return;
     let mt: Record<string, number>;
     try {
-      mt = await api.mtimes(this.lesson.id);
+      mt = await api.mtimes(this.lesson.id, [...this.files.keys()].filter((n) => !this.lesson.files.includes(n)));
     } catch {
       return;
     }
@@ -348,7 +371,130 @@ class LessonView {
     if (!this.lesson.run) return;
     await this.flush();
     this.showBottom("term");
+    if (this.lesson.project?.port && !(await this.portFree())) return;
     this.term.send(this.lesson.run + "\r");
+  }
+
+  // ---------- project steps ----------
+
+  private async projectStatus(): Promise<ProjectStatus | null> {
+    const p = this.lesson.project;
+    if (!p) return null;
+    let status: ProjectStatus | null = null;
+    try {
+      status = await api.project(this.lesson.id);
+    } catch (e) {
+      toast(`Could not read the project: ${e instanceof Error ? e.message : e}`, true);
+    }
+    if (this.disposed) return status;
+    clear(this.noticeBox);
+    const notice = stepNotice(p, status, () => void this.catchUp());
+    if (notice) this.noticeBox.append(notice);
+    return status;
+  }
+
+  /** Stop the app this terminal runs, and say so when another program holds its port. */
+  private async portFree(): Promise<boolean> {
+    if (!(await this.projectStatus())?.app_up) return true;
+    this.term.send("\x03");
+    let status: ProjectStatus | null = null;
+    for (let i = 0; i < 6; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      status = await this.projectStatus();
+      if (!status?.app_up) return true;
+    }
+    const pid = /process (\d+)/.exec(status?.app_by ?? "")?.[1];
+    toast(`Port ${this.lesson.project?.port} is in use${status?.app_by ? ` by ${status.app_by}` : ""}. ${pid ? `Stop it with: kill ${pid}` : "Stop that program first."}`, true);
+    return false;
+  }
+
+  private async openApp() {
+    const p = this.lesson.project;
+    if (!p) return;
+    if (!p.reachable) {
+      toast("The app opens at home or over Tailscale: use learnbox at the machine's own address.", true);
+      return;
+    }
+    // Opened at once: a browser blocks a tab that opens after waiting.
+    const tab = window.open("", "_blank");
+    if ((await this.projectStatus())?.app_up) {
+      if (tab) tab.location.href = appUrl(window.location, p.port);
+      return;
+    }
+    tab?.close();
+    toast("The app is not running. Press Run first.", true);
+  }
+
+  private async createFile(name: string) {
+    try {
+      await api.writeFile(this.lesson.id, name, "");
+    } catch (e) {
+      toast(`Could not create ${name}: ${e instanceof Error ? e.message : e}`, true);
+      return;
+    }
+    await this.openFile(name);
+  }
+
+  /** Open any file of the project in a tab of its own. */
+  private async openFile(name: string) {
+    if (!this.files.has(name)) {
+      let f;
+      try {
+        f = await api.readFile(this.lesson.id, name);
+      } catch (e) {
+        toast(`Could not open ${name}: ${e instanceof Error ? e.message : e}`, true);
+        return;
+      }
+      if (this.disposed) return;
+      const dot = h("span", { class: "dirty", hidden: true });
+      const close = h("span", { class: "x", role: "button", title: "Close", onclick: (e: Event) => (e.stopPropagation(), void this.closeFile(name)) }, icon(icons.close));
+      const tab = h("button", { class: "tab", onclick: () => this.showFile(name) }, name, dot, close);
+      this.fileTabs.append(tab);
+      this.files.set(name, { mtime: f.mtime, dirty: false, saving: null, tab, dot });
+      this.setText(name, f.content, false);
+    }
+    this.showFile(name);
+    this.files.get(name)?.tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    this.editor.focus();
+  }
+
+  private async closeFile(name: string) {
+    await this.flush();
+    const st = this.files.get(name);
+    if (!st || st.dirty) return; // could not be saved: keep it open
+    st.tab.remove();
+    this.files.delete(name);
+    const first = [...this.files.keys()][0];
+    if (this.active === name && first) this.showFile(first);
+  }
+
+  private async catchUp() {
+    const p = this.lesson.project;
+    if (!p) return;
+    if (
+      !confirm(
+        `Catch up to "${this.lesson.title}"?\n\nYour ${p.title} code is replaced with finished code for every earlier step. Your version is kept on a Git branch. If this step uses the database, you get a fresh one.`,
+      )
+    )
+      return;
+    await this.flush();
+    try {
+      const r = await api.catchUp(this.lesson.id);
+      for (const [name, st] of this.files) {
+        const f = await api.readFile(this.lesson.id, name);
+        this.setText(name, f.content, true);
+        st.mtime = f.mtime;
+        st.dirty = false;
+        st.dot.hidden = true;
+      }
+      this.paintSave();
+      this.term.restart(); // the server ended the project's shell
+      p.behind = [];
+      void this.projectStatus();
+      toast(r.note || (r.kept ? `Caught up. Your version is in ${r.kept}` : "Caught up"), !!r.note);
+    } catch (e) {
+      toast(`Catch up failed: ${e instanceof Error ? e.message : e}`, true);
+    }
   }
 
   private async check() {

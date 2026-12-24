@@ -4,6 +4,8 @@ import { EditorState, Compartment, Prec, type Extension } from "@codemirror/stat
 import { indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting, indentUnit } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
+import { css } from "@codemirror/lang-css";
+import { html } from "@codemirror/lang-html";
 import { python } from "@codemirror/lang-python";
 import { rust } from "@codemirror/lang-rust";
 
@@ -60,6 +62,8 @@ const highlight = HighlightStyle.define([
 export function languageFor(name: string): Extension {
   if (name.endsWith(".py")) return python();
   if (name.endsWith(".rs")) return rust();
+  if (name.endsWith(".html")) return html();
+  if (name.endsWith(".css")) return css();
   return [];
 }
 

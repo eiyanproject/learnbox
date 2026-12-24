@@ -76,9 +76,31 @@ export interface Lesson {
   hint_cost: number;
   /** Set for an arena challenge: how it stands, and the server's time. */
   arena: { now: string; challenge: ChallengeView } | null;
+  /** Set for a step of a project, whose files all its steps share. */
+  project: ProjectInfo | null;
   workspace: string;
   prev: LessonLink | null;
   next: LessonLink | null;
+}
+
+export interface ProjectInfo {
+  name: string;
+  title: string;
+  step: "build" | "missing" | "bug" | "feature" | "read";
+  /** Where the running app listens, 0 without one. */
+  port: number;
+  /** False on the public hostname, which does not lead to the app's port. */
+  reachable: boolean;
+  /** Earlier steps not passed yet. */
+  behind: LessonLink[];
+}
+
+export interface ProjectStatus {
+  files: string[];
+  app_up: boolean;
+  /** The program that holds the app's port, when it is known. */
+  app_by: string;
+  problems: string[];
 }
 
 export interface FileBody {
@@ -431,7 +453,11 @@ export const api = {
   narration: (id: string) => call<Narration>("GET", `${L(id)}/narration`),
   readFile: (id: string, name: string) => call<FileBody>("GET", F(id, name)),
   writeFile: (id: string, name: string, content: string) => call<{ mtime: number }>("PUT", F(id, name), { content }),
-  mtimes: (id: string) => call<Record<string, number>>("GET", `${L(id)}/mtimes`),
+  /** open names a project's files the lesson itself does not list. */
+  mtimes: (id: string, open: string[] = []) =>
+    call<Record<string, number>>("GET", `${L(id)}/mtimes${open.length ? `?${new URLSearchParams(open.map((n) => ["open", n]))}` : ""}`),
+  project: (id: string) => call<ProjectStatus>("GET", `${L(id)}/project`),
+  catchUp: (id: string) => call<{ kept: string; note: string }>("POST", `${L(id)}/catch-up`),
   check: (id: string) => call<CheckResponse>("POST", `${L(id)}/check`),
   drill: (id: string, n: number) => call<{ result: CheckResult }>("POST", `${L(id)}/drills/${n}`),
   hint: (id: string) => call<{ hints: string[]; hints_total: number; xp: number; hint_cost: number }>("POST", `${L(id)}/hint`),

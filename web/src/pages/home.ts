@@ -75,6 +75,8 @@ export async function homePage(shell: Shell): Promise<Page> {
   // programming tracks and their totals.
   const misc = data.tracks.filter((t) => t.group === "misc");
   data = { ...data, tracks: data.tracks.filter((t) => t.group !== "misc") };
+  // Codebases to work on, one track per language, under their own heading.
+  const projects = data.tracks.filter((t) => t.group === "projects");
   const passed = data.tracks.reduce((n, t) => n + t.passed, 0);
   const total = data.tracks.reduce((n, t) => n + t.total, 0);
   const byLang = (lang: string) => data.tracks.find((t) => t.lang === lang);
@@ -113,7 +115,11 @@ export async function homePage(shell: Shell): Promise<Page> {
         "section",
         { class: "panel" },
         h("div", { class: "phead" }, h("h2", null, "Tracks"), h("span", { class: "lbl" }, `${total} lessons`)),
-        ...data.tracks.map(trackCard),
+        ...data.tracks.filter((t) => t.group !== "projects").map(trackCard),
+        projects.length
+          ? h("div", { class: "phead", style: "border-top:1px solid var(--line)" }, h("h2", null, "Real World Projects"), h("span", { class: "lbl" }, "whole apps, step by step"))
+          : null,
+        ...projects.map(trackCard),
         misc.length ? h("div", { class: "phead", style: "border-top:1px solid var(--line)" }, h("h2", null, "Misc"), h("span", { class: "lbl" }, "not programming")) : null,
         ...misc.map((t) =>
           link(
