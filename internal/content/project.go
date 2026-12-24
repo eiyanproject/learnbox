@@ -95,7 +95,7 @@ func (lib *Library) linkProjects(roots []string) error {
 			for _, l := range sec.Lessons {
 				if l.Project == "" {
 					if l.Step != "" || len(l.Remove) > 0 {
-						return fmt.Errorf("%s: step: and remove: need a project:", l.ID())
+						return fmt.Errorf("%s: step: and remove: only work in a lesson with a project", l.ID())
 					}
 					continue
 				}

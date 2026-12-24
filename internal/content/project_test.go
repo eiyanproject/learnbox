@@ -64,7 +64,7 @@ func TestProjectMistakes(t *testing.T) {
 		"no step kind":    {step("One", "1", ""), "step: must be one of"},
 		"bad removal":     {step("One", "1", "step: bug\nremove: [../x]\n"), "bad file name"},
 		"git's own file":  {step("One", "1", "step: bug\nfiles: [.git/config]\n"), "bad file name"},
-		"step alone":      {"---\ntitle: One\nstep: bug\n---\n", "need a project"},
+		"step alone":      {"---\ntitle: One\nstep: bug\n---\n", "lesson with a project"},
 	} {
 		root := t.TempDir()
 		write(t, root, map[string]string{
