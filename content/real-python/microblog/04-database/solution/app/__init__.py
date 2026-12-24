@@ -1,0 +1,16 @@
+from dotenv import load_dotenv
+from flask import Flask
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
+
+load_dotenv()  # before config, which reads the settings
+
+from config import Config  # noqa: E402
+
+app = Flask(__name__)
+app.config.from_object(Config)
+db = SQLAlchemy(app)
+migrate = Migrate(app, db)
+
+# Last on purpose: they import app and db, which have to exist first.
+from app import models, routes  # noqa: E402, F401

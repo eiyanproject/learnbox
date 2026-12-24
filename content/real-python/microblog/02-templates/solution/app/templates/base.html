@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>{% if title %}{{ title }} - Microblog{% else %}Welcome to Microblog{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+    <strong>Microblog</strong>
+    <a href="{{ url_for('index') }}">Home</a>
+  </nav>
+  {% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,8 @@
+title: Microblog
+port: 5000
+env:
+  - "# Settings of this machine. Git ignores this file: settings and secrets stay out of the code."
+  - "DATABASE_URL=postgresql+psycopg:///{{database}}?host=/run/postgresql"
+database:
+  from: 4
+  migrate: [flask, db, upgrade]

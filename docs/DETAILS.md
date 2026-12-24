@@ -290,6 +290,20 @@ multi-Region KMS key fails in moto, so the KMS lesson replicates a second
 key rather than the one it decrypts with.
 
 
+### Real World Projects: Python Projects
+
+Whole web apps from GitHub instead of snippets. The steps of a project share
+**one folder**, a Git repository that grows from step to step, with a real
+PostgreSQL database and the running app in a browser tab. Each step says what
+kind of work it is: Build, Missing parts, Bug, Feature or Read. Best started
+after Python Beginner. Its own category, so other languages can get theirs.
+
+**Microblog** (5) - a small social network, after Miguel Grinberg's
+[Microblog](https://github.com/miguelgrinberg/microblog) (MIT): A page in the
+browser; Templates; Forms; A real database; Logins (six functions a colleague
+left unwritten)
+
+
 ### Misc: Japanese driving test
 
 Practice for the written tests of a Japanese ordinary car licence, kept apart
@@ -350,6 +364,12 @@ browser ──HTTP / WebSocket──▶ learnbox (Go, runs as root, systemd)
   `~/.cache/learnbox/check/`, runs `pytest` or `cargo test` there as `learner`
   with a timeout, and parses the results per test.
 - **Reset** moves the workspace to `~/learn/.reset-backups/` and restores the starter.
+- **Project steps** share `~/learn/<lang>/<project>/`. Opening a step adds the
+  files it brings, and never changes a file that is there. **Files** lists the
+  whole project, **Open app** opens it on its own port (LAN only), and **Catch
+  up** replaces the code with finished code for all earlier steps. The learner's
+  version stays on a Git branch `backup/...`, and the old database is kept under
+  the name `<database>_before`. Tests use a database of their own.
 - **Progress** is one JSON file per profile in `/var/lib/learnbox`.
 - **Terminal sessions** survive page changes: reopening a lesson reattaches to
   its shell and replays recent output.
@@ -464,6 +484,11 @@ from mistakes and from other websites, not from the user.
   inside a cgroup with memory and process limits.
 - File access inside the learner's home goes through `os.Root`, so a symlink
   planted in a workspace cannot redirect a root write outside it.
+- PostgreSQL has no network port: only a local socket, where the system user
+  `learner` is let in as the database role `learner`. It has its own memory cap.
+- A learner's app runs as `learner` on its own port (5000 for Microblog), never
+  under learnbox's address, and with the debugger that runs code from the browser
+  switched off. Other machines on the LAN can open it while it runs.
 - Only IP addresses, `localhost`, the machine's hostname and
   `LEARNBOX_ALLOWED_HOSTS` are accepted in the `Host` header (DNS rebinding).
 - Every non-GET request needs an `X-Learnbox: 1` header, and the terminal
@@ -519,12 +544,13 @@ refreshes the Exercism import and restarts the service. It never touches
 | `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
 | `scripts/install-python.sh` | inside the CT, by `install.sh` | the newest stable Python (3.15 or later) for the learner's `~/.venv`, from python-build-standalone, checked against its published SHA-256. Rebuilds `~/.venv` when the version changes and reinstalls what was in it. The AWS tools use the same Python; the voice service stays on Debian's `python3` |
+| `scripts/install-projects.sh` | inside the CT, by `install.sh` | PostgreSQL, and one Python environment per project with the newest libraries. A new environment replaces the old one only after the project's `smoke.py` passes. Never touches databases |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
 | `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`, whether Listen is on. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
 | `scripts/make-lofi-bed.py` | a dev machine | synthesises `web/public/listen/lofi-bed.opus`, the Beat loop (numpy; the encode command is in its docstring) |
 
 `install.sh --no-rust`, `--no-java`, `--no-dotnet`, `--no-octave`, `--no-aws`,
-`--no-exercism` and `--no-tts` skip those parts. With `--no-tts` (or an empty
+`--no-projects`, `--no-exercism` and `--no-tts` skip those parts. With `--no-tts` (or an empty
 `LEARNBOX_TTS_SOCKET`) the Listen player says listening is turned off.
 
 The voice service is installed by `install.sh` with the newest kokoro-onnx,
@@ -579,7 +605,7 @@ Cloudflare Access, the tunnel and Caddy.
 | Path | Owner | Purpose |
 |---|---|---|
 | `/opt/learnbox` | root | this repo, `bin/learnbox`, `web/dist` |
-| `/opt/learnbox-toolchain` | root | Go and Node, used only to build; `python/`, the learner's Python; the other lesson toolchains |
+| `/opt/learnbox-toolchain` | root | Go and Node, used only to build; `python/`, the learner's Python; `projects/<name>`, each project's libraries; the other lesson toolchains |
 | `/opt/learnbox-tts` | root (read by `learnbox-tts`) | the voice service's venv, `models/kokoro.onnx` and `voices.bin` with their digests, `render.id` |
 | `/var/lib/learnbox` | root | `profiles.json`, `progress*.json` (one per profile), Exercism checkouts and import, `audio/` (Listen cache) |
 | `/home/learner` | learner | workspaces, `.venv` (Python 3.15 or later, pytest), `.cargo` / `.rustup` |
@@ -646,6 +672,34 @@ hints:
 A section in `track.yaml` takes `xp:` (what each of its lessons pays, default
 100) and `beginner: true` on the track's entry-level section; the track itself
 takes `badge:`, the name of the badge for finishing every guided lesson in it.
+
+#### Project steps
+
+A lesson with `project: <name>` is a step of a project. All steps of a project
+share one folder in the workspace. The project itself lives in
+`content/<lang>/_projects/<name>/`:
+
+```
+project.yaml      title, port, env (lines of the .env file), database
+code/             what the project starts with
+checks/           conftest.py and helpers, copied beside every step's tests
+requirements.txt  the libraries of its Python environment
+smoke.py          run by install-projects.sh before it switches to new ones
+```
+
+Three more front matter keys: `step:` (`build`, `missing`, `bug`, `feature` or
+`read`), `remove:` (files the step takes away), and `files:` lists the tabs that
+open first. `starter/` holds only the files a step adds, `solution/` only what it
+changes. The state at step N is `code/` plus the starter and solution of every
+step before it, in the order of `order:`, so a change to one step's solution
+reaches all later ones.
+
+`database.from` is the first step with a database, and `migrate` the command that
+builds its tables. `{{database}}` in `env` becomes the learner's database name.
+
+`learnbox verify <lang>` builds each state, checks that the tests **fail** before
+the step is done, then that they pass with its solution. A track with
+`group: projects` is listed under Real World Projects.
 
 #### Word hints
 

@@ -133,3 +133,15 @@ the learnbox binary or the web pages.
 The background loop the player can play under the voice,
 `web/public/listen/lofi-bed.opus`, is original to this project: every sound
 is synthesised by `scripts/make-lofi-bed.py`, with no samples.
+
+## Microblog
+
+The project "Microblog" in `content/real-python/` follows the design of
+[Microblog](https://github.com/miguelgrinberg/microblog) by Miguel Grinberg, and
+parts of its code come from there. The lesson texts are written for learnbox. It
+is under the MIT licence reproduced earlier in this file:
+
+    Copyright (c) 2017 Miguel Grinberg
+
+A copy of the licence is also in the project's own folder, so it stays with the
+code a learner keeps.

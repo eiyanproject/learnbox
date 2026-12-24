@@ -1,0 +1,13 @@
+# Settings and secrets of one machine
+.env
+
+# Made by Python and its tools
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Logs
+logs/
+*.log

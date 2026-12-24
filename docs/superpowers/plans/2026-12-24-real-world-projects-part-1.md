@@ -61,9 +61,9 @@ Alembic, psycopg 3, Debian 13's PostgreSQL.
 `Database{From int; Migrate string}`; `(*Library).Project(l) *Project`;
 `(*Project).Before(l) []*Lesson`.
 
-- [ ] Tests: loads a project and orders its steps; unknown project, unknown
+- [x] Tests: loads a project and orders its steps; unknown project, unknown
   `step:` and a bad `remove:` path each fail with the lesson's name.
-- [ ] Implement; `go test ./internal/content` passes; commit.
+- [x] Implement; `go test ./internal/content` passes; commit.
 
 ### Task 2: Shared workspace and `internal/project`
 
@@ -76,19 +76,19 @@ lesson; `Manager.Compose(p, l, rel, finished bool) error`;
 `Sandbox.ProjectPython(name) (string, error)`;
 `project.Service{Open, CatchUp, Files, Status}`.
 
-- [ ] Tests: compose at step N is code + starters + solutions - removals;
+- [x] Tests: compose at step N is code + starters + solutions - removals;
   Open brings a step's new files once and never overwrites; Catch up keeps the
   old work on a branch; a broken `.git` moves the folder aside; Files hides
   ignored files; bad names are refused.
-- [ ] Implement; tests pass in the Go container with git; commit.
+- [x] Implement; tests pass in the Go container with git; commit.
 
 ### Task 3: Checks and verify
 
 **Files:** `internal/runner/runner.go`, `cmd/learnbox/main.go`.
 
-- [ ] Project checks run pytest from the project's environment, with
+- [x] Project checks run pytest from the project's environment, with
   `_projects/<name>/checks/` copied in before the step's tests.
-- [ ] `verify`: the finished state passes, and the state at the step's start
+- [x] `verify`: the finished state passes, and the state at the step's start
   must fail at least one test; commit.
 
 ### Task 4: HTTP API and page
@@ -100,13 +100,13 @@ lesson; `Manager.Compose(p, l, rel, finished bool) error`;
 **Produces:** `GET .../project` (status, files), `POST .../catch-up`, a
 `project` object in the lesson reply, terminal id `project/<lang>/<name>`.
 
-- [ ] Go tests for the routes; type check and web tests pass; commit.
+- [x] Go tests for the routes; type check and web tests pass; commit.
 
 ### Task 5: Installer
 
 **Files:** `scripts/install-projects.sh`, `scripts/install.sh`.
 
-- [ ] PostgreSQL with small settings and a memory cap, the learner's role, the
+- [x] PostgreSQL with small settings and a memory cap, the learner's role, the
   Python environment built beside the old one and swapped in after a smoke
   test, `--no-projects`; shellcheck clean; commit.
 
@@ -114,11 +114,11 @@ lesson; `Manager.Compose(p, l, rel, finished bool) error`;
 
 **Files:** `content/real-python/`, `THIRD-PARTY-NOTICES.md`.
 
-- [ ] Track, words, project, five steps with tests, hints and solutions.
-- [ ] `learnbox verify real-python` passes; commit.
+- [x] Track, words, project, five steps with tests, hints and solutions.
+- [x] `learnbox verify real-python` passes; commit.
 
 ### Task 7: Prove it, document it, ship it
 
-- [ ] Full install in a Debian 13 systemd container with 2 GB; verify; each
+- [x] Full install in a Debian 13 systemd container with 2 GB; verify; each
   step done in the browser; Catch up, Open app and a stopped PostgreSQL tried.
-- [ ] README, notices, vault notes; push to `main`.
+- [x] README, notices, vault notes; push to `main`.

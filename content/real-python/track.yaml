@@ -1,0 +1,10 @@
+title: Python Projects
+group: projects
+order: 90
+description: Whole web apps from GitHub, as real programs are built. You keep one codebase per app, with Git, a PostgreSQL database and a page you open in your browser. Best started after Python Beginner.
+badge: "Shipped It"
+sections:
+  - id: microblog
+    xp: 200
+    title: "Microblog: build it from 0"
+    description: A small social network, from an empty folder to accounts and posts in a real database. Based on Miguel Grinberg's open-source Microblog.
