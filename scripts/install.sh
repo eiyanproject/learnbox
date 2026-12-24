@@ -8,7 +8,7 @@
 #   /opt/learnbox/scripts/install.sh --no-dotnet     # skip the .NET SDK (569MB)
 #   /opt/learnbox/scripts/install.sh --no-octave     # skip Octave, the MATLAB engine (620MB)
 #   /opt/learnbox/scripts/install.sh --no-aws        # skip the AWS CLI and its emulator (450MB)
-#   /opt/learnbox/scripts/install.sh --no-projects   # skip PostgreSQL and the Real World Projects libraries (250MB)
+#   /opt/learnbox/scripts/install.sh --no-projects   # skip PostgreSQL and the Real World Projects libraries (400MB)
 #   /opt/learnbox/scripts/install.sh --no-exercism   # skip the practice import
 #   /opt/learnbox/scripts/install.sh --no-tts        # skip Listen, the voice service (ffmpeg + ~200MB model)
 #

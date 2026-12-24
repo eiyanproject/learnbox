@@ -91,7 +91,7 @@ for dir in "$ROOT"/content/*/_projects/*/; do
   old=$(readlink -f "$link" || true)
   new="$ENVS/.$name-$(date +%Y%m%d%H%M%S)"
   if ! {
-    "$PY" -m venv "$new" &&
+    "$PY" -m venv --prompt "$name" "$new" &&
       "$new/bin/pip" install -q --disable-pip-version-check --upgrade pip &&
       "$new/bin/pip" install -q -r "$dir/requirements.txt" &&
       (cd / && "$new/bin/python" "$dir/smoke.py")
