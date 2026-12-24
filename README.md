@@ -57,5 +57,16 @@ cgroups v2 · Proxmox LXC · GitHub Actions
 | [`scripts/`](scripts/) | Create, install and update the container |
 | [`docs/`](docs/) | Remote access, design notes, the full write-up |
 
+## Configuration
+
+Settings live in `/etc/learnbox.env` on the container (root-only; `install.sh`
+writes it once and never overwrites it). [`learnbox.env.example`](learnbox.env.example)
+lists every key with its default and no secrets: `LEARNBOX_ADDR`,
+`LEARNBOX_ALLOWED_HOSTS`, `LEARNBOX_ACCESS_*`, the `*_MAX` limits,
+`LEARNBOX_CHECK_TIMEOUT`, `LEARNBOX_MAX_SESSIONS`, `LEARNBOX_IDLE_TIMEOUT`,
+`LEARNBOX_MIN_FREE_MB` and `LEARNBOX_TTS_*`. `.env` is git-ignored; never commit
+a filled-in copy. `scripts/check-env-example.sh` fails if the example and
+`install.sh` drift apart.
+
 Full technical details (curriculum, deploy, writing lessons):
 [docs/DETAILS.md](docs/DETAILS.md).
