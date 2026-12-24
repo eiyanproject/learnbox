@@ -299,10 +299,13 @@ PostgreSQL database and the running app in a browser tab. Each step says what
 kind of work it is: Build, Missing parts, Bug, Feature or Read. Best started
 after Python Beginner. Its own category, so other languages can get theirs.
 
-**Microblog** (5) - a small social network, after Miguel Grinberg's
+**Microblog** (16) - a small social network, after Miguel Grinberg's
 [Microblog](https://github.com/miguelgrinberg/microblog) (MIT): A page in the
 browser; Templates; Forms; A real database; Logins (six functions a colleague
-left unwritten)
+left unwritten); Profile pages; Error pages and logs (a user's report of a
+crash); Followers; Posts and pages of results; Password reset; Blueprints;
+Search with PostgreSQL; Private messages; Background jobs with Redis (exports
+that a library upgrade broke); A JSON API; Run it like production with gunicorn
 
 
 ### Misc: Japanese driving test
@@ -515,6 +518,9 @@ from mistakes and from other websites, not from the user.
   planted in a workspace cannot redirect a root write outside it.
 - PostgreSQL has no network port: only a local socket, where the system user
   `learner` is let in as the database role `learner`. It has its own memory cap.
+- Redis, for the job queues of the projects, has no network port either, and a
+  memory cap of its own. Every local user can reach its socket; it holds only
+  practice jobs.
 - A learner's app runs as `learner` on its own port (5000 for Microblog), never
   under learnbox's address, and with the debugger that runs code from the browser
   switched off. Other machines on the LAN can open it while it runs.
@@ -573,7 +579,7 @@ refreshes the Exercism import and restarts the service. It never touches
 | `scripts/update-lxc.sh` | Proxmox host | optional snapshot, then `update.sh` inside the CT, then the after-update check; on a failure it prints the rollback command (never rolls back itself) |
 | `scripts/install.sh` | inside the CT | packages, learner user, Python venv, rustup, build, Exercism import, systemd unit |
 | `scripts/install-python.sh` | inside the CT, by `install.sh` | the newest stable Python (3.15 or later) for the learner's `~/.venv`, from python-build-standalone, checked against its published SHA-256. Rebuilds `~/.venv` when the version changes and reinstalls what was in it. The AWS tools use the same Python; the voice service stays on Debian's `python3` |
-| `scripts/install-projects.sh` | inside the CT, by `install.sh` | PostgreSQL, and one Python environment per project with the newest libraries. A new environment replaces the old one only after the project's `smoke.py` passes. Never touches databases |
+| `scripts/install-projects.sh` | inside the CT, by `install.sh` | PostgreSQL, Redis, and one Python environment per project with the newest libraries. A new environment replaces the old one only after the project's `smoke.py` passes. Never touches databases |
 | `scripts/update.sh` | inside the CT | `git pull --ff-only`, then `install.sh` |
 | `scripts/smoke.sh <url>` | anywhere with curl | after-update check, read-only: `/readyz`, `learnbox_build_info`, the main page, `/api/tracks`, whether Listen is on. Also run by CI (`scripts/ci-smoke.sh`) and homelab's update playbook |
 | `scripts/make-lofi-bed.py` | a dev machine | synthesises `web/public/listen/lofi-bed.opus`, the Beat loop (numpy; the encode command is in its docstring) |

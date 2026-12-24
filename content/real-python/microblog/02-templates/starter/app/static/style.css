@@ -10,6 +10,7 @@ body {
 }
 nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid #d5d9df;

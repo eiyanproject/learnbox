@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>From {{ message.sender.username }} to {{ message.recipient.username }}</h1>
+<p>{{ message.timestamp.strftime("%d %B %Y, %H:%M %Z") }}</p>
+<p>{{ message.body }}</p>
+{% if message.sender_id != current_user.id %}
+<p><a href="{{ url_for('messages.send', username=message.sender.username) }}">Answer</a></p>
+{% endif %}
+{% endblock %}

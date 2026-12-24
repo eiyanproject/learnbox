@@ -33,7 +33,7 @@ After this step you can:
 Builds on: step 3, *Forms*, and step 4, *A real database*.
 
 This step covers logging in with a password. It does not cover a forgotten
-one: this app sends no mail yet.
+one (step 10, *Password reset*).
 
 ## Chapter 0: the words in this step
 
@@ -161,5 +161,4 @@ press **Check**. You pass when every test passes.
 - One message for every failed login, and `?next=` only for pages of your own
   site.
 
-This is the last step for now. Save your work with a commit: the next steps
-build on it.
+Next: step 6, *Profile pages*, where every person gets a page.

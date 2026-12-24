@@ -1,0 +1,11 @@
+{# One page of posts, with links to the pages beside it. A page whose address
+   has more parts, such as a username, hands them over in "link". #}
+{% for post in posts %}
+<div class="post"><p><a href="{{ url_for('user', username=post.author.username) }}">{{ post.author.username }}</a> says: <b>{{ post.body }}</b></p></div>
+{% else %}
+<p>No posts yet.</p>
+{% endfor %}
+<p>
+  {% if posts.has_prev %}<a href="{{ url_for(request.endpoint, page=posts.prev_num, **(link or {})) }}">Newer posts</a>{% endif %}
+  {% if posts.has_next %}<a href="{{ url_for(request.endpoint, page=posts.next_num, **(link or {})) }}">Older posts</a>{% endif %}
+</p>

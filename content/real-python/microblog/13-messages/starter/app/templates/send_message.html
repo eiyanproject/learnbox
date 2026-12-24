@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Message to {{ recipient.username }}</h1>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <p>
+    {{ form.body.label }}<br>
+    {{ form.body(cols=40, rows=5) }}
+    {% for error in form.body.errors %}<span class="error">{{ error }}</span>{% endfor %}
+  </p>
+  <p>{{ form.submit() }}</p>
+</form>
+{% endblock %}

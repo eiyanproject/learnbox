@@ -3,13 +3,18 @@ it switches to them. No database server is needed."""
 
 import email_validator  # noqa: F401
 import flask_migrate
+import gunicorn.app.wsgiapp  # noqa: F401
 import psycopg  # noqa: F401
+import redis
+import rq
+import rq.job
 import sqlalchemy as sa
 import sqlalchemy.orm as so
 from flask import Flask, render_template_string
 from flask_login import LoginManager, UserMixin, current_user, login_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
+from itsdangerous import URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 from wtforms import StringField
 
@@ -46,3 +51,10 @@ def index():
 page = app.test_client().get("/")
 assert page.status_code == 200 and "csrf_token" in page.text and page.text.endswith("ann"), page.text
 assert check_password_hash(generate_password_hash("x"), "x")
+
+signer = URLSafeTimedSerializer("smoke")
+assert signer.loads(signer.dumps(1), max_age=60) == 1
+
+# Step 14 is about this name. A connection is only opened when it is used.
+job = rq.job.Job.create(print, connection=redis.Redis(), id="smoke")
+assert job.id == "smoke"

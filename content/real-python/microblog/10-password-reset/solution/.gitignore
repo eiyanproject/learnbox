@@ -1,0 +1,16 @@
+# Settings and secrets of one machine
+.env
+
+# Made by Python and its tools
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Mail that was not sent, with links that work
+outbox/
+
+# Logs
+logs/
+*.log

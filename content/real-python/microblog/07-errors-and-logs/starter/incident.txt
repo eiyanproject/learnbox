@@ -1,0 +1,61 @@
+A MESSAGE FROM A USER
+=====================
+From: susan
+Sent: Monday, 21:31
+
+Hi! I wanted to be called "mary" on Microblog, so I changed my name on the
+edit page and pressed Save. All I got was "Internal Server Error". I tried it
+again and got the same thing. A new text about me saves without a problem, so
+it is not my account. Can you have a look?
+
+
+FROM THE SERVER'S LOG, THE SAME DAY
+===================================
+2026-12-21 03:00:02 INFO GET /health 200
+2026-12-21 03:04:11 ERROR Exception on /index [GET]
+Traceback (most recent call last):
+  File "/usr/lib/python3/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "/srv/microblog/app/routes.py", line 15, in remember_last_seen
+    if current_user.is_authenticated:
+  File "/usr/lib/python3/site-packages/psycopg/connection.py", line 122, in connect
+    raise last_ex.with_traceback(None)
+sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed:
+connection to server on socket "/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+2026-12-21 03:05:40 INFO Microblog started
+2026-12-21 03:06:00 INFO GET /health 200
+2026-12-21 21:12:48 INFO GET /index 200
+2026-12-21 21:13:20 WARNING GET /user/sussan 404
+2026-12-21 21:14:02 INFO GET /user/susan 200
+2026-12-21 21:14:09 INFO GET /edit_profile 200
+2026-12-21 21:14:31 INFO POST /edit_profile 302
+2026-12-21 21:14:32 INFO GET /user/susan 200
+2026-12-21 21:16:55 INFO GET /edit_profile 200
+2026-12-21 21:17:10 ERROR Exception on /edit_profile [POST]
+Traceback (most recent call last):
+  File "/usr/lib/python3/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "/usr/lib/python3/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "user_username_key"
+DETAIL:  Key (username)=(mary) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "/usr/lib/python3/site-packages/flask_login/utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+  File "/srv/microblog/app/routes.py", line 47, in edit_profile
+    db.session.commit()
+  File "/usr/lib/python3/site-packages/sqlalchemy/orm/session.py", line 2032, in commit
+    trans.commit(_to_root=True)
+sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "user_username_key"
+DETAIL:  Key (username)=(mary) already exists.
+[SQL: UPDATE "user" SET username=%(username)s::VARCHAR WHERE "user".id = %(user_id)s::INTEGER]
+[parameters: {'username': 'mary', 'user_id': 2}]
+2026-12-21 21:17:44 ERROR Exception on /edit_profile [POST]
+(the same traceback again)
+2026-12-21 21:20:05 INFO GET /index 200

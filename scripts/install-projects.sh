@@ -7,6 +7,7 @@
 #   - PostgreSQL from Debian, reachable only through its local socket, with
 #     small buffers and a memory cap of its own (outside the learner's limits)
 #   - a PostgreSQL role for the learner, which may create databases
+#   - Redis from Debian for background jobs, also only through a local socket
 #   - one Python environment per project, <toolchain dir>/projects/<name>, on
 #     the same Python as the lessons
 #
@@ -81,6 +82,56 @@ if [ "$(as_postgres psql -qAtc "SELECT 1 FROM pg_roles WHERE rolname = '$LEARNER
   as_postgres createuser --createdb "$LEARNER"
 fi
 echo "  PostgreSQL $PGV: $(as_postgres psql -qAtc 'SHOW server_version')"
+
+# ---------------------------------------------------------------------- Redis
+# A configuration of our own: Debian's file belongs to the package.
+apt-get install -y -q --no-install-recommends redis-server
+conf=/etc/redis/learnbox.conf
+socket=/run/redis/redis-server.sock
+want=$(cat <<EOF2
+# Written by learnbox's scripts/install-projects.sh; edits are overwritten.
+# Job queues of one learner: no network port, little memory.
+port 0
+unixsocket $socket
+unixsocketperm 777
+maxmemory 64mb
+maxmemory-policy noeviction
+dir /var/lib/redis
+save 300 1
+logfile ""
+EOF2
+)
+dropin=/etc/systemd/system/redis-server.service.d/learnbox.conf
+limits=$(printf '# Written by learnbox (scripts/install-projects.sh).\n[Service]\nExecStart=\nExecStart=/usr/bin/redis-server %s --supervised systemd --daemonize no\nMemoryMax=150M\nTasksMax=50' "$conf")
+changed=0
+if [ "$(cat "$conf" 2>/dev/null)" != "$want" ]; then
+  printf '%s\n' "$want" > "$conf"
+  chmod 0644 "$conf"
+  changed=1
+fi
+if [ "$(cat "$dropin" 2>/dev/null)" != "$limits" ]; then
+  install -d "$(dirname "$dropin")"
+  printf '%s\n' "$limits" > "$dropin"
+  changed=1
+fi
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload
+  systemctl enable -q redis-server
+  if [ "$changed" -eq 1 ]; then
+    systemctl restart redis-server
+  else
+    systemctl start redis-server
+  fi
+elif ! redis-cli -s "$socket" ping >/dev/null 2>&1; then
+  install -d -o redis -g redis -m 2755 /run/redis
+  runuser -u redis -- redis-server "$conf" --daemonize yes >/dev/null
+fi
+for _ in $(seq 1 30); do
+  [ "$(redis-cli -s "$socket" ping 2>/dev/null)" = PONG ] && break
+  sleep 1
+done
+[ "$(redis-cli -s "$socket" ping 2>/dev/null)" = PONG ] || die "Redis does not answer: journalctl -u redis-server -n 50"
+echo "  Redis: $(redis-cli -s "$socket" info server | sed -n 's/^redis_version://p' | tr -d '\r')"
 
 # ------------------------------------------------- one environment per project
 install -d "$ENVS"

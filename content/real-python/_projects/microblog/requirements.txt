@@ -6,4 +6,7 @@ flask-wtf
 email-validator
 psycopg[binary]
 python-dotenv
+redis
+rq
+gunicorn
 pytest

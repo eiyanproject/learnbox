@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Messages</h1>
+{% for message in messages %}
+<div class="post"><p>
+  <a href="{{ url_for('messages.message', message_id=message.id) }}">From {{ message.sender.username }}, {{ message.timestamp.strftime("%d %B %Y, %H:%M %Z") }}</a>
+  {% if not message.read_at %}<b>new</b>{% endif %}
+</p></div>
+{% else %}
+<p>No messages yet.</p>
+{% endfor %}
+{% endblock %}

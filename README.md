@@ -14,7 +14,8 @@ on my home network. Built with Claude Code.
   certification-style practice exams.
 - **Real World Projects:** whole web apps from GitHub, built and changed the way
   a team does it: one codebase in Git, a PostgreSQL database, and the running
-  app open in your browser. First: Microblog, from an empty folder.
+  app open in your browser. First: Microblog, from an empty folder to an app
+  with search, background jobs and an API, in 16 steps.
 - **Projects:** a real Python program, a service monitor, with a few functions
   removed for you to write. It grows over four stages.
 - **Practice:** ~130 Python and ~90 Rust exercises imported from
@@ -40,7 +41,7 @@ limits; file writes can't be redirected by planted symlinks; Host-header and
 Origin checks block DNS-rebinding and cross-site attacks. Outside the LAN it
 sits behind Cloudflare Access, and the app verifies the Access token itself.
 
-**Stack:** Go · TypeScript · Vite · Python · Rust · PostgreSQL · xterm.js · WebSocket ·
+**Stack:** Go · TypeScript · Vite · Python · Rust · PostgreSQL · Redis · xterm.js · WebSocket ·
 cgroups v2 · Proxmox LXC · GitHub Actions
 
 ## Repository layout

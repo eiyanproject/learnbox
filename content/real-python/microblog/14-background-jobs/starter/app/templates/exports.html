@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Exports</h1>
+<p>All your posts in one file, by mail.</p>
+<form method="post">
+  {{ form.hidden_tag() }}
+  <button>Export my posts</button>
+</form>
+{% for export in exports %}
+<div class="post"><p>{{ export.created.strftime("%d %B %Y, %H:%M %Z") }}: <b>{{ export.status }}</b></p></div>
+{% endfor %}
+{% endblock %}

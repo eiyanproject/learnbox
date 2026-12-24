@@ -1,5 +1,6 @@
 """Helpers for the checks of every Microblog step."""
 
+import functools
 import importlib
 import os
 import re
@@ -46,43 +47,83 @@ def has(module, name):
     return found
 
 
+def call(module, name, *args):
+    """Call one of the learner's functions, or fail when it is unwritten."""
+    try:
+        return has(module, name)(*args)
+    except NotImplementedError:
+        pytest.fail(f"{name}() in {module.replace('.', '/')}.py is still to be written.", pytrace=False)
+
+
+def flask_app():
+    """The learner's Flask app: made in the package at first, by create_app() from step 11 on."""
+    if not (ROOT / "app" / "__init__.py").exists():
+        pytest.fail("There is no app/__init__.py yet.", pytrace=False)
+    package = load("app")
+    if hasattr(package, "create_app"):
+        return has("microblog", "app")
+    app = getattr(package, "app", None)
+    if app is None:
+        pytest.fail("app/__init__.py has no variable `app` yet. Create it with Flask(__name__).", pytrace=False)
+    return app
+
+
 @pytest.fixture
 def site():
     """The learner's Flask app."""
-    if not (ROOT / "app" / "__init__.py").exists():
-        pytest.fail("There is no app/__init__.py yet.", pytrace=False)
-    app = getattr(load("app"), "app", None)
-    if app is None:
-        pytest.fail("app/__init__.py has no variable `app` yet. Create it with Flask(__name__).", pytrace=False)
+    app = flask_app()
     app.config["TESTING"] = False
     app.config["PROPAGATE_EXCEPTIONS"] = False
     return app
 
 
 @pytest.fixture
-def client(site):
-    """A browser without a screen. A page that crashes fails the test with the reason."""
-    from flask import got_request_exception
+def browsers(site):
+    """Makes browsers without a screen, each with its own cookies. A page that
+    crashes fails the test with the reason."""
+    from flask import g, got_request_exception, has_app_context
 
     crash = []
 
     def remember(sender, exception, **_):
         crash.append(exception)
 
-    browser = site.test_client()
-    ask = browser.open
+    def between_requests():
+        """The db fixture keeps one app context open. Outside a test each
+        request has its own: nobody is logged in from the one before, and
+        what was not committed is gone."""
+        if has_app_context():
+            for name in list(g):  # who is logged in, the CSRF token, ...
+                g.pop(name)
+            if "sqlalchemy" in site.extensions:
+                site.extensions["sqlalchemy"].session.rollback()
 
-    def open_page(*args, **kwargs):
-        crash.clear()
-        response = ask(*args, **kwargs)
-        if crash:
-            r = response.request
-            pytest.fail(f"{r.method} {r.path} crashed with {describe(crash[-1])}", pytrace=False)
-        return response
+    def make():
+        browser = site.test_client()
+        ask = browser.open
 
-    browser.open = open_page
+        def open_page(*args, **kwargs):
+            crash.clear()
+            between_requests()
+            response = ask(*args, **kwargs)
+            between_requests()
+            if crash:
+                r = response.request
+                if isinstance(crash[-1], NotImplementedError):
+                    pytest.fail(f"{r.method} {r.path} needs a function that is still to be written: {crash[-1]}", pytrace=False)
+                pytest.fail(f"{r.method} {r.path} crashed with {describe(crash[-1])}", pytrace=False)
+            return response
+
+        browser.open = open_page
+        return browser
+
     with got_request_exception.connected_to(remember, site):
-        yield browser
+        yield make
+
+
+@pytest.fixture
+def client(browsers):
+    return browsers()
 
 
 def page(client, path, **more):
@@ -119,11 +160,13 @@ def tables():
     with admin:
         admin.execute(f"DROP DATABASE IF EXISTS {CHECK_DB} WITH (FORCE)")
         admin.execute(f"CREATE DATABASE {CHECK_DB}")
+        # Nobody needs this database after a crash, and it is much faster this way.
+        admin.execute(f"ALTER DATABASE {CHECK_DB} SET synchronous_commit = off")
     if not (ROOT / "migrations" / "env.py").exists():
         pytest.fail("There is no migrations folder yet. Run: flask db init", pytrace=False)
     if not list((ROOT / "migrations" / "versions").glob("*.py")):
         pytest.fail('There is no migration yet. Run: flask db migrate -m "users and posts"', pytrace=False)
-    app = has("app", "app")
+    app = flask_app()
     import flask_migrate
 
     with app.app_context():
@@ -135,6 +178,8 @@ def tables():
             flask_migrate.check(directory=str(ROOT / "migrations"))
         except (Exception, SystemExit):
             pytest.fail("The models changed after the last migration. Run: flask db migrate, then flask db upgrade", pytrace=False)
+    # Alembic sets up logging for a command of its own, and mutes the app's.
+    app.logger.disabled = False
     return app
 
 
@@ -151,3 +196,43 @@ def db(tables):
             db.session.commit()
         yield db
         db.session.rollback()
+
+
+# ---------- for the steps after the logins ----------
+
+PASSWORD = "correct horse battery"
+
+
+@functools.cache
+def password_hash():
+    """Slow on purpose, so it is worked out once."""
+    from werkzeug.security import generate_password_hash
+
+    return generate_password_hash(PASSWORD)
+
+
+def make_user(db, name, **more):
+    """Save an account with the password PASSWORD, and return the user."""
+    User = has("app.models", "User")
+    for column in more:
+        if not hasattr(User, column):
+            pytest.fail(f"The User model has no {column} column yet.", pytrace=False)
+    user = User(username=name, email=f"{name}@example.com", password_hash=password_hash(), **more)
+    db.session.add(user)
+    db.session.commit()
+    return user
+
+
+def write_post(db, author, body, when=None):
+    """Save a post. when is a datetime; without it, the model fills in now."""
+    Post = has("app.models", "Post")
+    post = Post(user_id=author.id, body=body, **({"timestamp": when} if when else {}))
+    db.session.add(post)
+    db.session.commit()
+    return post
+
+
+def log_in(client, name, password=PASSWORD):
+    r = submit(client, "/login", username=name, password=password)
+    assert r.status_code == 302 and "/login" not in r.location, f"Logging in as {name} did not work. Check step 5 again."
+    return client

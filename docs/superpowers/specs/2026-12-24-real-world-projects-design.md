@@ -1,7 +1,7 @@
 # Real World Projects: Microblog and linkding - design
 
 Date: 2026-12-24. Branch `real-world-projects`, from main `06ad79d`.
-Status: approved by the owner. Part 1 (the category, project steps, PostgreSQL, Microblog 1-5) is built; parts 2-4 follow.
+Status: approved by the owner. Parts 1 and 2 (the category, project steps, PostgreSQL, Redis, all 16 Microblog steps) are built; parts 3 and 4 follow.
 
 ## Why
 
