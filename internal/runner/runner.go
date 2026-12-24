@@ -384,7 +384,12 @@ func pythonMessage(i *junitIssue) string {
 		}
 		return strings.Join(keep, "\n")
 	}
-	return i.Message
+	// pytest.fail() in a test or a fixture: keep what it says, not the wrapping.
+	m := i.Message
+	if in, ok := strings.CutPrefix(m, `failed on setup with "`); ok {
+		m = strings.TrimSuffix(in, `"`)
+	}
+	return strings.TrimPrefix(m, "Failed: ")
 }
 
 // ---------- matlab, on octave ----------

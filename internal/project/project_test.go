@@ -24,7 +24,7 @@ var course = map[string]string{
 	"rp/_projects/blog/project.yaml":    "title: Blog\nenv: [\"DB={{database}}\"]\n",
 	"rp/_projects/blog/code/app.py":     "start\n",
 	"rp/_projects/blog/code/old.py":     "old\n",
-	"rp/_projects/blog/code/.gitignore": ".env\n*.log\n",
+	"rp/_projects/blog/code/.gitignore": ".env\n*.log\n__pycache__/\n",
 	"rp/blog/1/lesson.md":               "---\ntitle: One\norder: 1\nproject: blog\nstep: build\n---\n",
 	"rp/blog/2/lesson.md":               "---\ntitle: Two\norder: 2\nproject: blog\nstep: build\nremove: [old.py]\n---\n",
 	"rp/blog/2/starter/two.py":          "brought by two\n",
@@ -100,7 +100,8 @@ func (f *fixture) read(name string) string {
 
 func (f *fixture) write(name, body string) {
 	f.t.Helper()
-	if err := os.WriteFile(filepath.Join(f.dir, name), []byte(body), 0o644); err != nil {
+	p := filepath.Join(f.dir, name)
+	if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(body), 0o644)); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -157,6 +158,7 @@ func TestCatchUp(t *testing.T) {
 	f.write("app.py", "mine\n")
 	f.write("extra.py", "also mine\n")
 	f.write("debug.log", "ignored\n")
+	f.write("gone/__pycache__/x.pyc", "ignored\n")
 
 	kept, note, err := c.CatchUp(context.Background(), f.steps[2])
 	if err != nil || note != "" {
@@ -168,6 +170,9 @@ func TestCatchUp(t *testing.T) {
 	f.want("two.py", "brought by two\n")
 	f.want("three.py", "brought by three\n") // not the solution
 	f.want("debug.log", "ignored\n")
+	if _, err := os.Stat(filepath.Join(f.dir, "gone")); !os.IsNotExist(err) {
+		t.Errorf("a folder with only a Python cache should go: %v", err)
+	}
 	f.want(".env", "DB=blog\n")
 	if got := f.git("show", kept+":app.py"); got != "mine" {
 		t.Errorf("the branch %s holds app.py = %q", kept, got)

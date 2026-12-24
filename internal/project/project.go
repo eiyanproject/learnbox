@@ -202,6 +202,16 @@ func (c *Copy) setAside(ctx context.Context, l *content.Lesson) (string, error) 
 	if _, err := c.git(ctx, "branch", "-f", branch); err != nil {
 		return "", err
 	}
+	// Python's caches keep folders alive that have no code any more, and an
+	// "app" folder with nothing in it can still be imported. The caches go, then
+	// the empty folders; everything else that is ignored (.env, logs) stays. This
+	// comes before "rm", which takes .gitignore away.
+	if _, err := c.git(ctx, "clean", "-fdXq", "--", ":(glob)**/__pycache__/**"); err != nil {
+		return "", err
+	}
+	if _, err := c.git(ctx, "clean", "-fdq"); err != nil {
+		return "", err
+	}
 	_, err := c.git(ctx, "rm", "-rqf", "--ignore-unmatch", ".")
 	return branch, err
 }

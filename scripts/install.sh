@@ -8,6 +8,7 @@
 #   /opt/learnbox/scripts/install.sh --no-dotnet     # skip the .NET SDK (569MB)
 #   /opt/learnbox/scripts/install.sh --no-octave     # skip Octave, the MATLAB engine (620MB)
 #   /opt/learnbox/scripts/install.sh --no-aws        # skip the AWS CLI and its emulator (450MB)
+#   /opt/learnbox/scripts/install.sh --no-projects   # skip PostgreSQL and the Real World Projects libraries (250MB)
 #   /opt/learnbox/scripts/install.sh --no-exercism   # skip the practice import
 #   /opt/learnbox/scripts/install.sh --no-tts        # skip Listen, the voice service (ffmpeg + ~200MB model)
 #
@@ -24,6 +25,7 @@ WITH_JAVA=1
 WITH_DOTNET=1
 WITH_OCTAVE=1
 WITH_AWS=1
+WITH_PROJECTS=1
 WITH_EXERCISM=1
 WITH_TTS=1
 for a in "$@"; do
@@ -33,9 +35,10 @@ for a in "$@"; do
     --no-dotnet) WITH_DOTNET=0 ;;
     --no-octave) WITH_OCTAVE=0 ;;
     --no-aws) WITH_AWS=0 ;;
+    --no-projects) WITH_PROJECTS=0 ;;
     --no-exercism) WITH_EXERCISM=0 ;;
     --no-tts) WITH_TTS=0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -137,6 +140,16 @@ if ! grep -qF "$MARK" "$LHOME/.bashrc"; then
 # learnbox: environment
 [ -f "$HOME/.venv/bin/activate" ] && . "$HOME/.venv/bin/activate"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+EOF
+fi
+
+# A project's terminal gets the project's own Python environment. A login shell
+# sets its PATH afresh, so it is activated here, after the learner's own.
+if ! grep -qF "# learnbox: project environment" "$LHOME/.bashrc"; then
+  cat >> "$LHOME/.bashrc" <<'EOF'
+
+# learnbox: project environment
+[ -n "${LEARNBOX_PROJECT_ENV:-}" ] && [ -f "$LEARNBOX_PROJECT_ENV/bin/activate" ] && . "$LEARNBOX_PROJECT_ENV/bin/activate"
 EOF
 fi
 
@@ -255,6 +268,11 @@ if [ "$WITH_AWS" -eq 1 ]; then
   done
   # Not through the wrapper: that would start the learner's sandbox now.
   "$AWSV/bin/aws" --version
+fi
+
+if [ "$WITH_PROJECTS" -eq 1 ]; then
+  say "Real World Projects: PostgreSQL and the apps' libraries"
+  "$ROOT/scripts/install-projects.sh" "$LEARNER" "$TOOLS"
 fi
 
 # ---------------------------------------------------------------- build tools
@@ -607,6 +625,7 @@ Environment=LEARNBOX_CONTENT=$ROOT/content
 Environment=LEARNBOX_WEB=$ROOT/web/dist
 Environment=LEARNBOX_DATA=$DATA_DIR
 Environment=LEARNBOX_PYLIB=$ROOT/lib
+Environment=LEARNBOX_PROJECTS=$TOOLS/projects
 Environment=LEARNBOX_JUNIT_JAR=$TOOLS/java/junit-platform-console-standalone.jar
 Environment=LEARNBOX_CTEST_DIR=$ROOT/lib/ctest
 Environment=LEARNBOX_CSHARP_LIB=$ROOT/lib/csharp
