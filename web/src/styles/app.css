@@ -929,6 +929,36 @@ h1 {
   padding: 0 8px;
 }
 
+.file-tabs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* A project has more files open than fit beside its buttons: they get rows of
+   their own, so every name can be read. */
+.tabs.rows {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.tabs.rows .file-tabs {
+  order: 1;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+  border-top: 1px solid var(--line);
+}
+
+.tabs.rows .file-tabs .tab {
+  min-height: 32px;
+}
+
+.tabs.rows .tools {
+  min-height: 40px;
+  flex-wrap: wrap;
+}
+
 .tab .x {
   display: inline-flex;
   color: var(--dim);
@@ -1684,6 +1714,23 @@ a.gloss {
   }
 
   .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* On a phone the names scroll in one row, and every button stays in reach. */
+  .tabs.rows .file-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs.rows .tools {
+    flex: 1 1 100%;
+    margin-left: 0;
+    padding-bottom: 6px;
+  }
+
+  .tabs.rows .save-state {
     display: none;
   }
 

@@ -194,7 +194,7 @@ class LessonView {
     head.querySelector(".crumbs")?.after(this.listener.button);
 
     // ---- right: editor over terminal/results
-    const fileTabs = (this.fileTabs = h("div", { style: "display:flex;min-width:0;overflow-x:auto" }));
+    const fileTabs = (this.fileTabs = h("div", { class: "file-tabs" }));
     for (const name of l.files) {
       const dot = h("span", { class: "dirty", hidden: true });
       const tab = h("button", { class: "tab", onclick: () => this.showFile(name) }, name, dot);
@@ -231,7 +231,7 @@ class LessonView {
     const editorPane = h(
       "section",
       { class: "pane" },
-      h("div", { class: "tabs" }, filesBtn, fileTabs, h("div", { class: "tools" }, this.saveState, resetBtn, runBtn, appBtn, this.checkBtn)),
+      h("div", { class: l.project ? "tabs rows" : "tabs" }, filesBtn, fileTabs, h("div", { class: "tools" }, this.saveState, resetBtn, runBtn, appBtn, this.checkBtn)),
       editorHost,
     );
 
