@@ -93,6 +93,17 @@ apt-get install -y -q --no-install-recommends \
   python3 python3-venv python3-dev \
   iproute2 iputils-ping util-linux
 
+say "Security updates (unattended-upgrades)"
+# Debian's own security origin only, applied daily. No automatic reboot: a
+# kernel update waits for the next host reboot (the CT shares the host kernel).
+# Learner-facing toolchains are pinned elsewhere and not touched by this.
+apt-get install -y -q --no-install-recommends unattended-upgrades
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+CONF
+systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+
 say "Locale"
 sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen >/dev/null

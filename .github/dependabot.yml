@@ -1,0 +1,21 @@
+# Weekly update PRs for what this repo builds from. Lessons (content/) are not
+# listed: their pinned versions are checked against the lesson text and are
+# bumped by hand with `learnbox verify`. install.sh toolchain pins (Go, Node,
+# moto, .NET) are not seen by Dependabot either; see README "Updates".
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: weekly}
+  - package-ecosystem: pip
+    directory: /lib
+    schedule: {interval: weekly}
+  - package-ecosystem: pip
+    directory: /tts
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}

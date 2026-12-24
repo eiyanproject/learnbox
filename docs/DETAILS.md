@@ -594,6 +594,21 @@ model and voices file, each checked against the SHA-256 the release
 publishes and downloaded again only when that changes. Licences:
 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
+### Updates (dependencies and OS)
+
+- **Dependencies:** `.github/dependabot.yml` opens weekly PRs for `go.mod`,
+  `web/package.json`, `lib/` and `tts/` requirements, and the GitHub Actions
+  pins. Not covered, so bumped by hand: the toolchains pinned in `install.sh`
+  (Go, Node, moto, awscli, .NET, JUnit) and the lessons' own versions under
+  `content/`. Check Go and Node against their support dates when reading a
+  Dependabot batch.
+- **OS:** `install.sh` installs `unattended-upgrades` (Debian security origin,
+  daily, no automatic reboot). Kernel fixes come from the Proxmox host, so
+  reboot or update the host for those. Verify in the CT:
+  `unattended-upgrade --dry-run -v` and `systemctl list-timers apt-daily*`.
+- Not done here: the other systems' repos (kakeibo Go bump, pinned base images
+  for cookcatalog and web-video-editor).
+
 ### Configuration
 
 `/etc/learnbox.env`:
