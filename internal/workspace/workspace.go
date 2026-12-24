@@ -20,12 +20,18 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/eiyanproject/learnbox/internal/content"
 	"github.com/eiyanproject/learnbox/internal/sandbox"
 )
 
-var ErrNotAllowed = errors.New("file is not part of this lesson")
+var (
+	ErrNotAllowed = errors.New("file is not part of this lesson")
+	ErrNotText    = errors.New("only text files up to 1 MB open in the editor")
+)
+
+const maxProjectFile = 1 << 20
 
 type Manager struct {
 	home *os.Root
@@ -50,8 +56,12 @@ func (m *Manager) For(base string) *Manager {
 	return &c
 }
 
-// Rel is the workspace path relative to the learner's home.
+// Rel is the workspace path relative to the learner's home. All steps of a
+// project share one.
 func (m *Manager) Rel(l *content.Lesson) string {
+	if l.Project != "" {
+		return path.Join(m.base, l.Lang, l.Project)
+	}
 	return path.Join(m.base, l.Lang, l.Section, l.Slug)
 }
 
@@ -65,6 +75,9 @@ func (m *Manager) Dir(l *content.Lesson) string {
 // starter files the workspace does not have yet (added to the lesson since,
 // such as drills) are copied in.
 func (m *Manager) Ensure(l *content.Lesson) (string, error) {
+	if l.Project != "" {
+		return "", fmt.Errorf("%s is a project step: open it with package project", l.ID())
+	}
 	rel := m.Rel(l)
 	if _, err := m.home.Stat(rel); err == nil {
 		if err := m.retireStaleDrills(l, rel); err != nil {
@@ -139,6 +152,13 @@ type File struct {
 }
 
 func (m *Manager) file(l *content.Lesson, name string) (string, error) {
+	if l.Project != "" {
+		// Any file of the project opens, not only the ones the step names.
+		if !content.CleanName(name) {
+			return "", ErrNotAllowed
+		}
+		return path.Join(m.Rel(l), name), nil
+	}
 	if !slices.Contains(l.Files, name) {
 		return "", ErrNotAllowed
 	}
@@ -150,25 +170,37 @@ func (m *Manager) Read(l *content.Lesson, name string) (File, error) {
 	if err != nil {
 		return File{}, err
 	}
-	raw, err := m.home.ReadFile(rel)
+	st, err := m.home.Stat(rel)
 	if errors.Is(err, fs.ErrNotExist) {
 		return File{Name: name, Missing: true}, nil
 	}
 	if err != nil {
 		return File{}, err
 	}
-	st, err := m.home.Stat(rel)
+	if l.Project != "" && (!st.Mode().IsRegular() || st.Size() > maxProjectFile) {
+		return File{}, ErrNotText
+	}
+	raw, err := m.home.ReadFile(rel)
 	if err != nil {
 		return File{}, err
+	}
+	if l.Project != "" && !utf8.Valid(raw) {
+		return File{}, ErrNotText
 	}
 	return File{Name: name, Content: string(raw), MTime: st.ModTime().UnixMilli()}, nil
 }
 
-func (m *Manager) MTimes(l *content.Lesson) map[string]int64 {
+// MTimes reports when each of the lesson's files last changed, and each of
+// also: the other files of a project the editor has open.
+func (m *Manager) MTimes(l *content.Lesson, also ...string) map[string]int64 {
 	out := map[string]int64{}
-	for _, name := range l.Files {
+	for _, name := range append(slices.Clone(l.Files), also...) {
+		rel, err := m.file(l, name)
+		if err != nil {
+			continue
+		}
 		out[name] = 0
-		if st, err := m.home.Stat(path.Join(m.Rel(l), name)); err == nil {
+		if st, err := m.home.Stat(rel); err == nil {
 			out[name] = st.ModTime().UnixMilli()
 		}
 	}
@@ -291,7 +323,7 @@ func (m *Manager) CopyWithin(srcRel, dstRel string) error {
 		sub := p[len(srcRel):]
 		target := dstRel + sub
 		if d.IsDir() {
-			if name := d.Name(); p != srcRel && (name == "target" || name == "__pycache__" || name == ".pytest_cache") {
+			if name := d.Name(); p != srcRel && (name == "target" || name == ".git" || name == "__pycache__" || name == ".pytest_cache") {
 				return fs.SkipDir
 			}
 			return m.MkdirAll(target)

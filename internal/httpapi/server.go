@@ -27,6 +27,7 @@ import (
 	"github.com/eiyanproject/learnbox/internal/game"
 	"github.com/eiyanproject/learnbox/internal/profiles"
 	"github.com/eiyanproject/learnbox/internal/progress"
+	"github.com/eiyanproject/learnbox/internal/project"
 	"github.com/eiyanproject/learnbox/internal/quiz"
 	"github.com/eiyanproject/learnbox/internal/runner"
 	"github.com/eiyanproject/learnbox/internal/sandbox"
@@ -61,6 +62,9 @@ type Deps struct {
 	// Location is the timezone a learner's day is counted in; nil means the
 	// machine's own.
 	Location *time.Location
+
+	// Projects keeps the codebases that several lessons share.
+	Projects *project.Service
 
 	// TTS reads lessons aloud (the Listen player); nil turns Listen off.
 	TTS *tts.Service
@@ -166,6 +170,8 @@ func (s *Server) routes() {
 	m.HandleFunc("POST "+L+"/drills/{n}", s.drill)
 	m.HandleFunc("POST "+L+"/hint", s.hint)
 	m.HandleFunc("POST "+L+"/reset", s.reset)
+	m.HandleFunc("GET "+L+"/project", s.projectStatus)
+	m.HandleFunc("POST "+L+"/catch-up", s.catchUp)
 	m.HandleFunc("POST "+L+"/challenge/start", s.startChallenge)
 	m.HandleFunc("POST "+L+"/challenge/forfeit", s.forfeitChallenge)
 	s.listenRoutes(m, L)
@@ -466,7 +472,7 @@ func (s *Server) lesson(w http.ResponseWriter, r *http.Request) {
 	if !s.challengeOpen(w, v, l) {
 		return
 	}
-	if _, err := v.WS.Ensure(l); err != nil {
+	if _, err := s.openLesson(r.Context(), v, l); err != nil {
 		s.fail(w, "workspace", err)
 		return
 	}
@@ -531,6 +537,7 @@ func (s *Server) lesson(w http.ResponseWriter, r *http.Request) {
 		"status": e.Status, "attempts": e.Attempts,
 		"xp_full": xpFull, "xp": xpNow, "hint_cost": hintCost,
 		"arena":     challenge,
+		"project":   s.projectView(r, v, l),
 		"workspace": "~/" + v.WS.Rel(l),
 		"prev":      link(prev), "next": link(next),
 	})
@@ -549,6 +556,10 @@ func (s *Server) readFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := v.WS.Read(l, r.PathValue("name"))
+	if errors.Is(err, workspace.ErrNotText) {
+		writeErr(w, http.StatusUnsupportedMediaType, err.Error())
+		return
+	}
 	if errors.Is(err, workspace.ErrNotAllowed) {
 		writeErr(w, http.StatusNotFound, err.Error())
 		return
@@ -603,7 +614,7 @@ func (s *Server) mtimes(w http.ResponseWriter, r *http.Request) {
 	if !s.challengeOpen(w, v, l) {
 		return
 	}
-	writeJSON(w, http.StatusOK, v.WS.MTimes(l))
+	writeJSON(w, http.StatusOK, v.WS.MTimes(l, openNames(r, l)...))
 }
 
 func (s *Server) check(w http.ResponseWriter, r *http.Request) {
@@ -624,7 +635,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 		s.checkChallenge(w, r, v, l, time.Now())
 		return
 	}
-	if _, err := v.WS.Ensure(l); err != nil {
+	if _, err := s.openLesson(r.Context(), v, l); err != nil {
 		s.fail(w, "workspace", err)
 		return
 	}
@@ -750,6 +761,10 @@ func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.challengeOpen(w, v, l) {
+		return
+	}
+	if l.Project != "" {
+		writeErr(w, http.StatusBadRequest, "a project step has Catch up instead of reset")
 		return
 	}
 	s.Terms.Kill(v.sessionKey("lesson/" + l.ID())) // its shell may be sitting in the old directory

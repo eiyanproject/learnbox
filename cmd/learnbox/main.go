@@ -30,6 +30,7 @@ import (
 	"github.com/eiyanproject/learnbox/internal/game"
 	"github.com/eiyanproject/learnbox/internal/httpapi"
 	"github.com/eiyanproject/learnbox/internal/profiles"
+	"github.com/eiyanproject/learnbox/internal/project"
 	"github.com/eiyanproject/learnbox/internal/quiz"
 	"github.com/eiyanproject/learnbox/internal/runner"
 	"github.com/eiyanproject/learnbox/internal/sandbox"
@@ -57,6 +58,7 @@ type cfg struct {
 	CSharpLib    string
 	OctaveDir    string
 	Limits       sandbox.Limits
+	ProjectsDir  string
 	CheckTimeout time.Duration
 	MaxSessions  int
 	IdleTimeout  time.Duration
@@ -128,6 +130,7 @@ func config() cfg {
 		CTestDir:     env("LEARNBOX_CTEST_DIR", "/opt/learnbox/lib/ctest"),
 		CSharpLib:    env("LEARNBOX_CSHARP_LIB", ""),
 		OctaveDir:    env("LEARNBOX_OCTAVE_LIB", ""),
+		ProjectsDir:  env("LEARNBOX_PROJECTS", "/opt/learnbox-toolchain/projects"),
 		Limits: sandbox.Limits{
 			MemoryMax: env("LEARNBOX_MEMORY_MAX", "1200M"),
 			SwapMax:   env("LEARNBOX_SWAP_MAX", "512M"),
@@ -204,8 +207,9 @@ func main() {
 }
 
 // newRunner builds the check runner with the optional Java toolchain attached.
-func newRunner(sb *sandbox.Sandbox, ws *workspace.Manager, c cfg) *runner.Runner {
+func newRunner(sb *sandbox.Sandbox, ws *workspace.Manager, lib *content.Library, c cfg) *runner.Runner {
 	r := runner.New(sb, ws, c.CheckTimeout)
+	r.Lib = lib
 	r.JUnitJar = c.JUnitJar
 	r.CTestDir = c.CTestDir
 	r.CSharpLib = c.CSharpLib
@@ -227,6 +231,7 @@ func serve(log *slog.Logger, c cfg) error {
 	}
 	sb.PyPath = c.PyLib
 	sb.OctPath = c.OctaveDir
+	sb.ProjectsDir = c.ProjectsDir
 	ws, err := workspace.New(sb)
 	if err != nil {
 		return err
@@ -286,7 +291,8 @@ func serve(log *slog.Logger, c cfg) error {
 
 	api := httpapi.New(httpapi.Deps{
 		Version: version, Commit: commit, Log: log, Lib: lib,
-		Sandbox: sb, Workspace: ws, Runner: newRunner(sb, ws, c),
+		Sandbox: sb, Workspace: ws, Runner: newRunner(sb, ws, lib, c),
+		Projects: project.New(sb, lib, log),
 		Profiles: profs, Quiz: banks, Terms: terms, WebDir: c.WebDir, AllowedHosts: c.AllowedHosts,
 		MinFreeDisk: c.MinFreeDisk,
 		AccessHosts: c.AccessHosts, Access: verifier,
@@ -358,14 +364,15 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 	}
 	sb.PyPath = c.PyLib
 	sb.OctPath = c.OctaveDir
+	sb.ProjectsDir = c.ProjectsDir
 	ws, err := workspace.New(sb)
 	if err != nil {
 		return err
 	}
-	run := newRunner(sb, ws, c)
+	run := newRunner(sb, ws, lib, c)
 	// Examples compile one program at a time - a C# lesson can hold several
 	// dotnet builds - so they get more time than a single learner Check.
-	exRun := newRunner(sb, ws, c)
+	exRun := newRunner(sb, ws, lib, c)
 	exRun.Timeout = max(c.CheckTimeout, 10*time.Minute)
 
 	var failed, checked, skipped int
@@ -383,7 +390,7 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 					continue
 				}
 				rel := path.Join(".cache/learnbox/verify", l.ID())
-				if err := stage(ws, l, rel); err != nil {
+				if err := stage(ws, lib, l, rel, true); err != nil {
 					return fmt.Errorf("%s: %w", l.ID(), err)
 				}
 				res, err := run.CheckDir(context.Background(), l, rel)
@@ -391,12 +398,26 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 					return fmt.Errorf("%s: %w", l.ID(), err)
 				}
 				_ = ws.RemoveAll(rel)
-				ex, examples, err := runExamples(exRun, ws, c, l)
+				// A project's step begins with code that works. If the check
+				// passes on that already, it checks nothing.
+				idle := false
+				if l.Project != "" {
+					if err := stage(ws, lib, l, rel, false); err != nil {
+						return fmt.Errorf("%s: %w", l.ID(), err)
+					}
+					start, err := run.CheckDir(context.Background(), l, rel)
+					if err != nil {
+						return fmt.Errorf("%s: %w", l.ID(), err)
+					}
+					_ = ws.RemoveAll(rel)
+					idle = start.Passed || len(start.Tests) == 0
+				}
+				ex, examples, err := runExamples(exRun, ws, lib, c, l)
 				if err != nil {
 					return fmt.Errorf("%s: %w", l.ID(), err)
 				}
 				checked++
-				passed := res.Passed && (ex == nil || ex.Passed)
+				passed := res.Passed && !idle && (ex == nil || ex.Passed)
 				mark := "ok  "
 				if !passed {
 					mark = "FAIL"
@@ -412,6 +433,9 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 				fmt.Printf("%s %-55s %d tests %5dms%s\n", mark, l.ID(), len(res.Tests), res.DurationMS, note)
 				if !res.Passed {
 					fmt.Println(indent(res.Output))
+				}
+				if idle {
+					fmt.Println(indent("the check passes, or runs no test, before the step is done"))
 				}
 				if ex != nil && !ex.Passed {
 					fmt.Println(indent("lesson examples:\n" + ex.Output))
@@ -433,12 +457,15 @@ func verify(log *slog.Logger, c cfg, args []string) error {
 
 // stage puts a fresh copy of a lesson's starter files, overlaid with its
 // reference solution, at rel.
-func stage(ws *workspace.Manager, l *content.Lesson, rel string) error {
+func stage(ws *workspace.Manager, lib *content.Library, l *content.Lesson, rel string, finished bool) error {
 	if err := ws.RemoveAll(rel); err != nil {
 		return err
 	}
 	if err := ws.MkdirAll(rel); err != nil {
 		return err
+	}
+	if p := lib.Project(l); p != nil {
+		return ws.Compose(p, l, rel, finished)
 	}
 	if err := ws.CopyIn(l.StarterDir(), rel); err != nil && !os.IsNotExist(err) {
 		return err
@@ -475,7 +502,7 @@ func programTag(lang string) string {
 // They run beside a copy of the reference solution, so an example may import
 // the lesson's own module, and apart from the lesson's tests, so the test
 // count stays the real one. It returns nil when the lesson has no examples.
-func runExamples(run *runner.Runner, ws *workspace.Manager, c cfg, l *content.Lesson) (*runner.Result, int, error) {
+func runExamples(run *runner.Runner, ws *workspace.Manager, lib *content.Library, c cfg, l *content.Lesson) (*runner.Result, int, error) {
 	ex := lessonExamples{Lang: l.Lang, Programs: l.Programs(programTag(l.Lang))}
 	if l.Lang == "matlab" {
 		ex.OctavePath = c.OctaveDir
@@ -491,7 +518,7 @@ func runExamples(run *runner.Runner, ws *workspace.Manager, c cfg, l *content.Le
 		return nil, 0, nil
 	}
 	rel := path.Join(".cache/learnbox/verify-examples", l.ID())
-	if err := stage(ws, l, rel); err != nil {
+	if err := stage(ws, lib, l, rel, true); err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = ws.RemoveAll(rel) }()

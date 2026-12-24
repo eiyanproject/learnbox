@@ -90,8 +90,8 @@ func (m *Manager) Count() int {
 
 // Attach connects conn to session id, starting bash in cwd if the session
 // does not exist yet. It returns when the client disconnects.
-func (m *Manager) Attach(ctx context.Context, id, cwd string, conn *websocket.Conn) error {
-	s, err := m.getOrStart(id, cwd)
+func (m *Manager) Attach(ctx context.Context, id, cwd string, env []string, conn *websocket.Conn) error {
+	s, err := m.getOrStart(id, cwd, env)
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "could not start shell")
 		return err
@@ -178,7 +178,7 @@ func (c *client) writeLoop(ctx context.Context) {
 	}
 }
 
-func (m *Manager) getOrStart(id, cwd string) (*session, error) {
+func (m *Manager) getOrStart(id, cwd string, env []string) (*session, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if s := m.sessions[id]; s != nil {
@@ -190,7 +190,7 @@ func (m *Manager) getOrStart(id, cwd string) (*session, error) {
 	cmd, err := m.sb.Spawn(func() *exec.Cmd {
 		c := exec.Command("/bin/bash", "-l")
 		c.Dir = cwd
-		c.Env = m.sb.Env("TERM=xterm-256color", "COLORTERM=truecolor", "LEARNBOX_SESSION="+id)
+		c.Env = m.sb.Env(append([]string{"TERM=xterm-256color", "COLORTERM=truecolor", "LEARNBOX_SESSION=" + id}, env...)...)
 		return c
 	}, func(c *exec.Cmd) error {
 		var err error

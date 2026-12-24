@@ -31,7 +31,8 @@ type Track struct {
 	Order       int    `yaml:"order" json:"-"`
 	// Badge names the badge for finishing every guided lesson in the track.
 	Badge string `yaml:"badge" json:"-"`
-	// Group "misc" lists the track in the Misc area, apart from the
+	// Group "projects" lists the track under Real World Projects, and
+	// "misc" in the Misc area, apart from the
 	// programming tracks.
 	Group    string    `yaml:"group" json:"group,omitempty"`
 	Sections []Section `yaml:"sections" json:"sections"`
@@ -120,6 +121,13 @@ type Lesson struct {
 	// Challenge is set for lessons in an arena section.
 	Challenge *Challenge `yaml:"challenge" json:"challenge,omitempty"`
 
+	// Project makes the lesson a step of a project (project.go): all its
+	// steps work in one folder. Step is the kind of work, and Remove the files
+	// that are gone once the step is done.
+	Project string   `yaml:"project" json:"-"`
+	Step    string   `yaml:"step" json:"-"`
+	Remove  []string `yaml:"remove" json:"-"`
+
 	Dir  string `yaml:"-" json:"-"`
 	Body string `yaml:"-" json:"-"` // Markdown
 	// BodyLine is the line of lesson.md the body starts on, so anything
@@ -146,8 +154,9 @@ func (l *Lesson) TestsDir() string    { return filepath.Join(l.Dir, "tests") }
 func (l *Lesson) SolutionDir() string { return filepath.Join(l.Dir, "solution") }
 
 type Library struct {
-	Tracks  []*Track
-	lessons map[string]*Lesson
+	Tracks   []*Track
+	lessons  map[string]*Lesson
+	projects map[string]*Project // by lang/name
 }
 
 func (lib *Library) Lesson(id string) *Lesson { return lib.lessons[id] }
@@ -282,7 +291,7 @@ func Load(roots ...string) (*Library, error) {
 		}
 		return lib.Tracks[a].Lang < lib.Tracks[b].Lang
 	})
-	return lib, nil
+	return lib, lib.linkProjects(roots)
 }
 
 func mergeSections(t *Track, extra []Section) {

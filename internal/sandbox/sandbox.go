@@ -8,6 +8,8 @@
 package sandbox
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -27,17 +29,19 @@ type Limits struct {
 }
 
 type Sandbox struct {
-	User      string
-	UID       int
-	GID       int
-	Home      string
-	Path      string // PATH for learner processes
-	PyPath    string // PYTHONPATH for learner processes (the netlab package)
-	OctPath   string // OCTAVE_PATH for learner processes (the MATLAB shims)
-	cgDir     string // learner cgroup directory, "" when unavailable
-	cpuCapped bool   // cpu.max is in force on the learner leaf
-	cgFD      int    // open fd on cgDir for clone3 placement, -1 when unavailable
-	log       *slog.Logger
+	User    string
+	UID     int
+	GID     int
+	Home    string
+	Path    string // PATH for learner processes
+	PyPath  string // PYTHONPATH for learner processes (the netlab package)
+	OctPath string // OCTAVE_PATH for learner processes (the MATLAB shims)
+	// ProjectsDir holds one Python environment per project, by name.
+	ProjectsDir string
+	cgDir       string // learner cgroup directory, "" when unavailable
+	cpuCapped   bool   // cpu.max is in force on the learner leaf
+	cgFD        int    // open fd on cgDir for clone3 placement, -1 when unavailable
+	log         *slog.Logger
 }
 
 func New(username string, limits Limits, log *slog.Logger) (*Sandbox, error) {
@@ -140,6 +144,57 @@ func (s *Sandbox) Env(extra ...string) []string {
 		env = append(env, "OCTAVE_PATH="+s.OctPath)
 	}
 	return append(env, extra...)
+}
+
+// ProjectEnv is what a process working on a project gets on top of Env: the
+// project's own Python environment first on the PATH. The login shell sets its
+// PATH again from .bashrc, which reads LEARNBOX_PROJECT_ENV for this.
+func (s *Sandbox) ProjectEnv(name string) []string {
+	dir := filepath.Join(s.ProjectsDir, name)
+	return []string{
+		"PATH=" + filepath.Join(dir, "bin") + ":" + s.Path,
+		"VIRTUAL_ENV=" + dir,
+		"LEARNBOX_PROJECT_ENV=" + dir,
+	}
+}
+
+// ProjectTool finds a program in a project's own environment.
+func (s *Sandbox) ProjectTool(name, tool string) (string, error) {
+	p := filepath.Join(s.ProjectsDir, name, "bin", tool)
+	if st, err := os.Stat(p); s.ProjectsDir == "" || err != nil || st.IsDir() {
+		return "", fmt.Errorf("the libraries for %s are not installed on this machine; run scripts/install.sh without --no-projects", name)
+	}
+	return p, nil
+}
+
+// Output runs one short command as the learner and returns what it printed.
+// Its whole process group ends with ctx.
+func (s *Sandbox) Output(ctx context.Context, dir string, env []string, name string, args ...string) (string, error) {
+	bin, err := s.LookPath(name)
+	if err != nil {
+		return "", err
+	}
+	var out bytes.Buffer
+	cmd, err := s.Spawn(func() *exec.Cmd {
+		c := exec.Command(bin, args...) // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- a tool found by LookPath, started by Spawn (uid drop + cgroup)
+		c.Dir = dir
+		c.Env = s.Env(env...)
+		c.Stdout, c.Stderr = &out, &out
+		c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		return c
+	}, (*exec.Cmd).Start)
+	if err != nil {
+		return "", err
+	}
+	stop := context.AfterFunc(ctx, func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) })
+	defer stop()
+	if err := cmd.Wait(); err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		return out.String(), fmt.Errorf("%s: %w: %s", filepath.Base(bin), err, strings.TrimSpace(out.String()))
+	}
+	return out.String(), nil
 }
 
 // LookPath finds an executable on the learner's PATH. exec.Command resolves

@@ -55,7 +55,9 @@ type Runner struct {
 	// against. Empty means Octave was not installed, and MATLAB lessons say so
 	// rather than failing with "octave: not found".
 	OctaveDir string
-	mu        sync.Mutex // one check at a time: compiles are the RAM spike
+	// Lib finds the project a step belongs to.
+	Lib *content.Library
+	mu  sync.Mutex // one check at a time: compiles are the RAM spike
 }
 
 func New(sb *sandbox.Sandbox, ws *workspace.Manager, timeout time.Duration) *Runner {
@@ -71,7 +73,7 @@ var ErrNoTests = errors.New("lesson has no tests")
 // to write it; and security, where the learner writes a script or a fix and
 // the test runs it against a target inside the container. Same runner,
 // different thing being written.
-var pytestLangs = map[string]bool{"python": true, "ccna": true, "mindset": true, "security": true, "aws": true}
+var pytestLangs = map[string]bool{"python": true, "ccna": true, "mindset": true, "security": true, "aws": true, "real-python": true}
 
 // UsesPytest reports whether lessons in this language are graded by pytest.
 // `learnbox verify` uses it too: lesson >>> examples are run as doctests only
@@ -110,6 +112,10 @@ func (r *Runner) check(ctx context.Context, l *content.Lesson, srcRel string) (*
 		return nil, err
 	}
 	checkDir := r.sb.Home + "/" + checkRel
+
+	if l.Project != "" {
+		return r.projectStep(ctx, l, checkRel, checkDir)
+	}
 
 	if UsesPytest(l.Lang) {
 		if err := r.ws.CopyIn(l.TestsDir(), checkRel); err != nil {
@@ -157,6 +163,31 @@ func (r *Runner) check(ctx context.Context, l *content.Lesson, srcRel string) (*
 	default:
 		return nil, fmt.Errorf("no checker for language %q", l.Lang)
 	}
+}
+
+// projectStep checks one step of a project, with the project's own Python
+// environment. The helpers all its steps share come first, then the step's
+// tests; a folder of tests the learner wrote is theirs and is not run.
+func (r *Runner) projectStep(ctx context.Context, l *content.Lesson, checkRel, checkDir string) (*Result, error) {
+	p := r.Lib.Project(l)
+	if p == nil {
+		return nil, fmt.Errorf("%s: its project is not loaded", l.ID())
+	}
+	python, err := r.sb.ProjectTool(p.Name, "python")
+	if err != nil {
+		return &Result{Status: "error", Output: err.Error() + "\n"}, nil
+	}
+	const tests = "learnbox_checks"
+	testsRel := path.Join(checkRel, tests)
+	if err := r.ws.RemoveAll(testsRel); err != nil {
+		return nil, err
+	}
+	for _, src := range []string{p.ChecksDir(), l.TestsDir()} {
+		if err := r.ws.CopyIn(src, testsRel); err != nil {
+			return nil, fmt.Errorf("copy tests: %w", err)
+		}
+	}
+	return r.pytest(ctx, checkRel, checkDir, r.sb.ProjectEnv(p.Name), python, tests)
 }
 
 func (r *Runner) exec(ctx context.Context, dir string, env []string, name string, args ...string) (out string, exitCode int, timedOut bool, dur time.Duration, err error) {
@@ -229,10 +260,14 @@ func (r *Runner) prepare(l *content.Lesson, srcRel string) (string, error) {
 // ---------- python ----------
 
 func (r *Runner) python(ctx context.Context, checkRel, dir string) (*Result, error) {
+	return r.pytest(ctx, checkRel, dir, nil, "python")
+}
+
+func (r *Runner) pytest(ctx context.Context, checkRel, dir string, env []string, python string, paths ...string) (*Result, error) {
 	const report = ".learnbox-report.xml"
-	out, code, timedOut, dur, err := r.exec(ctx, dir, nil,
-		"python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--color=no",
-		"--junitxml="+report, "-o", "junit_family=xunit1")
+	out, code, timedOut, dur, err := r.exec(ctx, dir, env,
+		python, append([]string{"-m", "pytest", "-q", "-p", "no:cacheprovider", "--color=no",
+			"--junitxml=" + report, "-o", "junit_family=xunit1"}, paths...)...)
 	if err != nil {
 		return nil, err
 	}
