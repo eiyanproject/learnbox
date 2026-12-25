@@ -13,9 +13,8 @@ hints:
 
 ## What you'll learn
 
-Real programs are made of objects. You need to know which method Java runs,
-what belongs to the class or to one object, and what happens when you pass an
-object to a method.
+Real programs are made of objects. You need to know which method Java runs, and what belongs to the class or to one
+object. You also need to know what happens when you pass an object to a method.
 
 After this lesson you can:
 

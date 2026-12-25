@@ -162,8 +162,8 @@ an `Integer` that may be `null` has this risk. So does
 var names = new ArrayList<String>();    // inferred as ArrayList<String>
 ```
 
-`var` (Java 10) lets the compiler work out the type of a local variable from the
-value you give it, so you do not write the type twice. This is **type
+`var` (Java 10) lets the compiler work out the type of a local variable from
+the value you give it. So you do not write the type twice. This is **type
 inference**, not dynamic typing. The type is fixed at compile time, as if you
 had written it. To assign a different type later is still an error.
 `var names = ...` in the preceding line *is* an `ArrayList<String>`. So

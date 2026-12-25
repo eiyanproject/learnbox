@@ -275,8 +275,8 @@ exhaustive. If nothing matches, it does nothing.
 Java has four loops. Each one repeats a block of code:
 
 - `for (int i = 0; i < n; i++) { ... }`, the classic counting loop: a start
-  (`int i = 0`), a condition checked before every round (`i < n`), and a step
-  run after every round (`i++`, add one to `i`).
+  (`int i = 0`), a condition checked before every round
+(`i < n`), and a step run after every round (`i++`).
 - `while (condition) { ... }`, which checks the condition before every round,
   so it may run zero times.
 - `do { ... } while (condition);`, which checks *after* every round, so it
@@ -400,10 +400,10 @@ through them.
 In `Flow.java`, write these methods:
 
 - `public static String grade(int score)` returns `"A"` for 90 or more, `"B"`
-  for 80 or more, `"C"` for 70 or more, `"D"` for 60 or more, and `"F"`
-  otherwise. So 90 is an `"A"` and 89 is a `"B"`.
-- `public static String dayType(int day)` returns `"weekday"` for 1 to 5,
-  `"weekend"` for 6 and 7, and `"invalid"` for anything else (such as 0 or 8).
+  for 80 or more, `"C"` for 70 or more and
+  `"D"` for 60 or more. Any lower score returns `"F"`. So 90 is an `"A"` and 89 is a `"B"`.
+- `public static String dayType(int day)` returns `"weekday"` for 1 to 5 and
+  `"weekend"` for 6 and 7. Anything else, such as 0 or 8, returns `"invalid"`.
   Write it as a switch.
 - `public static int firstMultiple(int[] values, int n)` returns the first
   value, in array order, that `n` divides exactly. It returns -1 if none does,

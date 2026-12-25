@@ -265,8 +265,7 @@ you must add your own lock around both. `ConcurrentHashMap` has `putIfAbsent`,
 read-add-write as one atomic step.
 
 `parallelStream()` gives a **parallel stream**, whose work is split across
-several threads automatically. It easily creates exactly this kind of shared
-access. That is why the tally exercise in this lesson uses one.
+several threads automatically. It often creates exactly this kind of shared access. That is why the tally exercise in this lesson uses one.
 
 ## Run
 

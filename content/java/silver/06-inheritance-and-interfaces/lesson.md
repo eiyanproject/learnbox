@@ -281,8 +281,8 @@ if (s instanceof Circle c) {    // pattern matching, Java 16+
 ```
 
 `instanceof` asks "is this object an instance of that class, or of a subclass of
-it?". The old way to use a `Shape` as a `Circle` was to test and then **cast**,
-which tells the compiler to treat it as the narrower type. The pattern form does
+it?". The old way to use a `Shape` as a `Circle` was to test and then **cast**. A cast
+tells the compiler to treat it as the narrower type. The pattern form does
 both:
 
 ```java

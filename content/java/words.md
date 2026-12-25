@@ -49,7 +49,7 @@ Words the Java lessons use again and again. Every lesson shows these meanings on
 | **mutable** | can be changed in place |
 | **generics** | types with a placeholder, such as `List<String>` |
 | **type parameter** | the placeholder in a generic type: the `T` in `List<T>` |
-| **wildcard** | the `?` in `List<?>`: some type, not known which |
+| **wildcard** | the `?` in `List<?>`: one specific type that the code does not know |
 | **type erasure** | the compiler removing generic types, so they are gone when the program runs |
 | **boxing**, **autoboxing** | wrapping an `int` in an `Integer` object |
 | **unboxing** | taking the `int` out of an `Integer` object |
@@ -60,7 +60,7 @@ Words the Java lessons use again and again. Every lesson shows these meanings on
 | **string pool** | a shared store of text literals, so equal literals are one object |
 | **exception** | an object describing a problem, thrown where the problem happens |
 | **checked exception** | an exception the compiler makes you catch or declare with `throws` |
-| **unchecked exception** | an exception you need not declare: a `RuntimeException` |
+| **unchecked exception** | an exception you need not declare: a `RuntimeException` or an `Error` |
 | **stack trace** | the report of the method calls that led to an exception |
 | **try-with-resources** | a `try` that closes files and connections for you |
 | **lambda** | a short function written in place: `s -> s.length()` |

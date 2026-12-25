@@ -30,7 +30,7 @@ class NumbersTest {
 
     @Test
     void narrowingDiscardsTheHighBits() {
-        // 2^32 + 7 truncated into an int is 7: the top bits are simply dropped.
+        // 2^32 + 7 truncated into an int is 7: the top bits are dropped.
         assertEquals(7, Numbers.narrow(4294967303L),
                 "narrow(4294967303L) should be 7: cast with (int), which drops the high bits");
     }
