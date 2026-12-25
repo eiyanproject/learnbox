@@ -1,7 +1,7 @@
 public class Account {
 
-    // Two constructors (chain one to the other), getters,
-    // deposit, withdraw and transferTo.
+    // Write two constructors (one calls the other with this(...)),
+    // the getters, deposit, withdraw and transferTo.
 
     public static void main(String[] args) {
     }

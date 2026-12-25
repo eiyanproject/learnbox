@@ -7,6 +7,7 @@ public class Shapes {
     }
 }
 
+// A default method gives every implementing class label().
 interface Named {
     String name();
 
@@ -15,6 +16,7 @@ interface Named {
     }
 }
 
+// describe() calls area() and name(), and the object's real type decides which run.
 abstract class Shape implements Named {
 
     public abstract double area();

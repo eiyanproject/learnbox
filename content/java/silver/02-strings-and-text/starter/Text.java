@@ -1,6 +1,6 @@
 public class Text {
 
-    // shout, reverse, sameContent, initials
+    // Write shout, reverse, sameContent and initials here.
 
     public static void main(String[] args) {
     }

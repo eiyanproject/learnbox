@@ -9,6 +9,7 @@ import java.util.List;
 
 public class Meta {
 
+    // RUNTIME retention, or reflection cannot see the annotation.
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.METHOD)
     public @interface Marked {

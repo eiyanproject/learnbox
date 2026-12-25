@@ -1,54 +1,73 @@
 ---
 title: Inheritance, overriding and interfaces
-summary: What a subclass may change, why the runtime type decides which method runs, and what an interface can hold now.
+summary: What a subclass may change, why the object's real type decides which method runs, and what an interface can contain now.
 order: 6
 files: [Shapes.java]
 run: javac Shapes.java && java Shapes
 hints:
-  - "Everything goes in Shapes.java: only ONE class per file may be public, so make Shape, Circle and Square package-private (no modifier) and keep `public class Shapes` as the holder."
-  - "`abstract class Shape` declares `public abstract double area();` and a concrete `describe()` that calls it - that call is the polymorphism the test checks."
-  - "An overriding method cannot be MORE private than the one it overrides, and @Override makes the compiler check you actually matched the signature."
-  - "`Named` is an interface with a `String name()` method; both shapes implement it, and a default method in the interface gives `label()` for free."
+  - "Put everything in Shapes.java. Only ONE class in a file may be public, so give Shape, Circle and Square no modifier. Keep `public class Shapes` as the public one."
+  - "`abstract class Shape` declares `public abstract double area();` and a `describe()` with a body that calls it. That call is the polymorphism that the test checks."
+  - "An overriding method cannot be MORE private than the method that it overrides. `@Override` makes the compiler check that you matched the signature."
+  - "`Named` is an interface with a `String name()` method. Both shapes implement it, and a default method in the interface gives them `label()`."
 ---
+
+## What you'll learn
+
+A drawing program has many kinds of shape that share some behaviour and differ
+in the rest. Inheritance and interfaces let you write the shared part once.
+
+After this lesson you can:
+
+- extend a class and write an abstract class;
+- override a method correctly and tell an override from an overload;
+- predict which method or field a variable of the parent type uses;
+- write an interface with a default method, and test a type with `instanceof`.
+
+Builds on: lesson 5, *Methods, overloading and objects* (constructors,
+references and overloading).
+
+This lesson covers inheritance and interfaces. It does not cover lambdas in
+depth (Gold lesson 3, *Lambdas and functional interfaces*) or exceptions
+(lesson 7, *Exceptions, finally and try-with-resources*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **inheritance** | a subclass gets a parent class's fields and methods, and can add or replace them |
-| **subclass** / **superclass** (parent) | the class that extends / the class it extends |
-| **"is a"** | the relationship inheritance means: a `Circle` is a `Shape` |
-| **"has a"** | holding another object in a field instead |
-| **composition** | building a class from objects it holds, rather than extending one |
-| **abstract class** | cannot be created with `new`; may declare methods without a body |
-| **abstract method** | declared without a body; a concrete subclass must supply it |
-| **concrete class** | one that can be instantiated: every method has a body |
+| **inheritance** | a subclass gets the fields and methods of a parent class, and can add to them or replace them |
+| **subclass** / **superclass** (parent) | the class that extends / the class that it extends |
+| **"is a"** | the relationship that inheritance means: a `Circle` is a `Shape` |
+| **"has a"** | keep another object in a field instead |
+| **composition** | build a class from objects that it holds, instead of extending one |
+| **abstract class** | cannot be made with `new`. It may declare methods without a body |
+| **abstract method** | a method declared without a body. A concrete subclass must write it |
+| **concrete class** | a class that you can make objects of: every method has a body |
 | **instantiate** | create an object of a class with `new` |
-| **single inheritance** | a class has exactly one parent; `Object` if you name none |
+| **single inheritance** | a class has exactly one parent, `Object` if you name none |
 | **Javadoc** | Java's official documentation pages, at docs.oracle.com |
-| **overriding** | a subclass giving its own version of an inherited method, same name and parameters |
-| **subtype** | a class that is a kind of another: `Circle` is a subtype of `Shape` |
-| **covariant return** | an override may return a subtype of the original's return type |
-| **checked exception** | one the compiler makes you handle or declare (Silver lesson 7) |
-| **overload** (by accident) | same name, different parameters: unrelated to the parent's method |
+| **overriding** | a subclass writes its own version of an inherited method, with the same name and parameters |
+| **subtype** | a class that is a kind of another class: `Circle` is a subtype of `Shape` |
+| **covariant return** | an override may return a subtype of the original return type |
+| **checked exception** | an exception that the compiler makes you handle or declare (Silver lesson 7) |
+| **overload** (by accident) | same name, different parameters. It has no link to the parent's method |
 | **polymorphism** | one variable type, many possible behaviours |
-| **declared type** vs **actual type** | the variable's type (what you may call) vs the object's class (what runs) |
-| **dynamic dispatch** | the JVM picks the method by the object's actual type, at run time |
-| **shadowing** a field | declaring a field with the same name in a subclass: two fields, chosen by declared type |
-| **interface** | a named set of methods a class promises to provide: a capability |
-| **implements** | declares that a class keeps an interface's promise |
-| **default method** | an interface method with a body, inherited by every implementing class |
+| **declared type** vs **actual type** | the type of the variable (what you may call) vs the class of the object (what runs) |
+| **dynamic dispatch** | the JVM picks the method from the actual type of the object, at run time |
+| **shadowing** a field | a subclass declares a field with the same name, so two fields exist |
+| **interface** | a named set of methods that a class promises to have: an ability |
+| **implements** | says that a class keeps the promise of an interface |
+| **default method** | an interface method with a body. Every class that implements the interface gets it |
 | **lambda** | a short way to write an object with one abstract method: `() -> s` (Gold lesson 3) |
-| **instance state** | fields belonging to each object; interfaces cannot have them |
-| **cast** | telling the compiler to treat an object as a narrower type |
+| **instance state** | the fields that belong to each object. Interfaces cannot have them |
+| **cast** | tell the compiler to treat an object as a narrower type |
 | **pattern matching** | `instanceof Circle c`: test and cast in one step |
-| **scope** | the part of the code where a name can be used |
+| **scope** | the part of the code where you can use a name |
 
 ### Commands (typed in the terminal)
 
@@ -83,19 +102,20 @@ again, with examples, where the lesson uses it.
 
 ---
 
-A drawing program has circles, squares and triangles. They share behaviour
-(every shape has an area and can describe itself) but each computes its area
-differently. **Inheritance** lets the shared parts live in one parent class
-while each subclass supplies its own version of what differs. Code can then
-handle "any shape" without knowing which one it has, and the right
-calculation still runs. This lesson covers the rules for that, and
-**interfaces**, Java's way of describing a capability that unrelated classes
+A drawing program has circles, squares and triangles. They share behaviour:
+every shape has an area and can describe itself. But each one calculates its
+area differently. **Inheritance** lets the shared parts live in one parent
+class, while each subclass writes its own version of the parts that differ.
+
+Code can then work with "any shape" without knowing which shape it has, and the
+right calculation still runs. This lesson covers the rules for this. It also
+covers **interfaces**, Java's way to describe an ability that unrelated classes
 can share.
 
 ## Extending a class
 
-`class Circle extends Shape` makes `Circle` a **subclass** of `Shape`: it
-inherits `Shape`'s fields and methods, and can add its own or replace
+`class Circle extends Shape` makes `Circle` a **subclass** of `Shape`. It
+inherits the fields and methods of `Shape`, and it can add its own or replace
 inherited ones.
 
 ```java
@@ -113,30 +133,37 @@ class Circle extends Shape {
 }
 ```
 
-(A sketch: `Circle`'s radius field and constructor are left out.)
+This is only a sketch: the radius field and constructor of `Circle` are left
+out.
 
-An **abstract** class cannot be instantiated and may declare methods with no
-body. It exists to be extended, and it may still hold state and concrete
-methods — which is the difference from an interface that matters most.
-`new Shape()` is a compile error (`Shape is abstract; cannot be
-instantiated`), which is right: a shape that is no particular shape has no
-area. A concrete subclass must give a body to every abstract method it
-inherits, or be declared `abstract` itself.
+You cannot **instantiate** an **abstract** class (create an object of it with
+`new`), and it may declare methods with no body. It exists so that other classes
+extend it. It may still hold state and concrete methods. This is the most
+important difference from an interface.
 
-`getClass().getSimpleName()` gives the name of the object's actual class,
-such as `"Circle"`, which is how one `describe()` written in the parent
-produces the right name for every subclass.
+`new Shape()` is a compile error (`Shape is abstract; cannot be instantiated`).
+This is correct: a shape that is no particular shape has no area. A concrete
+subclass must give a body to every abstract method that it inherits. If not, it
+must be declared `abstract` too.
+
+`getClass().getSimpleName()` gives the name of the actual class of the object,
+such as `"Circle"`. So one `describe()` method in the parent gives the right
+name for every subclass.
 
 ### When not to inherit
 
-Inheritance says "is a": a `Circle` *is a* `Shape`, so it can go anywhere a
-`Shape` is expected. A common mistake is to inherit just to reuse code. Say
-an `Order` needs a customer's name and address, so someone writes
-`class Order extends Customer`. It compiles, and `order.getAddress()` works.
-But now an order *is a* customer: it can be passed to any method expecting a
-`Customer`, it carries every customer method, including `setAddress`, and
-two orders from one customer are two separate customers whose addresses can
-drift apart. The honest relationship is "an order *has a* customer":
+Inheritance means "is a": a `Circle` *is a* `Shape`, so you can use it wherever a
+`Shape` is expected. A common mistake is to extend a class only to reuse its
+code. For example, an `Order` needs a customer's name and address, so someone
+writes `class Order extends Customer`. It compiles, and `order.getAddress()`
+works. But now an order *is a* customer, and this causes three problems:
+
+- you can pass it to any method that expects a `Customer`;
+- it has every customer method, including `setAddress`;
+- two orders from one customer are two separate customers, and their addresses
+  can become different.
+
+The correct relationship is "an order *has a* customer":
 
 ```java
 class Order {
@@ -146,41 +173,42 @@ class Order {
 }
 ```
 
-(A sketch.) Holding an object in a field rather than extending its class is
-called **composition**. Ask "is X really a kind of Y?" before writing
-`extends`; if the answer is "X *has* a Y", use a field.
+This is a sketch. To keep an object in a field, and not extend its class, is
+called **composition**. Before you write `extends`, ask "is X really a kind of
+Y?". If the answer is "X *has* a Y", use a field.
 
-You can see a class's real place in the hierarchy in its official
-documentation, the **Javadoc**: the page for `String` begins with
-`java.lang.Object` above `java.lang.String`, and lists every interface it
-implements. The pages are at docs.oracle.com, and reading them is a habit
-worth starting now.
+You can see where a class sits in the hierarchy in its official documentation,
+the **Javadoc**. The page for `String` shows `java.lang.Object` first, then
+`java.lang.String` under it, and lists every interface that `String` implements.
+The pages are at docs.oracle.com, and it is good to start reading them now.
 
-Java has **single inheritance**: one `extends`, any number of `implements`. A
-class has exactly one parent (`Object`, if you name none), which keeps the
-question "which version of this method runs?" simple to answer.
+Java has **single inheritance**: one `extends` and any number of `implements`. A
+class has exactly one parent (`Object`, if you name none). So it is always clear
+which version of a method runs.
 
 ## Overriding rules
 
-**Overriding** means a subclass providing its own version of a method it
-inherited. An override must have the same name and parameters, and:
+**Overriding** means that a subclass writes its own version of a method that it
+inherited. An override must have the same name and parameters, and it must
+follow three rules:
 
-- the return type must be the same or a **subtype** (covariant returns): if
-  the parent's method returns `Shape`, the child's may return `Circle`
-- access may widen but never narrow — `protected` can become `public`, not
-  `private`
-- it may not throw broader *checked* exceptions than the original (checked
-  exceptions are explained in the Exceptions lesson)
+- the return type must be the same or a **subtype**, called a **covariant
+  return**. If the parent method returns `Shape`, the child method may return
+  `Circle`.
+- access may become wider but never narrower. `protected` can become `public`,
+  not `private`.
+- it may not throw wider *checked* exceptions than the original (lesson 7
+  explains checked exceptions).
 
-All three rules come from one idea: code written against the parent must
-keep working when handed a child. If the parent promises a public method,
-the child cannot make it private; if the parent promises a `Shape`, getting a
-`Circle` is fine, because a circle is a shape.
+All three rules come from one idea. Code written for the parent must still work
+when it gets a child. If the parent has a public method, the child cannot make
+it private. If the parent promises a `Shape`, a `Circle` is fine, because a
+circle is a shape.
 
-`@Override` is optional and worth always writing: it turns "I thought I was
-overriding" into a compile error. A method that differs in parameters is an
-**overload**, quietly unrelated to the parent's, and that is one of the
-exam's favourite illusions.
+`@Override` is optional, but always write it. It turns "I thought I was
+overriding" into a compile error. A method with different parameters is an
+**overload**. It has no link to the parent method, and the exam often uses this
+to trick you.
 
 ## Polymorphism
 
@@ -189,28 +217,30 @@ Shape s = new Circle(2);
 s.area();          // Circle's area - decided at RUNTIME by the object's type
 ```
 
-A variable of a parent type can hold any subclass object, because a circle
-*is a* shape. **Polymorphism** ("many forms") is the result: one variable
-type, many possible behaviours.
+A variable of a parent type can hold any subclass object, because a circle *is
+a* shape. The result is **polymorphism** ("many forms"): one variable type,
+many possible behaviours.
 
-The variable's declared type decides what you may *call*; the object's actual
-type decides what *runs*. The first is checked by the compiler, which only
-knows the declared type; the second is decided by the JVM while the program
-runs, which knows the real object. That is **dynamic dispatch**, and it is why
-`describe()` in the parent can call `area()` and get the child's version.
+The declared type of the variable decides what you may *call*. The actual type
+of the object decides what *runs*. The compiler checks the first one, because it
+knows only the declared type. The JVM decides the second one while the program
+runs, because it knows the real object. This is **dynamic dispatch**. For this
+reason, `describe()` in the parent can call `area()` and get the child's
+version.
 
-Fields do not work this way. Fields are resolved by the declared type, at
-compile time, so declaring a field with the same name in a subclass
-(**shadowing** it) gives you two fields and a confusing bug: which one you
-see depends on the variable's type. The program below shows it.
+Fields do not work this way. Java finds a field from the declared type, at
+compile time. If a subclass declares a field with the same name, it
+**shadows** the parent's field. You then have two fields and a confusing bug:
+the variable's type decides which one you see. The last program in this lesson
+shows it.
 
 ## Interfaces
 
-An **interface** is a named set of methods that a class promises to
-provide: a capability, such as "can be named" or "can be compared", rather
-than a kind of thing. A class declares the promise with `implements`, and any
-number of unrelated classes can make it. Code can then accept "anything
-`Named`" without caring what else the object is.
+An **interface** is a named set of methods that a class promises to have. It is
+an ability, such as "can be named" or "can be compared", and not a kind of
+thing. A class makes the promise with `implements`, and many unrelated classes
+can make it. Code can then accept "anything `Named`" and does not care what else
+the object is.
 
 ```java
 interface Named {
@@ -221,27 +251,26 @@ interface Named {
 }
 ```
 
-Methods declared in an interface without a body are automatically `public`
-and `abstract`. That has a consequence the compiler enforces: the class's
-version must be `public` too, since an implementation may not narrow access.
-Writing `String name() { ... }` in the class, with no modifier, fails with
-`name() in Wk cannot implement name() in N` followed by
+An interface method without a body is automatically `public` and `abstract`. So
+the version in the class must be `public` too, because a class may not narrow
+access. If you write `String name() { ... }` in the class with no modifier, the
+compiler reports `name() in Wk cannot implement name() in N` and then
 `attempting to assign weaker access privileges; was public`.
 
-`() -> s` in the `of` method is a **lambda**, a short way of writing an
-object that implements an interface with one abstract method (the Gold
-section covers them). Here it is a `Named` whose `name()` returns `s`.
+`() -> s` in the `of` method is a **lambda**. It is a short way to write an
+object that implements an interface with one abstract method (the Gold section
+covers lambdas). Here it is a `Named` whose `name()` returns `s`.
 
-Since Java 8 an interface may have `default` methods (inherited, overridable)
-and `static` ones. Since Java 9, `private` helpers too. What it still cannot
-have is instance state — no fields except `public static final` constants.
-A `default` method is the interesting one: it gives every implementing class
-working behaviour for free, built on the abstract methods, so `label()` works
-on anything that provides `name()`.
+Since Java 8, an interface may have `default` methods (classes inherit them and
+may override them) and `static` methods. Since Java 9, it may also have
+`private` helper methods. It still cannot have instance state: its only fields
+are `public static final` constants. A `default` method is useful, because it
+gives every class that implements the interface working behaviour for free. It
+uses the abstract methods, so `label()` works on anything that has `name()`.
 
-A class implementing two interfaces with the same default method must override
-it, which is how Java allows multiple inheritance of *behaviour* without the
-ambiguity of multiple inheritance of *state*.
+A class that implements two interfaces with the same default method must
+override it. So Java allows multiple inheritance of *behaviour*, without the
+confusion of multiple inheritance of *state*.
 
 ## instanceof
 
@@ -251,10 +280,10 @@ if (s instanceof Circle c) {    // pattern matching, Java 16+
 }
 ```
 
-`instanceof` asks "is this object an instance of that class, or of a
-subclass of it?". The old way to use a `Shape` as a `Circle` was to test and
-then **cast**, telling the compiler to treat it as the narrower type; the
-pattern form does both:
+`instanceof` asks "is this object an instance of that class, or of a subclass of
+it?". The old way to use a `Shape` as a `Circle` was to test and then **cast**. A cast
+tells the compiler to treat it as the narrower type. The pattern form does
+both:
 
 ```java
 // before Java 16: test, then cast, repeating the type
@@ -264,13 +293,12 @@ if (s instanceof Circle) {
 }
 ```
 
-The pattern form tests and casts in one step, and `c` is only in scope where
-the test succeeded — which removes the cast that used to follow every
-`instanceof` and the `ClassCastException` when someone got it wrong. (A
-`ClassCastException` is the run-time error for casting an object to a class
-it is not an instance of.)
+The pattern form tests and casts in one step. `c` is in **scope** (usable) only
+where the test was true. So you do not need the extra cast, and you cannot get
+it wrong. A `ClassCastException` is the run-time error when you cast an object to
+a class that it is not an instance of.
 
-## Run
+## The rules in one program
 
 ```java
 public class Dispatch {
@@ -314,36 +342,50 @@ parent greet
 a Child, field child-field
 ```
 
-Line by line, with `p` declared as `Parent` but holding a `Child`:
+Here is what happens, with `p` declared as `Parent` but holding a `Child`:
 
-- `p.who()` runs `Child`'s override: methods follow the object.
-- `p.name` reads `Parent`'s field: fields follow the variable's type.
-- `p.greet("hi")` runs `Parent`'s `greet(Object)`. The compiler chose the
-  method from `Parent`, the declared type, and `Parent` has no
-  `greet(String)`. `Child`'s `greet(String)` has different parameters, so it
-  is an overload, not an override, and dispatch never considers it. With
-  `@Override` on it, the compiler would have said so.
-- `n.label()` runs the default method, which calls the lambda's `name()`.
-- Through `c`, typed as `Child`, the field read is `Child`'s.
+- `p.who()` runs the override in `Child`. Methods follow the object.
+- `p.name` reads the field in `Parent`. Fields follow the type of the variable.
+- `p.greet("hi")` runs `greet(Object)` in `Parent`. The compiler chose the
+  method from `Parent`, the declared type, and `Parent` has no `greet(String)`.
+- `greet(String)` in `Child` has different parameters, so it is an overload, not
+  an override. Dynamic dispatch never looks at it. With `@Override` on it, the
+  compiler would have said so.
+- `n.label()` runs the default method, which calls `name()` of the lambda.
+- Through `c`, typed as `Child`, the program reads the field in `Child`.
 
 ## Your turn
 
-In `Shapes.java` (all in one file: only `Shapes` is public, the others have no
-access modifier):
+In `Shapes.java`, put everything in one file. Only `Shapes` is public, and the
+others have no access modifier. Write:
 
-- `interface Named` with `String name()` and a `default String label()`
-  returning `"<"` + `name()` + `">"`, such as `"<circle>"`
+- `interface Named` with `String name()` and a `default String label()` that
+  returns `"<"` + `name()` + `">"`, such as `"<circle>"`;
 - `abstract class Shape implements Named` with `abstract double area()` and
-  `String describe()` returning `"<name> area=<area>"`, such as
-  `"square area=9.0"`. Because `Shape` implements `Named`, `describe()` can
-  call `name()`; an abstract class does not have to provide the body itself,
-  and each subclass does.
-- `class Circle extends Shape implements Named` — constructor takes the radius,
-  `name()` returns `"circle"`, area is `Math.PI * r * r`
-- `class Square extends Shape implements Named` — constructor takes the side,
-  `name()` returns `"square"`, area is side times side
-- `public class Shapes` with a `main`
+  `String describe()`. `describe()` returns `"<name> area=<area>"`, such as
+  `"square area=9.0"`;
+- `class Circle extends Shape implements Named`: the constructor takes the
+  radius, `name()` returns `"circle"`, and the area is `Math.PI * r * r`;
+- `class Square extends Shape implements Named`: the constructor takes the side,
+  `name()` returns `"square"`, and the area is side times side;
+- `public class Shapes` with a `main`.
 
-`name()` comes from an interface, so the implementations must be declared
-`public`. A test also checks that `Shape` really is abstract, and that a
-`Shape[]` can hold both kinds.
+`describe()` can call `name()` because `Shape` implements `Named`. An abstract
+class does not need to write `name()` itself, but each subclass does. `name()`
+comes from an interface, so declare it `public` in each subclass. The tests also
+check that `Shape` is abstract and that a `Shape[]` can hold both kinds.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- A subclass inherits from one parent. An abstract class cannot be created and
+  may have methods without a body.
+- An override has the same parameters and may not narrow access. `@Override`
+  catches an accidental overload.
+- Methods follow the object's type, and fields follow the variable's type.
+- An interface is a promise with optional default methods, and
+  `instanceof Circle c` tests and casts in one step.
+
+Next: lesson 7, *Exceptions, finally and try-with-resources*, handles failures.

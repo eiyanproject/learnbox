@@ -34,6 +34,7 @@ public class Concurrent {
         return shared;
     }
 
+    // incrementAndGet is atomic, so no update is lost.
     public static int safeCount(int threads, int perThread) {
         AtomicInteger count = new AtomicInteger();
         List<Thread> workers = new ArrayList<>();
@@ -56,6 +57,7 @@ public class Concurrent {
         return count.get();
     }
 
+    // invokeAll keeps task order; finally shuts the pool down.
     public static List<Integer> runAll(List<Callable<Integer>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(4);
         try {
@@ -69,6 +71,7 @@ public class Concurrent {
         }
     }
 
+    // merge on a ConcurrentHashMap is atomic, so parallel counting is safe.
     public static Map<String, Integer> concurrentTally(List<String> words) {
         Map<String, Integer> counts = new ConcurrentHashMap<>();
         words.parallelStream().forEach(w -> counts.merge(w, 1, Integer::sum));

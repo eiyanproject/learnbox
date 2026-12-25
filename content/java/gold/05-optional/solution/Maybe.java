@@ -4,6 +4,7 @@ import java.util.Optional;
 public class Maybe {
 
     public static Optional<String> find(Map<String, String> map, String key) {
+        // ofNullable turns the null of a missing key into an empty Optional.
         return Optional.ofNullable(map.get(key));
     }
 
@@ -11,6 +12,7 @@ public class Maybe {
         return find(map, key).map(String::length).orElse(-1);
     }
 
+    // filter drops a blank string; or() calls the supplier only when a is empty.
     public static Optional<String> firstNonBlank(Optional<String> a, Optional<String> b) {
         return a.filter(s -> !s.isBlank()).or(() -> b.filter(s -> !s.isBlank()));
     }

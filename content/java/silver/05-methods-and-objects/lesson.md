@@ -1,50 +1,69 @@
 ---
 title: Methods, overloading and objects
-summary: Overload resolution, static against instance, constructor chaining, and the fact that Java always passes by value.
+summary: How Java picks an overload, static against instance members, constructor chaining, and why Java always passes by value.
 order: 5
 files: [Account.java]
 run: javac Account.java && java Account
 hints:
-  - "Two constructors: `Account(String owner)` opens with a zero balance and should call `this(owner, 0)` rather than repeat the assignments."
-  - "`this(...)` must be the FIRST statement in a constructor, and only one constructor may call another that way."
-  - "`deposit` should reject a non-positive amount with IllegalArgumentException; `withdraw` should reject more than the balance."
-  - "`transferTo` moves money between two accounts: withdraw here, deposit there, and let the exceptions propagate if either refuses."
+  - "You need two constructors. `Account(String owner)` starts with a zero balance, so call `this(owner, 0)` and do not repeat the assignments."
+  - "`this(...)` must be the FIRST statement in a constructor. Use it in only one of your two constructors."
+  - "`deposit` should reject an amount that is zero or less with IllegalArgumentException. `withdraw` should also reject more than the balance."
+  - "`transferTo` moves money between two accounts: withdraw here, then deposit there. If either one refuses, let the exception pass to the caller."
 ---
+
+## What you'll learn
+
+Real programs are made of objects. You need to know which method Java runs, and what belongs to the class or to one
+object. You also need to know what happens when you pass an object to a method.
+
+After this lesson you can:
+
+- predict which overloaded method a call runs;
+- tell `static` members from instance members;
+- write constructors and chain them with `this(...)`;
+- explain why a method can change an object but cannot replace the caller's
+  variable.
+
+Builds on: lesson 1, *Primitives, casting and operator traps* (widening), and
+lesson 4, *Arrays, multidimensional arrays and varargs*.
+
+This lesson covers methods, constructors and passing values. It does not cover
+inheritance (lesson 6, *Inheritance, overriding and interfaces*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **object** | a value that bundles data (fields) with the code that works on it (methods) |
-| **class** | the blueprint objects are made from |
-| **field** | a variable belonging to a class or to each object |
-| **method** | a named block of code belonging to a class |
-| **parameter list** | the types of a method's parameters, in order |
+| **object** | a value that holds data (fields) together with the code that works on it (methods) |
+| **class** | the design that objects are made from |
+| **field** | a variable that belongs to a class or to each object |
+| **method** | a named block of code that belongs to a class |
+| **parameter list** | the types of the parameters of a method, in order |
 | **overloading** | several methods with one name and different parameter lists |
-| **signature** | a method's name plus its parameter types; the return type is not part of it |
-| **overload resolution** | the compiler's choice: exact match, then widening, then boxing, then varargs |
-| **boxing** / **unboxing** | wrapping a primitive in its object type (`int` to `Integer`) / unwrapping it |
-| **wrapper class** | the object type of a primitive: `Integer`, `Double`, `Boolean`... |
+| **signature** | the name of a method and its parameter types. The return type is not part of it |
+| **overload resolution** | how the compiler picks: exact match, then widening, then boxing, then varargs |
+| **boxing** / **unboxing** | wrap a primitive in its object type (`int` to `Integer`) / take it out again |
+| **wrapper class** | the object type of a primitive: `Integer`, `Double`, `Boolean` and so on |
 | **static member** | belongs to the class: one shared copy, used as `Account.count` |
 | **instance member** | belongs to each object: every account has its own `balance` |
-| **`this`** | the object the current method was called on |
+| **`this`** | the object that the current method was called on |
 | **static context** | inside a static method, where there is no `this` |
-| **constructor** | code that runs on `new` to set up the fields; the class's name and no return type |
-| **default constructor** | the free no-argument constructor, given only if you write none |
-| **constructor chaining** | one constructor calling another with `this(...)`, as its first statement |
-| **`super(...)`** | calls the parent class's constructor |
-| **class hierarchy** | a class, its parent, the parent's parent, up to `Object` |
-| **reference** | in effect an object's address; an object variable holds one, not the object |
-| **pass by value** | a method gets a copy of each argument; for objects, a copy of the reference |
-| **mutate** vs **repoint** | change the shared object vs make the local copy refer to another one |
-| **nested class** | a class declared inside another; `static` means no outer object is needed |
-| **propagate** | an exception passing on to the caller because nothing caught it |
+| **constructor** | code that runs on `new` to set up the fields. It has the name of the class and no return type |
+| **default constructor** | the constructor without arguments that Java gives you only if you write none |
+| **constructor chaining** | one constructor calls another with `this(...)`, as its first statement |
+| **`super(...)`** | calls the constructor of the parent class |
+| **class hierarchy** | a class, its parent, the parent of the parent, up to `Object` |
+| **reference** | a link to an object. An object variable holds the link, not the object |
+| **pass by value** | a method gets a copy of each argument. For objects, it is a copy of the reference |
+| **mutate** vs **repoint** | change the shared object, or make the local copy refer to another object |
+| **nested class** | a class declared inside another class. `static` means it needs no outer object |
+| **propagate** | an exception passes on to the caller because nothing caught it |
 
 ### Commands (typed in the terminal)
 
@@ -77,20 +96,18 @@ again, with examples, where the lesson uses it.
 
 ---
 
-An object bundles data (its **fields**) with the code that works on it (its
-**methods**), and a class is the blueprint objects are made from. This lesson
-covers how methods are chosen when several share a name, the difference
-between what belongs to the class and what belongs to each object, how
-objects are set up by constructors, and what really happens when you pass an
-object to a method, which is the subject of one of Java's most persistent
-myths.
+An object holds data (its **fields**) together with the code that works on it
+(its **methods**). A class is the design that objects are made from. This lesson
+shows how Java picks a method when several share a name. It shows what belongs
+to the class and what belongs to each object. It also shows how constructors set
+up objects, and what happens when you pass an object to a method. Many people
+believe a wrong idea about that last point.
 
 ## Overloading
 
 Several methods can share a name if their **parameter lists** differ. This is
-**overloading**, and it lets one name cover what is conceptually one
-operation on different kinds of input, as `System.out.println` does for
-numbers, strings and everything else:
+called **overloading**. It lets one name cover one kind of job on different
+kinds of input. `System.out.println` does this for numbers, strings and more:
 
 ```java
 int add(int a, int b)
@@ -98,46 +115,45 @@ double add(double a, double b)
 int add(int... values)
 ```
 
-(Method headers only.) The compiler picks one from the argument types, at
-compile time: `add(1, 2)` and `add(1.5, 2.5)` call different methods. The
-name plus the parameter types is the method's **signature**, and signatures
-must be unique within a class. Two rules matter:
+These are only method headers. The compiler picks a method from the types of
+the arguments, at compile time. So `add(1, 2)` and `add(1.5, 2.5)` call
+different methods. The name and the parameter types form the method's
+**signature**. Each signature must be unique in a class. Two rules matter:
 
-- **The return type is not part of the signature.** Two methods differing only
-  in return type do not compile.
-- **Resolution prefers the most specific match**, and tries in order: exact
-  match, then widening, then boxing, then varargs. So `add(1, 2)` picks the
-  `int` version, and varargs is the last resort — which is why adding a varargs
-  overload rarely breaks existing calls.
+- **The return type is not part of the signature.** Two methods that differ only
+  in their return type do not compile.
+- **Java prefers the most specific match.** It tries, in order: exact match,
+  widening, boxing, and then varargs. So `add(1, 2)` picks the `int` version.
+  Varargs comes last, so a new varargs overload rarely breaks existing calls.
 
-**Boxing** is Java automatically wrapping a primitive in its matching object
-type: an `int` becomes an `Integer`, a `double` a `Double`. Each primitive
-has such a **wrapper class**, which is how primitives can go into
-collections, since collections only hold objects. Unwrapping again is
-**unboxing**. The order above says that, given an `int`, Java would rather
-widen it to `long` than box it to `Integer`, which the program at the end of
-this lesson shows.
+**Boxing** means that Java wraps a primitive in its object type. An `int`
+becomes an `Integer`, and a `double` becomes a `Double`. Each primitive has such
+a **wrapper class**. Collections hold only objects, so wrappers let you put
+primitives into them. The opposite step is **unboxing**. The order in the rules
+means that for an `int`, Java prefers widening to `long` over boxing to
+`Integer`. The last program in this lesson shows this.
 
-## static against instance
+## static and instance members
 
-`static` belongs to the class; instance members belong to an object.
+A `static` member belongs to the class. An **instance member** belongs to one
+object.
 
 ```java
 static int count;         // one, shared
 private double balance;   // one per account
 ```
 
-(Two field declarations.) Every `Account` object gets its own `balance`,
-but there is only one `count`, stored on the class, however many accounts
-exist. A static field is reached through the class name, `Account.count`, and
-a static method is called the same way, `Math.max(1, 2)`, without creating an
-object.
+These are two field declarations. Every `Account` object gets its own
+`balance`. There is only one `count`, stored on the class, no matter how many
+accounts exist. You reach a static field through the class name,
+`Account.count`. You call a static method the same way, `Math.max(1, 2)`,
+without creating an object.
 
-A static method cannot use `this` and cannot touch instance fields, because
-there is no instance: `this` means "the object this method was called on",
-and a static method was not called on one. The error — "non-static variable
-cannot be referenced from a static context" — means exactly that, and it is
-what `main` hits when someone tries to use a field from it:
+A static method cannot use `this` and cannot use instance fields, because there
+is no object. `this` means "the object that this method was called on", and a
+static method was not called on one. The error "non-static variable cannot be
+referenced from a static context" says exactly this. You get it when `main`
+tries to use a field:
 
 ```text
 St.java:4: error: non-static variable count cannot be referenced from a static context
@@ -145,18 +161,20 @@ St.java:4: error: non-static variable count cannot be referenced from a static c
     ^
 ```
 
-The fix is either to make the field static, or to create an object
-(`new St()`) and use the field through it.
+To fix it, make the field static, or create an object (`new St()`) and use the
+field through it.
 
 ## Constructors
 
-A **constructor** is the code that runs when an object is created with
-`new`, to give its fields their starting values. It has the class's name and
-no return type, not even `void` (a "constructor" with `void` is an ordinary
-method that happens to share the name, and never runs on `new`). If you write
-none, Java gives you a no-argument default — **but only if you write none at
-all**. Add any constructor and the free one disappears, which breaks
-`new Thing()` in a way that reads like a bug:
+A **constructor** is the code that runs when you create an object with `new`.
+It gives the fields their starting values. It has the name of the class and no
+return type, not even `void`. A "constructor" with `void` is really an ordinary
+method with the same name, and it never runs on `new`.
+
+If you write no constructor, Java gives you a default constructor without
+arguments. It does this **only if you write no constructor at all**. When you
+add any constructor, the free one disappears. Then `new Thing()` fails, and the
+error can look like a bug in Java:
 
 ```text
 error: constructor St in class St cannot be applied to given types;
@@ -166,11 +184,11 @@ error: constructor St in class St cannot be applied to given types;
   found:    no arguments
 ```
 
-The class only has `St(int x)` now, so a call with no arguments has nothing
-to match. Write the no-argument constructor yourself if you still want one.
+The class now has only `St(int x)`, so a call without arguments has no match.
+If you still want one, write the constructor without arguments yourself.
 
-A class can have several constructors, overloaded like methods. Chain them
-with `this(...)` to keep the logic in one place:
+A class can have several constructors, overloaded like methods. Use `this(...)`
+to chain them and keep the logic in one place:
 
 ```java
 public Account(String owner) {
@@ -178,33 +196,32 @@ public Account(String owner) {
 }
 ```
 
-`this(owner, 0)` runs the two-argument constructor with a balance of 0, so the
-assignments and any checks are written once, there, rather than copied into
-every constructor.
+`this(owner, 0)` runs the constructor with two arguments, with a balance of 0.
+So you write the assignments and checks once, not in every constructor.
 
-`this(...)` calls a sibling constructor; `super(...)` calls the parent's. A
-constructor can use one or the other, first, never both. If it uses neither,
-Java inserts a call to the parent's no-argument constructor, `super()`, for
-you; every object is built from the top of its class hierarchy down.
+`this(...)` calls another constructor of the same class. `super(...)` calls a
+constructor of the parent. A constructor can use one of them, as its first
+statement, but never both. If it uses neither, Java adds a call to `super()`
+for you. So Java builds every object from the top of its class hierarchy down.
 
-## Pass by value, always
+## Java always passes by value
 
-First, what a variable of an object type actually holds. Take one statement
-apart:
+First, see what a variable of an object type really holds. Look at the three
+parts of this statement:
 
 ```java
 Account acc = new Account("ada");
 ```
 
-- `Account acc` declares a variable named `acc` that can refer to an
-  `Account`. On its own, it refers to nothing yet.
-- `new Account("ada")` creates a new object, running the constructor with
-  `"ada"`, and produces a **reference** to it: in effect, the object's address.
+- `Account acc` declares a variable called `acc` that can refer to an
+  `Account`. At this point it refers to nothing.
+- `new Account("ada")` creates a new object and runs the constructor with
+  `"ada"`. It gives a **reference** to the object, a link to it.
 - `=` copies that reference into `acc`.
 
-So `acc` does not contain the account; it contains directions to it. A
-primitive variable is different: it contains the value itself, and
-assignment copies the value:
+So `acc` does not contain the account. It contains a link to it. A primitive
+variable is different: it contains the value itself, and assignment copies the
+value:
 
 ```java
 public class Copies {
@@ -227,30 +244,29 @@ public class Copies {
 hi! hi!
 ```
 
-Changing `second` left `first` alone, because each holds its own number.
-Appending through `b` changed what `a` sees too, because both hold the same
-reference. Keep that picture in mind for what follows.
+When the program changed `second`, `first` stayed the same, because each
+variable holds its own number. When it appended through `b`, `a` saw the change
+too, because both hold the same reference. Remember this picture.
 
-**Pass by value** means a method receives a *copy* of each argument, so
-assigning a new value to a parameter cannot affect the caller's variable.
-Java passes everything by value. For a primitive, the number itself is
-copied. For an object, the variable never held the object, only a reference
-to it, so the **reference** is copied, and the method gets a second reference
-to the same object:
+**Pass by value** means that a method gets a *copy* of each argument. So a new
+value given to a parameter cannot change the caller's variable. Java passes
+everything by value. For a primitive, Java copies the number. For an object, the
+variable holds only a reference, so Java copies the **reference**. The method
+gets a second reference to the same object:
 
 ```java
 void rename(Account a) { a.setOwner("x"); }   // caller sees the change
 void replace(Account a) { a = new Account(); } // caller sees nothing
 ```
 
-The first mutates the object both references point at. The second repoints the
-local copy and the caller's reference is untouched. Picture two labels tied to
-one box: through either label you can change what is in the box, but moving
-your own label to another box does nothing to the other label. "Java is pass
-by reference" is a persistent myth; the exam tests the difference above
-directly.
+The first method changes the object that both references point at. The second
+one points its local copy at a new object, and the caller's reference stays the
+same. Think of two labels tied to one box. Through either label you can change
+what is in the box. If you move your label to another box, the other label does
+not move. Some people say "Java is pass by reference", but that is wrong. The
+exam tests this difference directly.
 
-## Run
+## The rules in one program
 
 ```java
 public class Methods {
@@ -284,34 +300,55 @@ x
 x
 ```
 
-`pick(5)` passes an `int`. No `pick(int)` exists, so Java looks for a
-widening first and finds `pick(long)`, before it would consider boxing to
-`Integer`. `pick(Integer.valueOf(5))` passes an `Integer` already, an exact
-match. `pick()` has no arguments, and only varargs accepts none. Then
-`rename` changed the shared object, so `acc.owner` is `x`, and `replace`
-changed only its own copy of the reference, so `acc.owner` is still `x`.
+Here is what each call shows:
 
-(`static class Account` is a class declared inside another, a **nested
-class**; `static` here means it does not need an instance of `Methods` to
-exist. It keeps the example in one file.)
+1. `pick(5)` passes an `int`. No `pick(int)` exists, so Java tries widening
+   first. It finds `pick(long)` before it considers boxing to `Integer`.
+2. `pick(Integer.valueOf(5))` passes an `Integer`, an exact match.
+3. `pick()` has no arguments, and only varargs accepts none.
+4. `rename` changed the shared object, so `acc.owner` is `x`.
+5. `replace` changed only its own copy of the reference, so `acc.owner` is
+   still `x`.
+
+`static class Account` is a class declared inside another class, a **nested
+class**. Here `static` means that it does not need an object of `Methods` to
+exist. The nesting keeps the example in one file.
 
 ## Your turn
 
-In `Account.java`:
+In `Account.java`, write:
 
-- `private final String owner` and `private double balance`
-- `Account(String owner, double balance)` and `Account(String owner)` which
-  chains to it with a balance of 0
-- `getOwner()`, `getBalance()`
-- `deposit(double)` — adds to the balance; `IllegalArgumentException` if the
-  amount is not positive (zero or less)
-- `withdraw(double)` — subtracts from the balance; `IllegalArgumentException`
-  if the amount is not positive or is more than the balance. A rejected
-  withdrawal leaves the balance unchanged, so check before you subtract.
-- `transferTo(Account other, double amount)` — moves the amount from this
-  account to `other`. If the withdrawal is refused, the exception passes
-  through and *neither* account changes, which happens naturally if you
-  withdraw first and deposit second.
+- the fields `private final String owner` and `private double balance`;
+- the constructors `Account(String owner, double balance)` and
+  `Account(String owner)`, where the second one chains to the first with a
+  balance of 0;
+- the methods `getOwner()` and `getBalance()`;
+- `deposit(double)`, which adds to the balance. It throws
+  `IllegalArgumentException` if the amount is zero or less.
+- `withdraw(double)`, which subtracts from the balance. It throws
+  `IllegalArgumentException` if the amount is zero or less, or more than the
+  balance. A rejected withdrawal leaves the balance the same, so check before
+  you subtract.
+- `transferTo(Account other, double amount)`, which moves the amount from this
+  account to `other`. If the withdrawal is refused, the exception passes to the
+  caller and *neither* account changes. To get this, withdraw first and deposit
+  second.
 
-`throw new IllegalArgumentException("amount must be positive");` is how to
-reject a value; the Exceptions lesson covers it in full.
+To reject a value, write
+`throw new IllegalArgumentException("amount must be positive");`. Lesson 7,
+*Exceptions, finally and try-with-resources*, covers exceptions.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- Java picks an overload by exact match, then widening, boxing and varargs.
+- `static` members belong to the class, and a static method has no `this`.
+- A constructor has no return type, and `this(...)` must be its first
+  statement.
+- Java passes a copy of each value, so a method can change a shared object but
+  cannot replace the caller's variable.
+
+Next: lesson 6, *Inheritance, overriding and interfaces*, builds classes on
+other classes.

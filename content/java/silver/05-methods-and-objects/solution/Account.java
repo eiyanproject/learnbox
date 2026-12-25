@@ -8,6 +8,7 @@ public class Account {
         this.balance = balance;
     }
 
+    // this(...) reuses the first constructor.
     public Account(String owner) {
         this(owner, 0);
     }
@@ -27,6 +28,7 @@ public class Account {
         balance += amount;
     }
 
+    // Check before subtracting, so a rejected call changes nothing.
     public void withdraw(double amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("withdrawal must be positive");
@@ -37,6 +39,7 @@ public class Account {
         balance -= amount;
     }
 
+    // Withdraw first: if it throws, nothing is deposited.
     public void transferTo(Account other, double amount) {
         withdraw(amount);
         other.deposit(amount);

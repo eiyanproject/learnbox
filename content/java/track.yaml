@@ -15,7 +15,7 @@ sections:
   - id: silver-exam
     xp: 100
     title: Silver - Practice exam
-    description: Four cumulative papers over the Silver objectives, built around the traps the real paper uses.
+    description: Four papers that mix all the Silver topics, with the traps the real exam uses.
   - id: gold
     xp: 100
     title: Gold
@@ -23,12 +23,12 @@ sections:
   - id: gold-exam
     xp: 150
     title: Gold - Practice exam
-    description: Three cumulative papers over the Gold objectives.
+    description: Three papers that mix all the Gold topics.
   - id: applied
     xp: 150
     title: Applied
-    description: Building things rather than covering objectives - modelling a domain, a service behind an interface, tests you can refactor under, and a command line tool.
+    description: Building real programs - modelling data with types, a service behind an interface, tests that let you change code safely, and a command line tool.
   - id: arena
     title: Arena
     arena: true
-    description: "Timed challenges against the clock. Rounds, then the boss."
+    description: "Challenges against the clock. Finish the rounds, then face the boss."

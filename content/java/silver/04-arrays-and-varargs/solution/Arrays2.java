@@ -1,5 +1,6 @@
 public class Arrays2 {
 
+    // values is an int[]. With no arguments it is empty, so the total is 0.
     public static int sum(int... values) {
         int total = 0;
         for (int v : values) {
@@ -8,6 +9,7 @@ public class Arrays2 {
         return total;
     }
 
+    // Start from the first element, not 0, so negative values work.
     public static int largest(int[] values) {
         if (values.length == 0) {
             throw new IllegalArgumentException("no largest element of an empty array");
@@ -21,6 +23,7 @@ public class Arrays2 {
         return best;
     }
 
+    // An array cannot grow, so count first and then fill.
     public static int[] copyWithout(int[] values, int unwanted) {
         int keep = 0;
         for (int v : values) {
@@ -38,6 +41,7 @@ public class Arrays2 {
         return out;
     }
 
+    // new int[rows][cols] makes a separate array for each row.
     public static int[][] grid(int rows, int cols) {
         int[][] out = new int[rows][cols];
         for (int r = 0; r < rows; r++) {

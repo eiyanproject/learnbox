@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 public class GoldPaper3 {
 
     public static long parallelSum(List<Integer> values) {
-        // No shared mutable state, so parallelism is safe by construction.
+        // The threads share no data that changes, so the parallel sum is safe.
         return values.parallelStream().mapToLong(Integer::longValue).sum();
     }
 

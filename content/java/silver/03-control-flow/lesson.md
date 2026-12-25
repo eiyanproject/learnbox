@@ -1,21 +1,40 @@
 ---
 title: Control flow and switch
-summary: if and the ternary, the switch statement's fall-through, the switch expression that fixed it, and loop control with labels.
+summary: if and the ternary operator, the fall-through of the old switch statement, the switch expression that fixes it, and loop control with labels.
 order: 3
 files: [Flow.java]
 run: javac Flow.java && java Flow
 hints:
-  - "`grade` is a ladder of if/else. Check the highest boundary first, or every score falls into the first branch that matches loosely."
-  - "`dayType` is the switch: use an arrow switch expression (`case SATURDAY, SUNDAY -> \"weekend\";`) and you cannot fall through by accident."
-  - "`firstMultiple` returns the first value in the array divisible by n, or -1. A plain loop with an early `return` is the clearest form."
-  - "`countdown` builds \"3,2,1\" - append the separator between items, not after each, or you get a trailing comma."
+  - "`grade` is a chain of if/else. Check the highest boundary first, or a high score matches a lower branch first."
+  - "`dayType` is a switch. Use an arrow switch expression, such as `case SATURDAY, SUNDAY -> \"weekend\";`. It cannot fall through by accident."
+  - "`firstMultiple` returns the first value in the array that n divides, or -1. A plain loop with an early `return` is the clearest form."
+  - "`countdown` builds \"3,2,1\". Add the separator between items, not after each one, or you get a comma at the end."
 ---
+
+## What you'll learn
+
+A program that runs the same lines every time cannot react to anything. You
+need to choose between branches and repeat work, and two of Java's tools for
+this have exam traps.
+
+After this lesson you can:
+
+- choose a branch with `if`, the ternary operator and an if/else chain;
+- trace the old `switch` statement and write a switch expression;
+- repeat work with the four Java loops;
+- leave loops with `break`, `continue` and labels.
+
+Builds on: lesson 1, *Primitives, casting and operator traps* (`boolean` and
+integer division).
+
+This lesson covers choices and loops. It does not cover arrays in detail
+(lesson 4, *Arrays, multidimensional arrays and varargs*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -23,32 +42,32 @@ again, with examples, where the lesson uses it.
 |---|---|
 | **control flow** | how a program chooses which lines run, and how often |
 | **condition** | a `boolean` expression that decides a branch or a loop |
-| **branch** | one of the paths an `if` or a `switch` can take |
-| **block** | statements in curly braces `{ }`, run together |
-| **statement** vs **expression** | does something vs produces a value; `if` is a statement, the ternary an expression |
-| **ternary operator** | `condition ? a : b`: `a` if true, otherwise `b` |
-| **if/else ladder** | a chain of `else if`s; the first true one runs, so order matters |
-| **truthiness** | treating 0 or empty as false; Java has none, conditions must be `boolean` |
+| **branch** | one of the paths that an `if` or a `switch` can take |
+| **block** | statements in curly braces `{ }` that run together |
+| **statement** vs **expression** | a statement does something, and an expression gives a value. `if` is a statement, the ternary operator an expression |
+| **ternary operator** | `condition ? a : b` gives `a` if true, otherwise `b` |
+| **if/else ladder** | a chain of `else if` branches. The first true one runs, so order matters |
+| **truthiness** | treating 0 or empty as false. Java does not do this: a condition must be `boolean` |
 | **`switch`** | compares one value with a list of constant `case` labels |
-| **`case` label** | a value to match; only a place to start running |
+| **`case` label** | a value to match. It only marks where running starts |
 | **`default`** | where a switch goes when no case matches |
 | **fall-through** | in the old switch, running on past the next label until a `break` |
-| **switch expression** | the arrow form (Java 14+): produces a value and never falls through |
+| **switch expression** | the arrow form (Java 14 and later). It gives a value and never falls through |
 | **arm** | one `case ... ->` line of a switch expression |
 | **`yield`** | gives the value of a block arm in a switch expression |
-| **exhaustive** | covers every possible value; a switch expression must be |
+| **exhaustive** | covers every possible value. A switch expression must be exhaustive |
 | **enum** | a type with a fixed list of named constants, such as `DayOfWeek` |
 | **loop** | code that repeats |
-| **iteration** (round) | one run of a loop's body |
+| **iteration** (round) | one run of the body of a loop |
 | **classic `for`** | start, condition, step: `for (int i = 0; i < n; i++)` |
 | **`while`** | checks first, so it may run zero times |
 | **`do-while`** | checks after, so it always runs at least once |
-| **enhanced `for`** | `for (String s : items)`: each element in turn, without its index |
-| **trace table** | a table with a row each time the condition is checked, to follow a loop by hand |
+| **enhanced `for`** | `for (String s : items)` takes each element in turn, without its index |
+| **trace table** | a table with a row for each check of the condition, to follow a loop by hand |
 | **`break`** / **`continue`** | leave the loop / skip to the next round |
-| **label** | a name and colon in front of a loop, so `break outer` leaves the outer one |
-| **flag variable** | a `boolean` set to remember that something happened |
-| **separator** | the comma between items; put it between, not after each |
+| **label** | a name and a colon before a loop, so `break outer` leaves the outer loop |
+| **flag variable** | a `boolean` that you set to remember that something happened |
+| **separator** | the comma between items. Put it between them, not after each one |
 
 ### Commands (typed in the terminal)
 
@@ -84,23 +103,24 @@ again, with examples, where the lesson uses it.
 ---
 
 A program that always runs the same lines in the same order cannot react to
-anything. **Control flow** is how it chooses: run this block only if a
-condition holds, pick one of several branches by value, repeat until done.
-Java's tools for this look like C's, but two of them, `switch` and the label
-on a loop, have behaviour the exam tests in detail, and the newer switch
-*expression* fixes a decades-old trap of the older form.
+anything. **Control flow** is how it chooses: run a block only if a condition is
+true, pick a branch by a value, or repeat until the work is done. Java's tools
+look like C's. The exam tests two of them in detail: `switch` and the label on
+a loop. The newer switch *expression* fixes an old trap of the older form.
+
+## if and the ternary operator
 
 ## if, and the ternary
 
 `if (condition) { ... } else { ... }` runs one block or the other. The
-**ternary** operator, `condition ? a : b`, is the same choice in a form that
-produces a value: `a` if the condition is true, otherwise `b`:
+**ternary operator**, `condition ? a : b`, makes the same choice but gives a
+value: `a` if the condition is true, otherwise `b`:
 
 ```java
 String label = score >= 50 ? "pass" : "fail";
 ```
 
-(A fragment: `score` is an `int` defined elsewhere.) This does the same as:
+This fragment uses `score`, an `int` defined somewhere else. It does the same as:
 
 ```java
 String label;
@@ -111,17 +131,17 @@ if (score >= 50) {
 }
 ```
 
-The ternary is an **expression**: it produces a value. `if` is a statement and
-does not. That distinction is why the ternary can go inside a method call,
-as in `System.out.println(n > 0 ? "positive" : "not positive")`, and `if`
-cannot.
+The ternary operator is an **expression**, so it produces a value. `if` is a
+**statement** and does not. For this reason, the ternary operator can go inside
+a method call, as in `System.out.println(n > 0 ? "positive" : "not positive")`.
+`if` cannot go there.
 
 ### The order of an if/else ladder is the logic
 
-An `if` / `else if` chain runs the **first** branch whose condition is true
-and skips the rest. That makes the order of the conditions part of the
-meaning. Here is a grading ladder with the checks written in the "natural"
-order, lowest first, run on three scores:
+An `if` / `else if` chain, also called an **if/else ladder**, runs the
+**first** branch whose condition is true and skips the rest. So the order of
+the conditions is part of the meaning. The following grading chain checks the
+lowest score first. It runs on three scores:
 
 ```java
 public class Ladder {
@@ -150,26 +170,26 @@ pass
 fail
 ```
 
-95 is at least 50, so the first branch matches and the other two are never
-looked at. Every score from 50 up is a "pass". The fix is to test the most
-demanding condition first: `>= 90`, then `>= 70`, then `>= 50`. Then each
-later branch may safely assume the earlier ones failed: by the time
-`>= 70` is checked, the score is already known to be below 90. This
-lesson's `grade` exercise has exactly this shape.
+95 is at least 50, so the first branch matches, and Java never looks at the
+other two. Every score from 50 up is a "pass". To fix it, test the highest
+boundary first: `>= 90`, then `>= 70`, then `>= 50`. Each later branch can then
+assume that the earlier ones failed. When Java checks `>= 70`, it already knows
+that the score is below 90. The `grade` exercise in this lesson has this shape.
 
-Java requires a `boolean` in every condition. There is no **truthiness**
-(treating 0, empty strings or null as false, as Python and JavaScript do):
-`if (1)` does not compile, and `if (x = 5)` — the classic accidental
-assignment — does not compile either unless `x` is a boolean. Both fail with
-`incompatible types: int cannot be converted to boolean`. The type system
-removes a whole family of C bugs.
+Every condition in Java must be a `boolean`. Java has no **truthiness**: it does
+not treat 0, empty strings or null as false, as Python and JavaScript do. So
+`if (1)` does not compile. `if (x = 5)`, a common mistake with `=` in place of
+`==`, does not compile either, unless `x` is a boolean. Both fail with
+`incompatible types: int cannot be converted to boolean`. This rule removes a
+whole family of bugs that C has.
 
 ## switch: the old form fell through
 
-A `switch` compares one value against a list of constants, the `case`
-labels, and jumps to the one that matches. `default` is where it goes if none
-do. It works on `int` and the smaller integer types, `char`, `String` and
-enums (and, since Java 21, on objects by type, which is beyond this lesson).
+A `switch` compares one value with a list of constants, called the `case`
+labels, and jumps to the label that matches. It goes to `default` if none
+match. It works on `int` and the smaller integer types, `char`, `String` and
+enums. Since Java 21 it also works on objects by type, which this lesson does
+not cover.
 
 ```java
 switch (day) {
@@ -182,20 +202,20 @@ switch (day) {
 }
 ```
 
-A `case` label is only a place to *start*. Once Java jumps there, it runs
-every line below it, straight through the following labels, until it meets a
-`break` (or the end of the `switch`). That is **fall-through**. Here, day 6
-jumps to `case 6:`, finds no code there, falls into `case 7:`'s lines, sets
-"weekend", and the `break` stops it before `default`.
+A `case` label only marks where to *start*. After Java jumps there, it runs
+every line that follows, past the next labels, until it reaches a `break` or
+the end of the `switch`. This is called **fall-through**. Here, day 6 jumps to
+`case 6:`, finds no code there, and falls into the lines of `case 7:`. These
+lines set "weekend", and the `break` stops it before `default`.
 
-Fall-through is deliberate — stacking `case 6:` and `case 7:` relies on it —
-but a forgotten `break` is a silent bug, and the exam uses it constantly.
-Trace every case to the next `break` when you read one; the program at the
-end of the lesson has a missing `break` on purpose.
+Fall-through is a design choice, and stacking `case 6:` and `case 7:` uses it.
+But a forgotten `break` is a silent bug, and the exam uses it often. When you
+read a `switch`, follow each case to the next `break`. The last program in this
+lesson has a missing `break` on purpose.
 
 ## switch expressions
 
-Since Java 14 the arrow form both returns a value and cannot fall through:
+Since Java 14, the arrow form gives a value and cannot fall through:
 
 ```java
 String type = switch (day) {
@@ -204,18 +224,18 @@ String type = switch (day) {
 };
 ```
 
-(A fragment: `day` is a `DayOfWeek`, an enum of the seven days, so the
-labels are its constants.)
+In this fragment, `day` is a `DayOfWeek`, an enum of the seven days, so the
+labels are its constants.
 
-Three improvements at once: no `break`, several labels per arm, and it is an
-expression so the result can be assigned. Each `case ... ->` line is an
-**arm**: the labels before the arrow, and the value after it. Only the
-matching arm runs; there is nothing to fall into.
+The arrow form improves three things. It needs no `break`, one arm can have
+several labels, and it is an expression, so you can assign the result. Each
+`case ... ->` line is an **arm**: the labels before the arrow, and the value
+after it. Only the matching arm runs, and nothing falls into the next one.
 
-The two forms side by side, doing the same job. The old form needs a
-variable declared first, an assignment in each case, and a `break` after
-each; the essence, "Saturday and Sunday are the weekend", is buried in the
-ceremony around it. The new form says only that:
+Compare the two forms doing the same job. The old form needs a variable
+declared first, an assignment in each case, and a `break` after each one. The
+main idea, "Saturday and Sunday are the weekend", is hidden in this extra code.
+The new form says only the main idea:
 
 ```java
 // statement: assigns in each case, and needs every break
@@ -236,27 +256,27 @@ String type = switch (day) {
 };
 ```
 
-When an arm needs several statements, use a block and `yield`, which gives
-the value the block produces (like `return`, but for the switch rather than
-the method):
+When an arm needs several statements, use a block and `yield`. `yield` gives
+the value of the block. It works like `return`, but for the switch, not for the
+method:
 
 ```java
 case 1 -> { int x = compute(); yield x * 2; }
 ```
 
-A switch **expression** must be exhaustive — every possible value covered, or a
-`default` — because it must produce a value whatever the input. Leaving one
-out is a compile error (`the switch expression does not cover all possible
-input values`). A switch **statement** need not be: if nothing matches, it
-simply does nothing.
+A switch **expression** must be **exhaustive**: it must cover every possible
+value, or have a `default`. It must give a value for any input. If a value is
+missing, the compiler reports an error (`the switch expression does not cover
+all possible input values`). A switch **statement** does not need to be
+exhaustive. If nothing matches, it does nothing.
 
 ## Loops
 
-Java has four loops:
+Java has four loops. Each one repeats a block of code:
 
 - `for (int i = 0; i < n; i++) { ... }`, the classic counting loop: a start
-  (`int i = 0`), a condition checked before every round (`i < n`), and a step
-  run after every round (`i++`, add one to `i`).
+  (`int i = 0`), a condition checked before every round
+(`i < n`), and a step run after every round (`i++`).
 - `while (condition) { ... }`, which checks the condition before every round,
   so it may run zero times.
 - `do { ... } while (condition);`, which checks *after* every round, so it
@@ -267,14 +287,14 @@ Java has four loops:
 for (String s : items) { ... }
 ```
 
-(Read the colon as "in": for each `s` in `items`.) The enhanced for gives you
-the element, not the index, and you cannot assign through it to change the
-array: `s = "x";` inside the loop only changes the loop variable, not the
-array's slot. Use a classic `for` when you need the position.
+Read the colon as "in": for each `s` in `items`. The **enhanced for** gives you
+the element, not the index. You cannot change the array through it. `s = "x";`
+inside the loop changes only the loop variable, not the array. Use a classic
+`for` when you need the position.
 
-When a loop is hard to follow, trace it: draw a table with a column for each
-variable and for the condition, and write one row each time the condition is
-checked. For this loop, which adds up 3 four times:
+When a loop is hard to follow, trace it. Draw a table with a column for each
+variable and for the condition. Write one row each time Java checks the
+condition. The next loop adds 3 four times:
 
 ```java
 int result = 0;
@@ -282,6 +302,8 @@ for (int i = 0; i < 4; i++) {
     result += 3;
 }
 ```
+
+The trace table for this loop is:
 
 | `result` | `i` | `i < 4` |
 |---|---|---|
@@ -291,26 +313,24 @@ for (int i = 0; i < 4; i++) {
 | 9 | 3 | true |
 | 12 | 4 | false: the loop ends |
 
-The last row shows two things worth knowing: the condition is checked one
-more time than the body runs, and `i` ends at 4, one past the last value the
-body saw.
+The last row shows two facts. Java checks the condition one more time than the
+body runs. Also, `i` ends at 4, one more than the last value that the body saw.
 
-`break` leaves the loop, `continue` skips to the next iteration. Both take a
-**label**, a name followed by a colon written in front of a loop, to act on an
-outer loop instead of the innermost one:
+`break` leaves the loop, and `continue` skips to the next round. Both can take a
+**label**: a name followed by a colon, written before a loop. With a label,
+they act on an outer loop and not on the inner one:
 
 ```java
 outer:
 for (...) { for (...) { if (found) break outer; } }
 ```
 
-(A sketch: the `...` stand for real loop headers.) A plain `break` inside the
-inner loop would only leave the inner loop, and the outer one would carry on.
-`break outer` leaves both at once. Labels are the one legitimate use of
-anything goto-shaped in Java, and they exist precisely so you do not need a
-flag variable.
+In this sketch, the `...` stand for real loop headers. A plain `break` inside
+the inner loop leaves only the inner loop, and the outer loop continues.
+`break outer` leaves both at once. Labels are the only safe use of a jump like
+"goto" in Java. They mean that you do not need a flag variable.
 
-## Traced
+## The traps in one program
 
 ```java
 public class Flow {
@@ -360,34 +380,51 @@ do-while ran 1
 B
 ```
 
-Tracing each line:
+Here is what each line of output shows:
 
-- Day 5 matches `case 5:`, sets `"friday"`, and with no `break` falls into
-  `case 6:`, which adds `"+weekend"`. Day 6 jumps straight to `case 6:`, so
-  `type` still holds its starting value, `"unset"`. That is the missing
-  `break` at work.
-- The `do-while` condition `n < 0` is false the first time it is checked, but
-  by then the body has already run once.
-- The nested loops reach `i * j == 2` first at `i = 1, j = 2`, and
+- Day 5 matches `case 5:` and sets `"friday"`. There is no `break`, so it falls
+  into `case 6:`, which adds `"+weekend"`.
+- Day 6 jumps straight to `case 6:`, so `type` still holds its starting value,
+  `"unset"`. The missing `break` causes this result.
+- The `do-while` condition `n < 0` is false at the first check, but the body
+  has already run once.
+- The nested loops first reach `i * j == 2` at `i = 1, j = 2`, and
   `break outer` stops both loops there.
 - `72 / 10` is `7` (integer division), which matches `case 7, 8`.
 
-`new int[] {5, 6}` creates an array with those two values on the spot, for
-the loop to run over.
+`new int[] {5, 6}` creates an array with these two values, so the loop can go
+through them.
 
 ## Your turn
 
-In `Flow.java`:
+In `Flow.java`, write these methods:
 
-- `public static String grade(int score)` — `"A"` at 90 or more, `"B"` at 80
-  or more, `"C"` at 70 or more, `"D"` at 60 or more, otherwise `"F"`. So 90 is
-  an `"A"` and 89 a `"B"`.
-- `public static String dayType(int day)` — 1-5 `"weekday"`, 6-7 `"weekend"`,
-  anything else (0, 8, ...) `"invalid"`, written as a switch
-- `public static int firstMultiple(int[] values, int n)` — the first value, in
-  array order, that `n` divides exactly, or -1 if none does (including for an
-  empty array). "First" means earliest, not smallest:
+- `public static String grade(int score)` returns `"A"` for 90 or more, `"B"`
+  for 80 or more, `"C"` for 70 or more and
+  `"D"` for 60 or more. Any lower score returns `"F"`. So 90 is an `"A"` and 89 is a `"B"`.
+- `public static String dayType(int day)` returns `"weekday"` for 1 to 5 and
+  `"weekend"` for 6 and 7. Anything else, such as 0 or 8, returns `"invalid"`.
+  Write it as a switch.
+- `public static int firstMultiple(int[] values, int n)` returns the first
+  value, in array order, that `n` divides exactly. It returns -1 if none does,
+  and also for an empty array. "First" means earliest, not smallest:
   `firstMultiple(new int[] {6, 4}, 2)` is `6`.
-- `public static String countdown(int from)` — the numbers from `from` down
-  to 1, separated by commas, with no comma at the end: `3` gives `"3,2,1"`,
-  `1` gives `"1"`, and 0 or less gives `""`
+- `public static String countdown(int from)` returns the numbers from `from`
+  down to 1, separated by commas, with no comma at the end. `3` gives
+  `"3,2,1"`, `1` gives `"1"`, and 0 or less gives `""`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- An if/else chain runs the first true branch, so check the highest boundary
+  first.
+- The old `switch` falls through until a `break`. A switch expression does not
+  fall through, and it must be exhaustive.
+- `while` may run zero times, `do-while` runs at least once, and the enhanced
+  `for` gives no index.
+- `break` and `continue` can take a label to act on an outer loop.
+
+Next: lesson 4, *Arrays, multidimensional arrays and varargs*, stores many
+values.

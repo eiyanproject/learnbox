@@ -1,7 +1,7 @@
-// The class name must match the file name exactly.
+// The class name must be exactly the same as the file name.
 public class Greeter {
 
-    // greet returns the message - it does not print it.
+    // Write greet. It returns the message and does not print it.
 
-    // main prints greet("world").
+    // Write main. It prints greet("world").
 }

@@ -1,21 +1,40 @@
 ---
 title: Arrays, multidimensional arrays and varargs
-summary: Fixed length, default values, the Arrays helper methods, and why comparing two arrays with equals does not do what you want.
+summary: Fixed length, default values, the Arrays helper methods, and why equals on two arrays does not compare their contents.
 order: 4
 files: [Arrays2.java]
 run: javac Arrays2.java && java Arrays2
 hints:
-  - "`sum(int... values)` is varargs: inside the method `values` IS an int[], so a plain enhanced for works. Calling it with no arguments gives an empty array, not null."
-  - "`largest` should throw IllegalArgumentException on an empty array rather than returning 0 - there is no largest element of nothing."
-  - "`copyWithout` is easiest in two passes: count the survivors, allocate an array of exactly that size, then fill it."
-  - "`grid(rows, cols)` returns int[rows][cols] where each cell is row * cols + col. A nested loop, outer over rows."
+  - "`sum(int... values)` uses varargs, so inside the method `values` is an int[] and an enhanced for works. With no arguments it is an empty array, not null."
+  - "`largest` should throw IllegalArgumentException for an empty array, and not return 0. An empty array has no largest element."
+  - "`copyWithout` works best in two passes: count the values that stay, make an array of exactly that size, then fill it."
+  - "`grid(rows, cols)` returns int[rows][cols], where each cell is row * cols + col. Use a nested loop, with rows in the outer loop."
 ---
+
+## What you'll learn
+
+Programs often hold many values of one type, such as ten scores or a week of
+temperatures. Java's array does this job, and its rules appear in many exam
+questions.
+
+After this lesson you can:
+
+- create an array, read and replace its elements, and use `length`;
+- use the `Arrays` helper methods to print, sort, copy and compare arrays;
+- work with arrays of arrays, including rows of different lengths;
+- write a method that takes varargs.
+
+Builds on: lesson 3, *Control flow and switch* (loops), and lesson 2,
+*Strings, immutability and StringBuilder* (`equals` and `==`).
+
+This lesson covers arrays and varargs. It does not cover collections that can
+grow, such as `ArrayList` (Gold lesson 2, *Collections*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -23,22 +42,22 @@ again, with examples, where the lesson uses it.
 |---|---|
 | **array** | a numbered row of values, all of one type |
 | **element** | one value in an array |
-| **index** | an element's position, from 0 to `length - 1` |
-| **offset** | how far along from the start; why indexes begin at 0 |
-| **fixed length** | an array's size is set when it is made and never changes |
+| **index** | the position of an element, from 0 to `length - 1` |
+| **offset** | the distance from the start. It is why indexes begin at 0 |
+| **fixed length** | the size of an array is set when it is made and never changes |
 | **default value** | what a new array holds: `0`, `false`, `'\u0000'` or `null` |
-| **`null`** | "no object": the default for reference-type elements |
-| **array literal** | `{1, 2, 3}`: an array made from listed values |
+| **`null`** | "no object": the default for elements of a reference type |
+| **array literal** | `{1, 2, 3}`: an array made from a list of values |
 | **field** vs **method** | `a.length` (no brackets) vs `s.length()` |
-| **in place** | changes the array itself; `Arrays.sort` does and returns nothing |
-| **reference equality** | `a.equals(b)` on arrays only asks "same object?" |
-| **identity hash** | the `@6d06d69c` part of an array's default text |
+| **in place** | changes the array itself. `Arrays.sort` does this and returns nothing |
+| **reference equality** | `a.equals(b)` on arrays asks only "is it the same object?" |
+| **identity hash** | the `@6d06d69c` part of the default text of an array |
 | **multidimensional array** | an array of arrays: `int[][]` |
 | **ragged array** | an array of arrays whose rows have different lengths |
 | **varargs** | `int... values`: any number of arguments, received as an array |
-| **resize** | not possible; make a bigger copy instead |
-| **run-time check** | array bounds are checked when the line runs, not by the compiler |
-| **two passes** | loop once to count, once to fill |
+| **resize** | not possible. Make a bigger copy instead |
+| **run-time check** | Java checks array bounds when the line runs, not when it compiles |
+| **two passes** | loop once to count, and once to fill |
 
 ### Commands (typed in the terminal)
 
@@ -79,11 +98,12 @@ again, with examples, where the lesson uses it.
 ---
 
 An **array** holds a numbered row of values, all of the same type: ten
-scores, a week of temperatures, the cells of a board. It is the most basic
-collection in Java, and the fastest, because its elements sit side by side in
-memory. The price is that an array in Java has a **fixed length**, decided
-when it is created and never changed. For a collection that grows, Java has
-`ArrayList` (the Core APIs lesson); arrays are what it is built on.
+scores, a week of temperatures, or the squares of a game board. It is the most
+basic collection in Java, and the fastest, because its elements are next to each
+other in memory. The cost is that an array has a **fixed length**. You choose
+it when you create the array, and it never changes. For a collection that can
+grow, Java has `ArrayList` (Gold lesson 2, *Collections*). `ArrayList` is built
+on top of an array.
 
 ```java
 int[] a = new int[3];              // [0, 0, 0] - never null elements for primitives
@@ -91,35 +111,35 @@ int[] b = {1, 2, 3};               // literal form
 String[] s = new String[2];        // [null, null]
 ```
 
-(A fragment: lines from inside a method.) `int[]` is the type "array of
-`int`". `new int[3]` creates an array of three; `{1, 2, 3}` creates one
-holding those values, with its length taken from how many there are. The
-elements are reached by position, from 0: `b[0]` is `1`, and `b[2] = 9;`
-replaces the last one.
+These lines belong inside a method. `int[]` is the type "array of `int`". `new
+int[3]` creates an array with three elements. `{1, 2, 3}` creates an array that
+holds those values, and its length is the number of values. You reach elements
+by position, from 0: `b[0]` is `1`, and `b[2] = 9;` replaces the last one.
 
-Elements get the type's default: `0` for numeric types, `false` for boolean,
-`'\u0000'` for char, and `null` for any reference type. There is no such thing
-as an uninitialised array element.
+Elements start with the default value of their type: `0` for number types,
+`false` for boolean, `'\u0000'` for char, and `null` for any reference type. An
+array element is never without a value.
 
-`length` is a **field**, not a method: `a.length`, no parentheses. Strings use
-`length()`. Mixing them up is the exam's favourite one-character trap.
+`length` is a **field**, not a method. You write `a.length`, with no brackets.
+Strings use `length()`. The exam likes to test this one-character difference.
 
-Why start at 0? An array's elements sit one after another in memory, and
-the variable refers to where the first one begins. An index is an
-**offset**: `a[0]` means "the start, moved along by 0 elements", `a[2]`
-"moved along by 2". Counting from the start in steps is why the first
-element is 0 and the last is `length - 1`.
+Why does the count start at 0? The elements of an array sit one after another
+in memory, and the variable refers to where the first one begins. An index is
+an **offset**, a distance from the start. `a[0]` means "the start, moved by 0
+elements", and `a[2]` means "moved by 2". For this reason, the first element is
+0 and the last is `length - 1`.
 
-Indices run `0` to `length - 1`; anything else throws
-`ArrayIndexOutOfBoundsException` at runtime. The compiler does not catch it
-even for an obvious constant: `z[2] = 1` on an array of length 2 compiles
-cleanly and fails only when that line runs (the program below shows the
-message). Array bounds are a run-time check, not a compile-time one.
+Indexes go from `0` to `length - 1`. Any other index throws
+`ArrayIndexOutOfBoundsException` at run time. The compiler does not catch this,
+even for a fixed number. `z[2] = 1` on an array of length 2 compiles without
+errors. It fails only when that line runs, and the last program in this lesson
+shows the message. Array bounds are a run-time check, not a compile-time one.
 
-## Arrays helpers
+## Arrays helper methods
 
-Arrays have almost no methods of their own. The `java.util.Arrays` class
-supplies them instead, as static methods that take the array as an argument:
+Arrays have almost no methods of their own. The class `java.util.Arrays` gives
+them instead, as static methods that take the array as an argument. The next
+lines show the most useful calls:
 
 ```java
 import java.util.Arrays;
@@ -131,37 +151,37 @@ Arrays.equals(a, b)       // element by element
 Arrays.fill(a, 7)         // sets every element to 7
 ```
 
-(Calls with what they do; the program below runs several of them.)
-`copyOf` is also how you "resize" an array: you cannot, so you make a new one
-of the size you want and copy the old elements in.
+The comments say what each call does, and the last program in this lesson runs
+several of them. You cannot resize an array. To get a bigger one, `copyOf`
+makes a new array of the size you want and copies the old elements into it.
 
-Two of these matter more than the rest:
+Two points matter most:
 
-- **`a.equals(b)` compares references**, so two arrays with identical contents
-  are not equal. `Arrays.equals(a, b)` is what you meant. For nested arrays,
+- **`a.equals(b)` compares references**, so two arrays with the same contents
+  are not equal. Use `Arrays.equals(a, b)`. For nested arrays, use
   `Arrays.deepEquals`.
-- **`System.out.println(a)` prints something like `[I@6d06d69c`** — the type
-  and a hash, not the contents. `[I` is the JVM's internal name for "array of
-  `int`", and the part after `@` is a number derived from the object's
-  identity. `Arrays.toString(a)` is what you want.
+- **`System.out.println(a)` prints something like `[I@6d06d69c`**: the type and
+  a hash, not the contents. `[I` is the JVM's internal name for "array of
+  `int`". The part after `@` is a number that comes from the object's identity.
+  Use `Arrays.toString(a)` instead.
 
-Both come from the same fact: an array is an object, but it does not override
-`equals` or `toString`, so it gets the default versions from `Object`, which
-look at identity, not contents.
+Both points have one cause. An array is an object, but it does not override
+`equals` or `toString`. So it uses the default versions from `Object`, which look
+at identity and not at contents.
 
-## Multidimensional
+## Multidimensional arrays
 
 ```java
 int[][] grid = new int[3][4];      // 3 rows, 4 columns
 int[][] ragged = new int[3][];     // rows allocated separately, may differ in length
 ```
 
-Java has no true 2D array: `int[][]` is an array **of arrays**, which is why
-rows can have different lengths. `grid.length` is the row count;
-`grid[0].length` is that row's width. `grid[1][2]` reads row 1, then position
-2 within that row. `new int[3][4]` creates the outer array and all three rows
-in one go; `new int[3][]` creates only the outer array, with each row `null`
-until you assign one, such as `ragged[0] = new int[5];`.
+Java has no true two-dimensional array. `int[][]` is an array **of arrays**, and
+for this reason rows can have different lengths. `grid.length` is the number of
+rows, and `grid[0].length` is the width of row 0. `grid[1][2]` reads row 1, and
+then position 2 in that row. `new int[3][4]` creates the outer array and all
+three rows at once. `new int[3][]` creates only the outer array. Each row is
+`null` until you assign one, such as `ragged[0] = new int[5];`.
 
 ## Varargs
 
@@ -169,17 +189,18 @@ until you assign one, such as `ragged[0] = new int[5];`.
 public static int sum(int... values)
 ```
 
-**Varargs** (variable arguments), written as the type followed by `...`, lets
-a method take any number of values of that type. Inside the method, `values`
-is an ordinary `int[]`. The caller can pass any number of arguments, including
-none — which gives an empty array, never null — or pass an existing array
-directly: `sum(1, 2, 3)` and `sum(new int[] {1, 2, 3})` are the same call.
-Varargs must be the **last** parameter, and a method can have only one;
-otherwise Java could not tell where the variable part ends.
-`String.format(String format, Object... args)` is a varargs method you will
-use often.
+**Varargs** (variable arguments) are written as the type followed by `...`.
+They let a method take any number of values of that type. Inside the method,
+`values` is an ordinary `int[]`. The caller can pass any number of arguments,
+even none, which gives an empty array and never `null`. The caller can also pass
+an array: `sum(1, 2, 3)` and `sum(new int[] {1, 2, 3})` are the same call.
 
-## Run
+
+Varargs must be the **last** parameter, and a method can have only one.
+Otherwise Java could not tell where the variable part ends. You will often use
+the varargs method `String.format(String format, Object... args)`.
+
+## The array rules in one program
 
 ```java
 import java.util.Arrays;
@@ -227,27 +248,49 @@ true
 Index 2 out of bounds for length 2
 ```
 
-In order: new arrays hold the defaults; `equals` on two arrays with the same
-contents is `false` (different objects) while `Arrays.equals` is `true`;
-`sort` changed `x` itself, and `copyOf` padded the copy to five with zeros;
-the default text for an array starts with `[I@`; the ragged array has 2 rows,
-the second of length 3; varargs called with nothing gives 0; and writing to
-index 2 of a two-element array throws, caught here by `try`/`catch` (the
-Exceptions lesson) so the message can be printed.
+Here is what each line of output shows:
+
+1. New arrays hold the default values.
+2. `equals` on two arrays with the same contents is `false`, because they are
+   different objects. `Arrays.equals` is `true`.
+3. `sort` changed `x` itself, and `copyOf` made a copy of length five with
+   zeros at the end.
+4. The default text of an array starts with `[I@`.
+5. The ragged array has 2 rows, and the second row has length 3.
+6. Varargs with no arguments gives 0.
+7. A write to index 2 of a two-element array throws an exception. `try` and
+   `catch` (lesson 7) catch it here, so the program can print the message.
 
 ## Your turn
 
-In `Arrays2.java`:
+In `Arrays2.java`, write these methods:
 
-- `public static int sum(int... values)` — the total, 0 for no arguments
-- `public static int largest(int[] values)` — the biggest element, correct for
-  all-negative arrays too (`{-5, -2, -9}` gives `-2`, so do not start from 0).
-  Throws `IllegalArgumentException` for an empty array, since nothing has no
-  largest element: `throw new IllegalArgumentException("empty array");`
-- `public static int[] copyWithout(int[] values, int unwanted)` — a new array
-  with every occurrence of `unwanted` removed, exactly as long as the values
-  that remain (`{1, 2, 3, 2}` without 2 is `{1, 3}`, length 2; removing
-  everything gives a length-0 array). Do not change the array you were given.
-- `public static int[][] grid(int rows, int cols)` — `rows` rows of `cols`
-  cells each, where cell `[r][c]` holds `r * cols + c`: `grid(2, 3)` is
+- `public static int sum(int... values)` returns the total, and 0 for no
+  arguments.
+- `public static int largest(int[] values)` returns the biggest element. It
+  must work for arrays where all values are negative: `{-5, -2, -9}` gives `-2`,
+  so do not start from 0. For an empty array, it throws
+  `IllegalArgumentException`, because an empty array has no largest element:
+  `throw new IllegalArgumentException("empty array");`
+- `public static int[] copyWithout(int[] values, int unwanted)` returns a new
+  array without any copy of `unwanted`. Its length is exactly the number of
+  values that remain. `{1, 2, 3, 2}` without 2 is `{1, 3}`, with length 2. If
+  you remove everything, the length is 0. Do not change the array you were
+  given.
+- `public static int[][] grid(int rows, int cols)` returns `rows` rows with
+  `cols` cells each, where cell `[r][c]` holds `r * cols + c`. `grid(2, 3)` is
   `{{0, 1, 2}, {3, 4, 5}}`. Each row must be its own array.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- An array has a fixed length, uses `length` with no brackets, and starts with
+  default values.
+- Use `Arrays.toString`, `sort`, `copyOf` and `equals`, because `equals` on an
+  array compares references.
+- `int[][]` is an array of arrays, so rows can differ in length.
+- Varargs arrive as an array, must come last, and may be empty.
+
+Next: lesson 5, *Methods, overloading and objects*, groups data and behaviour.

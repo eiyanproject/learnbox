@@ -1,6 +1,6 @@
 public class Numbers {
 
-    // averageOf, narrow, overflowed, isEven, nextLetter
+    // Write averageOf, narrow, overflowed, isEven and nextLetter here.
 
     public static void main(String[] args) {
     }

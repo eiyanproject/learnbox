@@ -1,6 +1,6 @@
 ---
 title: Generics and wildcards
-summary: Type parameters, erasure and what it costs you, and the PECS rule that decides which wildcard to write.
+summary: Type parameters, erasure and its limits, and the PECS rule that tells you which wildcard to write.
 order: 1
 files: [Boxes.java]
 run: javac Boxes.java && java Boxes
@@ -11,11 +11,29 @@ hints:
   - "`firstOrDefault` is a generic METHOD: the `<T>` goes before the return type, as in `public static <T> T firstOrDefault(List<T> list, T fallback)`."
 ---
 
+## What you'll learn
+
+A list should hold one kind of thing, such as only names. Generics let the
+compiler check that for you, and the exam tests where the checks stop.
+
+After this lesson you can:
+
+- write a generic class and a generic method;
+- say what erasure removes, and what you cannot do because of it;
+- choose between `? extends` and `? super` with the PECS rule;
+- use a bound to call methods on a type parameter.
+
+Builds on: Silver lesson 6, *Inheritance, overriding and interfaces* (subtypes
+and interfaces), and Silver lesson 8, *Wrappers, autoboxing and dates* (boxing).
+
+This lesson covers generic types, wildcards and bounds. It does not cover the
+collection classes (lesson 2, *The collections framework*).
+
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -27,13 +45,13 @@ again, with examples, where the lesson uses it.
 | **type parameter** | the placeholder in angle brackets, such as `T`, `E`, `K`, `V` |
 | **type argument** | the real type filled in at each use: the `String` in `Box<String>` |
 | **diamond** (`<>`) | `new Box<>()`: let the compiler fill in the type argument |
-| **erasure** | type arguments exist only at compile time; at run time `Box<String>` and `Box<Integer>` are one class |
-| **reified** | keeping type arguments at run time, as C# does; Java does not |
+| **erasure** | type arguments exist only at compile time. At run time `Box<String>` and `Box<Integer>` are one class |
+| **reified** | keeps its type arguments at run time, as in C#. Java generics are not reified |
 | **call site** | the place in code where a method is called; erased casts are inserted there |
 | **subtype** | `Integer` is a subtype of `Number` |
 | **invariance** | `List<Integer>` is not a `List<Number>`, even though `Integer` is a `Number` |
 | **wildcard** (`?`) | "some unknown type" |
-| **upper-bounded wildcard** | `? extends Number`: `Number` or any subclass; read only |
+| **upper-bounded wildcard** | `? extends Number`: `Number` or any subclass; you can read elements but not add them |
 | **lower-bounded wildcard** | `? super Integer`: `Integer` or any parent; write `Integer`s in |
 | **PECS** | Producer Extends, Consumer Super: which wildcard to use |
 | **producer** / **consumer** | a parameter you read values from / write values into |
@@ -78,10 +96,10 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Generics move type errors from runtime to compile time. Before them (Java 5),
-every collection held `Object` and every read needed a cast that might fail.
-This is what that looked like, and still compiles today as a **raw type**, a
-generic class used without its type parameter:
+**Generics** let the compiler find type errors before the program runs. Before
+Java 5 added them, every collection held `Object`. Every read needed a cast,
+and the cast might fail. That old style still compiles today. It is called a
+**raw type**: a generic class used without its type parameter.
 
 ```java
 import java.util.*;
@@ -109,15 +127,15 @@ ADA
 ClassCastException at run time
 ```
 
-The mistake, putting a number into a list of names, happened on one line,
-but it was only discovered later, on a different line, while running. With
-`List<String> names`, `names.add(42)` is a compile error on the line that is
-actually wrong, and no cast is needed when reading. That is the whole point
-of generics. (`@SuppressWarnings` hides the compiler's warnings about raw
-types, which exist precisely because this is unsafe.)
+The mistake was putting a number into a list of names. It happened on one line,
+but it showed up later, on a different line, while the program ran. With
+`List<String> names`, the line `names.add(42)` does not compile. So the error
+is on the line that is really wrong, and reading needs no cast. That is the
+main purpose of generics. (`@SuppressWarnings` hides the compiler's warnings
+about raw types. The warnings exist because raw types are unsafe.)
 
 A **generic class** has a **type parameter**, written in angle brackets after
-its name, which stands for a type the user of the class chooses:
+the class name. It stands for a type that the user of the class chooses:
 
 ```java
 class Box<T> {
@@ -127,10 +145,11 @@ class Box<T> {
 }
 ```
 
-`T` is a placeholder filled in at each use: `Box<String>`, `Box<Integer>`. In
-a `Box<String>`, `get()` returns a `String` and `set` only accepts one. A good
-way to read a generic class is to substitute the argument for `T` in your
-head. For `Box<String>`, the compiler checks your code as if you had written:
+`T` is a placeholder. Each use fills it in with a **type argument**, as in
+`Box<String>` or `Box<Integer>`. In a `Box<String>`, `get()` returns a `String`
+and `set` accepts only a `String`. To read a generic class, replace `T` with
+the type argument in your head. For `Box<String>`, the compiler checks your
+code as if you had written:
 
 ```java
 class Box {                    // Box<String>, as the compiler checks it
@@ -140,38 +159,40 @@ class Box {                    // Box<String>, as the compiler checks it
 }
 ```
 
-This is only the compile-time view. At run time there is one `Box` class,
-which holds an `Object`, as the next section explains. Type
-parameters are written as single capital letters by convention: `T` for
-type, `E` for element, `K` and `V` for key and value. Type arguments must be
-reference types, so it is `Box<Integer>`, never `Box<int>`; boxing fills the
-gap.
+This is only the compile-time view. At run time there is one `Box` class, and
+it holds an `Object` (the next section explains why). By convention, a type
+parameter is one capital letter: `T` for type, `E` for element, `K` and `V`
+for key and value. A type argument must be a reference type, so you write
+`Box<Integer>` and never `Box<int>`. Boxing converts each `int` to an
+`Integer` for you.
 
-`new Box<>()`, with empty angle brackets (the **diamond**), lets the compiler
-fill in the type argument from the variable's declared type.
+In `new Box<>()`, the empty angle brackets are the **diamond**. The compiler
+fills in the type argument from the declared type of the variable.
 
 ## Erasure, and what it costs
 
-Generics exist only at compile time. The compiler checks your types, then
-**erases** them — `Box<String>` and `Box<Integer>` are the same class at
-runtime. Three consequences the exam asks about:
+Generics exist only at compile time. The compiler checks your types and then
+**erases** them, which is called **erasure**. At run time, `Box<String>` and
+`Box<Integer>` are the same class. The exam asks about three results of this:
 
-- `new T()` is impossible; there is no `T` at runtime.
+- `new T()` is impossible, because there is no `T` at run time.
 - `new T[10]` is impossible for the same reason.
-- `list instanceof List<String>` does not compile — only `List<?>` does.
+- `obj instanceof List<String>` does not compile when `obj` is an `Object`.
+  `obj instanceof List<?>` does.
 
-Erasure is why generics interoperate with pre-generic code, and why they cannot
-do everything a **reified** system could (one that keeps the type arguments at
-run time, as C# does). Under erasure, `T` inside `Box` is compiled as
-`Object`, and the compiler inserts the casts at each call site for you, the
-same casts the raw-type program wrote by hand, except that the compiler has
-already proved they cannot fail.
+Erasure lets generic code work with older code that has no generics. It is
+also why Java generics cannot do everything that **reified** generics can.
+Reified generics keep the type arguments at run time, as in C#. With erasure,
+the `T` inside `Box` is compiled as `Object`. At each **call site** (the place
+that calls the method), the compiler inserts the casts for you. They are the
+casts that the raw-type program wrote by hand. The difference is that the
+compiler has already proved that they cannot fail.
 
 ## Wildcards, and PECS
 
-A `List<Integer>` is **not** a `List<Number>`, even though an `Integer` is a
-`Number`. If it were, you could add a `Double` to it through the wider
-reference and break the original:
+An `Integer` is a subtype of `Number`, but a `List<Integer>` is **not** a
+`List<Number>`. If it were, you could add a `Double` through the `List<Number>`
+variable, and the original list would be broken:
 
 ```java
 List<Integer> ints = new ArrayList<>();
@@ -179,50 +200,51 @@ List<Number> nums = ints;      // if this compiled...
 nums.add(2.5);                 // ...a Double would now be in ints
 ```
 
-So the second line is refused:
+So the compiler refuses the second line:
 `incompatible types: List<Integer> cannot be converted to List<Number>`. This
-is called **invariance**: a generic type is unrelated to the same generic
-type with a different argument, whatever the relationship between the
-arguments.
+rule is called **invariance**. Two versions of a generic type with different
+type arguments are unrelated. This is true even when one argument is a subtype
+of the other.
 
-That is safe, but too strict for a method that only wants to *read* numbers
-from any list of numbers. **Wildcards** (`?`, meaning "some unknown type")
-restore the flexibility safely:
+That is safe, but too strict for a method that only *reads* numbers from any
+list of numbers. A **wildcard**, written `?`, means "some unknown type". It
+gives back that freedom safely:
 
 ```java
 double sum(List<? extends Number> values)   // read Numbers out
 void fill(List<? super Integer> target)     // write Integers in
 ```
 
-(Method headers.) `List<? extends Number>` means "a list of some type that is
-`Number` or a subclass of it": `List<Integer>`, `List<Double>` and
-`List<Number>` all qualify. `List<? super Integer>` means "a list of some
-type that is `Integer` or a parent of it": `List<Integer>`, `List<Number>`
-and `List<Object>`.
+These are two method headers. `? extends Number` is an **upper-bounded
+wildcard**, and `? super Integer` is a **lower-bounded wildcard**.
+`List<? extends Number>` means "a list of some type that is `Number` or a
+subclass of it". `List<Integer>`, `List<Double>` and `List<Number>` all match.
+`List<? super Integer>` means "a list of some type that is `Integer` or a parent
+of it". `List<Integer>`, `List<Number>` and `List<Object>` all match.
 
-**PECS — Producer Extends, Consumer Super.** If the parameter *produces* values
-for you to read, use `extends`. If it *consumes* values you put in, use
-`super`.
+**PECS** means Producer Extends, Consumer Super. A parameter that *produces*
+values for you to read is a **producer**: use `extends`. A parameter that
+*consumes* values that you put in is a **consumer**: use `super`.
 
-The restriction follows from the same argument: with `? extends Number` the
-list might be `List<Double>`, so adding an `Integer` must be refused — you can
-read, not write. With `? super Integer` it might be `List<Object>`, so anything
-you read is only guaranteed to be an `Object`.
+The limits follow from the same reason. With `? extends Number`, the list might
+be a `List<Double>`. So the compiler must refuse an `Integer`: you can read but
+not write. With `? super Integer`, the list might be a `List<Object>`. So the
+only type you can be sure of when you read is `Object`.
 
-The compiler's message for the refused write is cryptic, so it helps to
+The compiler's message for the refused write is hard to read, so learn to
 recognise it. `values.add(1)` on a `List<? extends Number>` gives:
 
 ```text
 error: incompatible types: int cannot be converted to CAP#1
 ```
 
-`CAP#1` is the compiler's name for "the unknown type the `?` stands for"
-(the wildcard **captured** as a type). It cannot prove `1` belongs in a list
-of that unknown type, so it refuses.
+`CAP#1` is the compiler's name for the unknown type that the `?` stands for.
+This is called **capture**. The compiler cannot prove that `1` belongs in a
+list of that unknown type, so it refuses.
 
-`Collections.copy(List<? super T> dest, List<? extends T> src)` in the
-standard library is PECS in one line: it reads from `src` and writes into
-`dest`.
+The standard library shows PECS in one line:
+`Collections.copy(List<? super T> dest, List<? extends T> src)`. It reads from
+`src` (the producer) and writes into `dest` (the consumer).
 
 ## Bounded type parameters
 
@@ -230,17 +252,18 @@ standard library is PECS in one line: it reads from `src` and writes into
 <T extends Comparable<T>> T max(List<T> list)
 ```
 
-This is a **generic method**: its type parameter, `<T ...>`, is written before
-the return type, and is worked out afresh from the arguments at each call.
-`max(List.of(3, 9))` makes `T` an `Integer`; `max(List.of("a", "b"))` makes it
-a `String`.
+This is a **generic method**. It has its own type parameter, `<T ...>`, written
+before the return type. The compiler works out `T` from the arguments at each
+call. `max(List.of(3, 9))` makes `T` an `Integer`, and
+`max(List.of("a", "b"))` makes it a `String`.
 
-The **bound**, `extends Comparable<T>`, says what you may *do* with `T` — here,
-call `compareTo`, the method of `Comparable` that orders two objects (negative
-if this one comes first, zero if equal, positive if it comes after). Without
-it `T` is only an `Object`, and `t.compareTo(...)` does not compile. In a
-bound, `extends` is used for interfaces as well as classes. A parameter may
-have several bounds with `&`, such as `<T extends Number & Comparable<T>>`.
+The **bound**, `extends Comparable<T>`, says what you may *do* with a `T`. Here
+you may call `compareTo`, the method of `Comparable` that orders two objects.
+It returns a negative number if this object comes first, zero if the two are
+equal, and positive if it comes after. Without the bound, `T` is only an
+`Object`, and `t.compareTo(...)` does not compile. A bound uses the word
+`extends` for interfaces as well as classes. A type parameter can have several
+bounds joined with `&`, such as `<T extends Number & Comparable<T>>`.
 
 ## Run
 
@@ -286,29 +309,47 @@ true
 plum
 ```
 
-The two `Box` objects have different type arguments but one class at run
-time, which is erasure. `List.of(1, 2.5, 3L)` holds an `Integer`, a `Double`
-and a `Long`, all `Number`s, so `sum` can read each as a `Number` and call
-`doubleValue()`. A `List<Object>` accepts `Integer`s, so `fill` can write
-into it through `? super Integer`. And strings compare alphabetically, so
-`plum` is the largest of the three.
+Here is what the output shows:
+
+- The two `Box` objects have different type arguments but one class at run
+  time. That is erasure, so the first line is `true`.
+- `List.of(1, 2.5, 3L)` holds an `Integer`, a `Double` and a `Long`. All are
+  `Number`s, so `sum` reads each one and calls `doubleValue()`.
+- A `List<Object>` can take `Integer`s, so `fill` writes into it through
+  `? super Integer`.
+- Strings compare in alphabetical order, so `plum` is the largest of the three.
 
 ## Your turn
 
 In `Boxes.java`:
 
 - `public static class Box<T>`, nested inside `Boxes` (the tests write
-  `Boxes.Box<String>`), with a constructor taking the starting value, `get()`
-  and `set(T)`
-- `public static double sumAll(List<? extends Number> values)` — the total of
-  the values as a `double`, `0.0` for an empty list. It must accept a
-  `List<Integer>` and a `List<Double>` alike.
-- `public static void addNumbers(List<? super Integer> target, int count)` —
-  adds the whole numbers 1 to `count`, in order, to the end of `target`. It
-  must accept a `List<Integer>` and wider lists such as a `List<Number>`.
-- `public static <T> T firstOrDefault(List<T> list, T fallback)` — the first
-  element, or `fallback` for an empty list
-- `public static <T extends Comparable<T>> T largest(List<T> list)` — the
-  largest element by `compareTo`, for any comparable type (`9` from
-  `{3, 9, 4}`, `"pear"` from `{"apple", "pear", "fig"}`). An empty list throws
-  `IllegalArgumentException`.
+  `Boxes.Box<String>`). Its constructor takes the starting value. `get()`
+  returns the value, and `set(T)` replaces it.
+- `public static double sumAll(List<? extends Number> values)`, which returns
+  the total of the values as a `double`, or `0.0` for an empty list. It must
+  accept a `List<Integer>` and a `List<Double>`.
+- `public static void addNumbers(List<? super Integer> target, int count)`,
+  which adds the whole numbers 1 to `count`, in order, to the end of `target`.
+  It must accept a `List<Integer>` and wider lists such as a `List<Number>`.
+- `public static <T> T firstOrDefault(List<T> list, T fallback)`, which returns
+  the first element, or `fallback` for an empty list.
+- `public static <T extends Comparable<T>> T largest(List<T> list)`, which
+  returns the largest element by `compareTo`. It works for any comparable type:
+  `{3, 9, 4}` gives `9`, and `{"apple", "pear", "fig"}` gives `"pear"`. An
+  empty list throws `IllegalArgumentException`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- A generic class or method has a type parameter, and each use fills it with a
+  reference type.
+- Erasure removes type arguments at run time, so `new T()` and `new T[10]` are
+  impossible.
+- Generic types are invariant. Use `? extends` to read from a producer, and
+  `? super` to write to a consumer.
+- A bound such as `T extends Comparable<T>` lets you call its methods on a `T`.
+
+Next: lesson 2, *The collections framework*, covers lists, sets and maps.

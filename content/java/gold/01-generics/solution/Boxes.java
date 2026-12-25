@@ -19,6 +19,7 @@ public class Boxes {
         }
     }
 
+    // ? extends: the method only reads, so any list of numbers fits.
     public static double sumAll(List<? extends Number> values) {
         double total = 0;
         for (Number n : values) {
@@ -27,6 +28,7 @@ public class Boxes {
         return total;
     }
 
+    // ? super: the method only writes, so a wider list fits too.
     public static void addNumbers(List<? super Integer> target, int count) {
         for (int i = 1; i <= count; i++) {
             target.add(i);
@@ -37,6 +39,7 @@ public class Boxes {
         return list.isEmpty() ? fallback : list.get(0);
     }
 
+    // The bound lets the method call compareTo on a T.
     public static <T extends Comparable<T>> T largest(List<T> list) {
         if (list.isEmpty()) {
             throw new IllegalArgumentException("empty list has no largest element");

@@ -1,60 +1,79 @@
 ---
 title: javac, java and the classpath
-summary: What the JDK actually does to your source, why a class must match its filename, and where the compiler looks for everything else.
+summary: What the JDK does with your source code, why a public class must match its file name, and where Java looks for other classes.
 order: 1
 files: [Greeter.java]
 run: javac Greeter.java && java Greeter
 hints:
-  - "The file is Greeter.java, so the public class in it must be called exactly `Greeter` - the compiler enforces the match."
-  - "`greet(String name)` returns a String; it does not print. Returning is what makes it testable, and printing inside a method you want to test is the first habit to unlearn."
-  - "`main` has a fixed signature: `public static void main(String[] args)`. On this box's Java 21, any deviation compiles fine and simply is not the entry point."
-  - "Use `String.format(\"Hello, %s!\", name)` or plain concatenation - either is fine here."
+  - "The file is Greeter.java, so the public class in it must be called exactly `Greeter`. The compiler checks that the two names match."
+  - "`greet(String name)` returns a String and does not print. A test can check a returned value, so do not print inside `greet`."
+  - "`main` has a fixed signature: `public static void main(String[] args)`. On Java 21, a different signature still compiles, but Java cannot start the program from it."
+  - "Join the text with `+`, or use `String.format(\"Hello, %s!\", name)`. Both work here."
 ---
+
+## What you'll learn
+
+You write Java in a file, but the machine cannot run that file as it is. When
+you know what each tool does, you can tell which one is reporting a problem.
+
+After this lesson you can:
+
+- compile a Java file with `javac` and run its class with `java`;
+- tell a compile-time error from a run-time error, and read a stack trace;
+- write a public class with a `main` method that Java can start;
+- use the classpath to say where Java looks for classes.
+
+Builds on: no earlier Java lesson. You need to be able to edit a file and type
+a command in a terminal.
+
+This lesson covers compiling and running Java. It does not cover packages,
+imports or access modifiers (Environment lesson 2, *Packages, imports and
+structure*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
 | **source code** | the program as you write it, in a `.java` file |
-| **compile** | translate source code into a form the machine runs, all at once, before running |
+| **compile** | translate the whole source code into bytecode, before the program runs |
 | **compiler** | the program that compiles: `javac` |
 | **bytecode** | the compiled form, in a `.class` file: instructions for the JVM, not for one kind of processor |
-| **Java Virtual Machine** (JVM) | the program that runs bytecode; the same `.class` file runs wherever there is a JVM |
-| **class** | the unit a Java program is built from; for now, a named group of methods |
-| **public class** | a class other code may use; it must live in a file with exactly its name |
+| **Java Virtual Machine** (JVM) | the program that runs bytecode. The same `.class` file runs on every computer that has a JVM |
+| **class** | the unit that Java programs are built from. For now, think of a named group of methods |
+| **public class** | a class that other code may use. Its file must have exactly the same name |
 | **method** | a named block of statements, such as `greet` or `main` |
-| **class name** vs **file name** | `Greeter` vs `Greeter.java`; `javac` takes the file, `java` takes the class |
-| **single-file launch** | `java Greeter.java`: compile in memory and run, leaving no `.class` file |
-| **compile-time error** | `javac` refused the file; nothing ran |
-| **run-time error** (exception) | the program compiled and started, then failed while running |
+| **class name** vs **file name** | `Greeter` vs `Greeter.java`. `javac` takes the file, `java` takes the class |
+| **single-file launch** | `java Greeter.java`: compile in memory and run, without writing a `.class` file |
+| **compile-time error** | `javac` refused the file, so nothing ran |
+| **run-time error** (exception) | the program compiled and started, then failed while it was running |
 | **launcher** | the `java` command, which starts the JVM and finds your class |
-| **stack trace** | the error plus the chain of method calls that led to it, most recent first |
-| **caret** (`^`) | in a compiler message, the mark under the exact spot it objects to |
-| **case-sensitive** | `Greeter` and `greeter` are different names |
-| **entry point** | the method the launcher calls to start the program: `main` |
-| **signature** | a method's name, parameters and modifiers: `public static void main(String[] args)` |
-| **`public`** | may be used from outside the class |
-| **`static`** | belongs to the class itself, so it runs without creating an object |
-| **`void`** | returns nothing |
-| **instance** (object) | one value made from a class; `main` runs before any exist |
-| **array** | a fixed-length row of values of one type, such as `String[]` |
-| **command-line arguments** | words typed after the class name, which arrive in `args` |
+| **stack trace** | the error and the method calls that led to it, with the most recent call first |
+| **caret** (`^`) | in a compiler message, the mark under the exact place that is wrong |
+| **case-sensitive** | capital letters matter: `Greeter` and `greeter` are different names |
+| **entry point** | the method that the launcher calls to start the program: `main` |
+| **signature** | here, a method's name, parameters and modifiers: `public static void main(String[] args)` |
+| **`public`** | code outside the class may use it |
+| **`static`** | belongs to the class itself, so it runs without an object |
+| **`void`** | the method returns nothing |
+| **instance** (object) | one value made from a class. `main` starts before your code makes any |
+| **array** | a row of values of one type, with a fixed length, such as `String[]` |
+| **command-line arguments** | the words you type after the class name. Java puts them in `args` |
 | **varargs** (`String...`) | a parameter that takes any number of values, as an array |
-| **exit status** | the number a program hands back to the shell when it ends; 0 means success |
-| **return** vs **print** | hand a value back to the caller vs show text on the screen; returned values can be tested |
+| **exit status** | the number that a program gives back to the shell when it ends. 0 means success |
+| **return** vs **print** | give a value back to the caller, or show text on the screen. Tests can check a returned value |
 | **classpath** | the list of folders and jar files where `javac` and `java` look for classes |
-| **jar** | a zip archive of `.class` files: how libraries are shipped |
-| **reflective lookup** | code asking for a class by its name as a string |
-| **JRE** | the JVM plus the standard library: enough to run Java |
-| **JDK** | the JRE plus `javac` and other tools: enough to build Java |
-| **standard library** | ready-made classes every program can use, such as `String`, `List` and `Files` |
-| **`jshell`** | an interactive prompt that runs Java one line at a time |
+| **jar** | a zip archive of `.class` files. Libraries are usually shipped this way |
+| **reflective lookup** | code asks for a class by its name, given as a string |
+| **JRE** | the JVM and the standard library: enough to run Java |
+| **JDK** | the JRE, `javac` and other tools: enough to build Java programs |
+| **standard library** | the ready-made classes that every program can use, such as `String`, `List` and `Files` |
+| **`jshell`** | a prompt that runs Java one line at a time |
 
 ### Commands (typed in the terminal)
 
@@ -106,33 +125,35 @@ again, with examples, where the lesson uses it.
 
 ---
 
-In Python or JavaScript, you run the source file directly. Java adds a step:
-your source is first **compiled**, translated by a program called the
-**compiler** into a compact form the machine can run quickly, and only then
-**run**. The two steps use different tools, and they fail in different ways.
-Most early confusion comes from not knowing which one is complaining, so this
-lesson takes them one at a time.
+In Python or JavaScript, you run the source file directly. Java has one more
+step. First a program called the **compiler** translates your source code into
+a compact form that the machine can run quickly. This step is called
+**compiling**. Then you **run** the result. The two steps use different tools,
+and they fail in different ways. Many early mistakes are confusing because you
+do not know which tool is reporting them.
 
 ```bash
 javac Greeter.java     # source  -> Greeter.class  (bytecode)
 java Greeter           # run the class, by NAME, not by filename
 ```
 
-(In command examples like this, type the command itself; the `#` and
-everything after it is a comment for you to read. When a command is shown
-with a leading `$`, do not type the `$` either: it stands for the terminal's
-prompt.)
+In command examples like this one, type only the command. The `#` and the text
+after it are a comment for you to read. Some examples start with `$`. Do not
+type the `$`, because it stands for the terminal's prompt.
 
-- `javac` (Java compiler) reads `Greeter.java` and, if the code is valid,
+The two commands do different jobs:
+
+- `javac` (Java compiler) reads `Greeter.java`. If the code is valid, it
   writes `Greeter.class`. That file holds **bytecode**: instructions for the
-  Java Virtual Machine rather than for any particular processor, which is why
-  the same `.class` file runs on Linux, macOS and Windows.
-- `java` starts the **Java Virtual Machine** (JVM), loads the class you name,
-  and runs its `main` method.
+  Java Virtual Machine, not for one kind of processor. For this reason, the
+  same `.class` file runs on Linux, macOS and Windows.
+- `java` starts the **Java Virtual Machine** (JVM), loads the class that you
+  name, and runs its `main` method.
 
-Notice the asymmetry: `javac` takes a **file**, `java` takes a **class name**.
-`java Greeter.class` is a common first error and does not work: the launcher
-looks for a class literally called `Greeter.class`, finds none, and says so:
+Notice the difference: `javac` takes a **file name**, but `java` takes a
+**class name**. A common first mistake is to type `java Greeter.class`. It
+does not work. The **launcher** (the `java` command) looks for a class called
+`Greeter.class`, finds none, and reports it:
 
 ```text
 $ java Greeter.class
@@ -140,28 +161,33 @@ Error: Could not find or load main class Greeter.class
 Caused by: java.lang.ClassNotFoundException: Greeter.class
 ```
 
-Since Java 11 there is also a shortcut for single-file programs:
-`java Greeter.java` compiles the file in memory and runs it straight away,
-without leaving a `.class` file behind. It is handy for quick experiments; the
-two-step form is what real projects, and this lesson's tests, use.
+Since Java 11, a program in a single file can also run in one step, called a
+**single-file launch**. `java Greeter.java` compiles the file in memory and
+runs it at once, without writing a `.class` file. It is useful for quick
+experiments. Real projects, and this lesson's tests, use the two steps.
+
+## Compile-time and run-time errors
 
 ### Which tool is complaining?
 
-- A message from `javac` that starts with `Greeter.java:3: error:` is a
-  **compile-time** error. Nothing ran; the file was not valid Java, and no
-  `.class` file was written (or the old one was left as it was).
-- A message from `java` such as `Exception in thread "main" ...` is a
-  **run-time** error. The code compiled, started, and failed while running.
-- A message from `java` starting `Error: Could not find or load main class`
-  means the launcher could not even start: wrong class name, or the class is
-  not on the classpath (below).
+The start of a message tells you which tool is complaining:
+
+- A `javac` message that starts with `Greeter.java:3: error:` is a
+  **compile-time error**. Nothing ran, because the file was not valid Java.
+  `javac` wrote no new `.class` file, so an old one stays as it was.
+- A `java` message such as `Exception in thread "main" ...` is a **run-time
+  error**, also called an exception. The code compiled and started, and then
+  failed while it was running.
+- A `java` message that starts `Error: Could not find or load main class`
+  means that the program never started. The class name is wrong, or the class
+  is not on the classpath (see the section *The classpath*).
 
 ### Reading a stack trace
 
-A run-time error prints a **stack trace**: the error, then the chain of
-method calls that led to it, most recent first. This version of `Greeter` has
-a bug: it takes the first letter of a name without checking that there is
-one.
+A run-time error prints a **stack trace**. It shows the error first, then the
+method calls that led to it, with the most recent call first. The following
+version of `Greeter` has a bug. It takes the first letter of a name, but it
+does not check that the name has a letter.
 
 ```java
 public class Greeter {
@@ -180,8 +206,8 @@ public class Greeter {
 }
 ```
 
-Before reading on, predict what happens on the second `greet`. Here is the
-run, with nine lines from inside the JDK cut down to one:
+Before you read on, predict what happens on the second `greet` call. Here is
+the run. Nine lines from inside the JDK are cut down to two:
 
 ```text
 $ java Greeter
@@ -194,32 +220,33 @@ Exception in thread "main" java.lang.StringIndexOutOfBoundsException: Range [0, 
 	at Greeter.main(Greeter.java:12)
 ```
 
-How to read it:
+Read a stack trace in these steps:
 
-1. **The first line** names the exception and says what went wrong: asking
-   for characters 0 to 1 of a string of length 0.
-2. **Skip the lines starting `java.base/`.** They are inside the JDK's own
-   code. The bug is almost never there; it is in what your code asked for.
-   (Exactly which internal lines appear depends on the Java version.)
-3. **The first line in your own file** is where it failed:
-   `Greeter.initial(Greeter.java:3)`, the method `initial`, line 3 of
-   `Greeter.java`, which is the `substring` call.
-4. **Read downwards for how you got there:** `initial` was called by `greet`
-   on line 7, which was called by `main` on line 12, the `greet("")` call.
+1. Read **the first line**. It names the exception and says what went wrong:
+   the code asked for characters 0 to 1 of a string of length 0.
+2. **Skip the lines that start `java.base/`.** They are inside the JDK's own
+   code, and the bug is almost never there. The problem is in what your code
+   asked for. The exact internal lines depend on the Java version.
+3. Find **the first line from your own file**. It shows where the program
+   failed: `Greeter.initial(Greeter.java:3)` is method `initial`, line 3 of
+   `Greeter.java`. That line is the `substring` call.
+4. **Read downwards to see how you got there.** `greet` called `initial` on
+   line 7, and `main` called `greet` on line 12. That was the `greet("")`
+   call.
 
-The fix belongs where the bad value came from or where it should have been
-checked, not necessarily on the line that threw. Here `initial` should
-handle an empty name.
+The line that threw is not always the line to fix. Fix the code where the bad
+value came from, or where the code should have checked it. Here, `initial`
+should handle an empty name.
 
-Breaking a working program on purpose, by deleting a semicolon or passing an
-empty string, and reading what Java says is one of the fastest ways to learn
-the messages before you meet them for real.
+Try to break a working program on purpose. Delete a semicolon, or pass an
+empty string, and read what Java says. You learn the messages quickly this
+way, before you meet them in real work.
 
-### Trying things out in jshell
+## Trying things out in jshell
 
-The JDK includes **`jshell`**, an interactive prompt that runs Java one line
-at a time, with no class and no `main`. It is the quickest way to check how
-something behaves before you rely on it:
+The JDK includes **`jshell`**, a prompt that runs Java one line at a time. You
+do not need a class or a `main` method. Use it to check how something behaves
+before you rely on it:
 
 ```text
 $ jshell
@@ -232,16 +259,16 @@ $3 ==> 7
 jshell> /exit
 ```
 
-Each result is shown after `==>`; `$1`, `$2` and so on are names `jshell`
-gives the results so you can use them again. Type `/exit` (or press Ctrl+D)
-to leave. It is in this lesson's terminal; use it whenever a lesson says
+`jshell` shows each result after `==>`. The names `$1`, `$2` and so on hold the
+results, so you can use them again. To leave, type `/exit` or press Ctrl+D.
+`jshell` is available in this lesson's terminal. Use it whenever a lesson says
 "try it".
 
 ## The filename rule
 
-A public class must live in a file with exactly its own name. `class Greeter`
-must be in `Greeter.java` — not `greeter.java`, not `Main.java`. The compiler
-enforces it, and the error is blunt:
+A public class must live in a file with exactly the same name. `class Greeter`
+must be in `Greeter.java`, not in `greeter.java` or `Main.java`. The compiler
+checks this rule, and its message is direct:
 
 ```text
 $ javac Main.java
@@ -251,38 +278,37 @@ public class Greeter {
 1 error
 ```
 
-The caret `^` under the line points at the exact spot the compiler objects
-to, here the class name. Capital letters count: Linux file names are
-case-sensitive, so `greeter.java` is a different name.
+The caret `^` marks the exact place that the compiler objects to, here the
+class name. Capital letters count. Linux file names are **case-sensitive**, so
+`greeter.java` is a different name.
 
-This rule exists so the compiler can find a class from its name without
-scanning every file, which is the same reason packages map to directories
-(next lesson). A file can hold other, non-public classes as well, but at most
-one public one.
+Because of this rule, the compiler can find a class from its name without
+reading every file. Packages map to folders for the same reason (next lesson).
+A file can also hold other classes that are not public, but at most one public
+class.
 
-## main
+## The main method
 
 ```java
 public static void main(String[] args)
 ```
 
-`main` is the **entry point**: the method the launcher calls to start the
-program. Every word is required:
+`main` is the **entry point**: the launcher calls this method to start the
+program. Each word in its signature is required:
 
-- `public` so the launcher, which lives outside your class, is allowed to
-  call it;
-- `static` so it runs without an instance: nothing has created a `Greeter`
-  object yet when the program starts;
-- `void` because there is nothing to return to; a program's exit status is
-  set with `System.exit(code)` instead;
-- `String[] args`, an array of strings holding whatever was typed after the
-  class name on the command line: `java Greeter Ada Bo` gives
-  `args[0]` = `"Ada"` and `args[1]` = `"Bo"`.
+- `public` lets the launcher call it, because the launcher is outside your
+  class;
+- `static` lets it run without an object. When the program starts, no
+  `Greeter` object exists yet;
+- `void` means that it returns nothing. To set the program's **exit status**
+  (the number given back to the shell), call `System.exit(code)`;
+- `String[] args` is an array of strings. It holds the words that you type
+  after the class name, so `java Greeter Ada Bo` gives `args[0]` = `"Ada"` and
+  `args[1]` = `"Bo"`.
 
-Change any of it and the class still compiles — `javac` has no opinion about
-which method you intend to start from — but it is not an entry point, and
-the launcher refuses to start:
-
+If you change any of these, the class still compiles. `javac` does not check
+which method you plan to start from. But the method is no longer an entry
+point, and the launcher refuses to start:
 ```text
 $ java Greeter
 Error: Main method not found in class Greeter, please define the main method as:
@@ -291,18 +317,21 @@ Error: Main method not found in class Greeter, please define the main method as:
 
 `String... args` is also accepted, because varargs *are* an array.
 
-A version note. That strict rule is what Java 21, on this box, enforces,
-and it is what the certification exams test. Java 25 relaxed it: from there on,
+A note about versions. Java 21, which this machine runs, enforces the strict
+rule, and the certification exams test it. From Java 25 the rule is relaxed:
 `main` may leave out `public`, `static` and even the `args` parameter. Older
-code and the exam use the full form, so learn that one.
+code and the exam use the full form, so learn the full form.
 
 ## The classpath
 
-When your code uses another class, both the compiler and the JVM have to find
-that class's `.class` file. The **classpath** is the list of places they look:
-folders, and `.jar` files (a **jar** is a zip archive of `.class` files, the
-usual way libraries are shipped). It defaults to the current directory, which
-is why the examples above work with no flags.
+When your code uses another class, the compiler and the JVM must both find
+that class's `.class` file. The **classpath** is the list of places where they
+look. It can hold folders and `.jar` files. A **jar** is a zip archive of
+`.class` files, and libraries are usually shipped this way. By default, the
+classpath is the current folder. For this reason, the earlier commands work
+without any options.
+
+The following commands set the classpath:
 
 ```bash
 javac -cp lib/junit.jar:. Greeter.java
@@ -310,13 +339,13 @@ java -cp . Greeter
 ```
 
 `-cp` (short for `-classpath`) replaces the default. The first line compiles
-with two places to look: the JUnit library jar and `.`, the current
-directory. Leave out the `.` and your own classes in the current directory
-are no longer found.
+with two places to look: the JUnit library jar, and `.`, the current folder. If
+you leave out the `.`, Java no longer finds your own classes in the current
+folder.
 
-Entries are separated by `:` on Linux and macOS and by `;` on Windows. When
-Java says `NoClassDefFoundError`, it compiled fine and cannot find the class
-**now** — which is a classpath problem, not a code problem:
+On Linux and macOS, `:` separates the entries. On Windows, `;` separates them.
+`NoClassDefFoundError` means that the code compiled, but Java cannot find the
+class **now**. It is a classpath problem, not a code problem:
 
 ```text
 $ java Uses
@@ -325,42 +354,58 @@ Exception in thread "main" java.lang.NoClassDefFoundError: Helper
 Caused by: java.lang.ClassNotFoundException: Helper
 ```
 
-Here `Uses` was compiled while `Helper.class` existed, and then `Helper.class`
-was deleted. The code is fine; the class is simply not where the JVM looks.
-`ClassNotFoundException` is the same idea from a **reflective** lookup, where
+Here `Uses` was compiled while `Helper.class` existed. Then `Helper.class` was
+deleted. The code is correct, but the class is not where the JVM looks.
+`ClassNotFoundException` is the same idea for a **reflective lookup**, where
 code asks for a class by its name as a string, such as
 `Class.forName("Helper")`.
 
 ## JDK, JRE, JVM
 
-| | |
+You will see three short names. The table shows what each one contains:
+
+| Name | What it holds |
 |---|---|
-| **JVM** | runs bytecode |
-| **JRE** | the JVM plus the standard library — enough to *run* |
-| **JDK** | the JRE plus `javac` and the tools — enough to *build* |
+| **JVM** (Java Virtual Machine) | runs bytecode |
+| **JRE** (Java Runtime Environment) | the JVM and the standard library: enough to *run* Java |
+| **JDK** (Java Development Kit) | the JRE, `javac` and other tools: enough to *build* Java programs |
 
-Each one contains the one above it. The **standard library** is the large
-collection of ready-made classes every Java program can use, such as `String`,
-`List` and `Files`. The JRE used to be downloadable on its own, for machines
-that only run Java programs; modern Java distributions ship only the JDK.
+Each row contains everything in the row before it. The **standard library** is
+the large set of ready-made classes that every Java program can use, such as
+`String`, `List` and `Files`. In the past, you could download the JRE alone,
+for computers that only run Java programs. Today, many Java distributions offer
+only the JDK.
 
-You have a JDK here: `java -version` and `javac -version` both answer.
+This machine has a JDK: `java -version` and `javac -version` both answer.
 
 ## Your turn
 
-In `Greeter.java`:
+In `Greeter.java`, write:
 
-- a public class `Greeter`
-- `public static String greet(String name)`, which **returns** (not prints)
-  `Hello, <name>!`: `greet("Ada")` is `"Hello, Ada!"`, and `greet("")` is
-  `"Hello, !"`
-- `public static void main(String[] args)` that prints the result of
-  `greet("world")`
+- a public class `Greeter`;
+- `public static String greet(String name)`, which **returns** `Hello, <name>!`
+  and does not print it. `greet("Ada")` is `"Hello, Ada!"`, and `greet("")` is
+  `"Hello, !"`;
+- `public static void main(String[] args)`, which prints the result of
+  `greet("world")`.
 
-The tests call `greet` directly and compare what it returns, which is only
-possible because it returns a value instead of printing one. They also check
-`main`'s signature, so write all four words.
+The tests call `greet` directly and compare the returned value. A printed
+value cannot be compared this way. The tests also check the signature of
+`main`, so write all of its words.
 
-Run it yourself with `javac Greeter.java && java Greeter` (the **Run**
-button does exactly that; `&&` runs the second command only if the first
-succeeded).
+To try your program yourself, run `javac Greeter.java && java Greeter`. The
+`&&` runs the second command only if the first one succeeded. Press **Run** to
+do the same, then **Check**. You pass when every test passes.
+
+## Key points
+
+- `javac` takes a file name and writes bytecode. `java` takes a class name and
+  runs it on the JVM.
+- `javac` reports compile-time errors. A run-time error prints a stack trace,
+  so look for the first line from your own file.
+- A public class lives in a file with the same name, and Java 21 starts it from
+  `public static void main(String[] args)`.
+- The classpath lists the folders and jar files where Java looks for classes.
+
+Next: lesson 2, *Packages, imports and structure*, groups classes into packages
+and controls who can use them.
