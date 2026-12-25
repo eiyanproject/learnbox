@@ -1,49 +1,67 @@
 ---
 title: Exceptions, finally and try-with-resources
-summary: Checked against unchecked, the order of catch blocks, what finally really guarantees, and the construct that replaced it.
+summary: Checked and unchecked exceptions, the order of catch blocks, what finally really guarantees, and try-with-resources, which often replaces it.
 order: 7
 files: [Safe.java]
 run: javac Safe.java && java Safe
 hints:
-  - "`parseOrDefault` catches NumberFormatException - which is unchecked, so nothing forces you to catch it, but catching it here is the point."
-  - "`divide` should throw ArithmeticException for a zero divisor. Integer division by zero already throws it, so letting it happen is a legitimate answer."
-  - "`describe` must catch the more specific exception FIRST: a catch for Exception above one for IllegalArgumentException does not compile."
-  - "`closeOrder` uses try-with-resources with two resources - they are closed in REVERSE order of declaration, which is what the test checks."
+  - "`parseOrDefault` catches NumberFormatException. It is unchecked, so the compiler does not force you to catch it, but here you should."
+  - "`divide` should throw ArithmeticException when the divisor is zero. Integer division by zero already throws it, so you may let that happen."
+  - "`describe` must catch the more specific exception FIRST. A catch for Exception before one for IllegalArgumentException does not compile."
+  - "`closeOrder` uses try-with-resources with two resources. Java closes them in REVERSE order of declaration, which is what the test checks."
 ---
+
+## What you'll learn
+
+Programs fail: a file is missing, or a text is not a number. You need to
+report the failure, handle it, and clean up, and the exam tests all three.
+
+After this lesson you can:
+
+- tell checked exceptions from unchecked ones, and declare a checked one;
+- catch exceptions with `try` and `catch` in the correct order;
+- say what `finally` does, including after a `return`;
+- close resources with try-with-resources.
+
+Builds on: lesson 6, *Inheritance, overriding and interfaces* (subclasses and
+interfaces), and lesson 5, *Methods, overloading and objects*.
+
+This lesson covers exceptions and clean-up. It does not cover records in detail
+(lesson 8, *Wrappers, autoboxing and dates*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **exception** | an object describing a problem, thrown where the problem happens |
+| **exception** | an object that describes a problem, thrown where the problem happens |
 | **throw** | stop the method and send the exception back up the calls |
-| **catch** | handle an exception so the program carries on |
-| **propagate** | an uncaught exception travelling on to the caller |
-| **stack trace** | the exception plus the calls that led to it, printed if nothing catches it |
-| **`Throwable`** | the root of every exception class |
-| **`Error`** | a problem with the JVM itself, such as running out of memory; do not catch |
-| **checked exception** | under `Exception` but not `RuntimeException`; must be caught or declared |
-| **unchecked exception** | under `RuntimeException` (or `Error`); the compiler does not insist |
-| **declare** (`throws`) | list a checked exception in a method's header, warning every caller |
-| **compile-time** vs **run-time** | caught by `javac` vs seen only when the line runs |
+| **catch** | handle an exception so that the program continues |
+| **propagate** | an exception that nothing caught moves on to the caller |
+| **stack trace** | the exception and the calls that led to it, printed if nothing catches it |
+| **`Throwable`** | the top class of every exception |
+| **`Error`** | a problem with the JVM itself, such as running out of memory. Do not catch it |
+| **checked exception** | under `Exception` but not under `RuntimeException`. You must catch it or declare it |
+| **unchecked exception** | under `RuntimeException` (or `Error`). The compiler does not force you |
+| **declare** (`throws`) | list a checked exception in the header of a method, to warn every caller |
+| **compile-time** vs **run-time** | found by `javac` vs seen only when the line runs |
 | **`try` block** | the code that might throw |
-| **`catch` block** | runs if a matching exception is thrown; tried in order, first match wins |
-| **unreachable catch** | a narrower catch placed after a broader one; a compile error |
+| **`catch` block** | runs if a matching exception is thrown. Java checks them in order, and the first match wins |
+| **unreachable catch** | a narrower catch after a broader one, which is a compile error |
 | **multi-catch** | one `catch` for several unrelated types: `A \| B e` |
-| **effectively final** | never reassigned, even without the word `final` |
-| **`finally`** | runs last in every case: after success, after a catch, even after `return` |
-| **resource** | something from the operating system (a file, a connection) that must be closed |
-| **try-with-resources** | `try (...)`: resources declared there are closed automatically |
-| **`AutoCloseable`** | the interface with `close()`; anything implementing it can go in `try (...)` |
-| **reverse order** | resources close last-opened first |
-| **suppressed exception** | one thrown by `close()` while another was already in flight; attached to it |
-| **record** | a compact class that just holds values (Silver lesson 8) |
+| **effectively final** | never given a new value, even without the word `final` |
+| **`finally`** | runs last in every case: after success, after a catch, and even after `return` |
+| **resource** | something from the operating system, such as a file or a connection, that you must close |
+| **try-with-resources** | `try (...)`: Java closes the resources declared there by itself |
+| **`AutoCloseable`** | the interface with `close()`. Any class that implements it can go in `try (...)` |
+| **reverse order** | the resource opened last closes first |
+| **suppressed exception** | an exception from `close()` while another one was already on its way. Java attaches it to that one |
+| **record** | a short class that only holds values (Silver lesson 8) |
 | **`Runnable`** | an interface for "code to run", with one method `run()` |
 
 ### Commands (typed in the terminal)
@@ -88,23 +106,22 @@ again, with examples, where the lesson uses it.
 
 ---
 
-A method that cannot do its job, because a file is missing, a number will not
-parse, or an argument makes no sense, needs a way to say so that the caller
-cannot simply overlook. Java's answer is the **exception**: an object
-describing the problem, **thrown** at the point of failure. Throwing stops the
-method there, and the exception travels back up through the calls until some
-code **catches** it. If none does, the program stops and prints a **stack
-trace**, the list of method calls that led to the failure.
+Sometimes a method cannot do its job: a file is missing, a number does not
+parse, or an argument makes no sense. It needs a way to say so that the caller
+cannot miss. Java's answer is the **exception**, an object that describes the
+problem. The code **throws** it where the failure happens. The method stops
+there, and the exception travels back up through the calls until some code
+**catches** it. If none does, the program stops and prints a **stack trace**, the
+list of method calls that led to the failure.
 
-Java is unusual in letting the compiler check some of this, which is what the
-"checked" in checked exceptions means. This lesson covers which exceptions
-are checked, the rules for catching them, and the guarantees `finally` and
-try-with-resources make about clean-up.
+Java is unusual because the compiler checks some of this. That is the "checked"
+in checked exceptions. This lesson covers which exceptions are checked, the
+rules for catching them, and how `finally` and try-with-resources clean up.
 
-## The hierarchy
+## The exception hierarchy
 
-Every exception is an object of a class under `Throwable`, and the position
-in this tree decides the rules:
+Every exception is an object of a class under `Throwable`. Its position in this
+tree decides the rules:
 
 ```text
 Throwable
@@ -114,11 +131,12 @@ Throwable
       └── everything else     checked: IOException, SQLException...
 ```
 
-**Checked** exceptions must be caught or declared with `throws`; the compiler
-enforces it. **Unchecked** ones — anything under `RuntimeException`, plus
-`Error` — need neither.
+**Checked** exceptions must be caught or declared with `throws`, and the
+compiler checks this. **Unchecked** exceptions, which are everything under
+`RuntimeException` plus `Error`, need neither.
 
-"Declared" means written in the method's header, which warns every caller:
+To **declare** an exception means to write it in the header of the method. This
+warns every caller:
 
 ```java
 String firstLine(Path file) throws IOException {   // callers must deal with it
@@ -126,29 +144,30 @@ String firstLine(Path file) throws IOException {   // callers must deal with it
 }
 ```
 
-(A sketch of one method.) `Files.readAllLines` can throw the checked
+This is a sketch of one method. `Files.readAllLines` can throw the checked
 `IOException`. `firstLine` does not catch it, so it must list it after
-`throws`, and every method that calls `firstLine` then faces the same choice:
-catch it, or declare it too. Leave out both and the code does not compile:
+`throws`. Every method that calls `firstLine` then has the same choice: catch
+it, or declare it too. If a method does neither, the code does not compile:
 
 ```text
 error: unreported exception IOException; must be caught or declared to be thrown
 ```
 
-That is a **compile-time** error. Unchecked exceptions, by contrast, only
-ever show up at **run time**, when the bad line actually executes.
+That is a **compile-time** error. Unchecked exceptions, in contrast, appear only
+at **run time**, when the bad line runs.
 
-The division is about intent: checked means "this can fail for reasons outside
-your control, deal with it"; unchecked means "this is a bug, fix the code". A
-missing file is not the programmer's fault, so `IOException` is checked; a
-`null` passed where an object was required is, so `NullPointerException` is
-not. `Error`s, such as running out of memory, are problems with the JVM itself
-that a program cannot sensibly recover from.
+The two kinds have different purposes. Checked means "this can fail for reasons
+outside your control, so handle it". Unchecked means "this is a bug, so fix the
+code". A missing file is not the programmer's fault, so `IOException` is
+checked. A `null` where an object was needed is the programmer's fault, so
+`NullPointerException` is not checked. An `Error`, such as running out of
+memory, is a problem with the JVM itself. A program cannot sensibly recover from
+it.
 
 ## try, catch, finally
 
-First, what happens with no handling at all. This program reads an age that
-is not a number:
+First, see what happens with no handling. This program reads an age that is not
+a number:
 
 ```text
 $ java Age.java
@@ -159,13 +178,13 @@ Exception in thread "main" java.lang.NumberFormatException: For input string: "f
 	at Age.main(Age.java:3)
 ```
 
-The exception was thrown inside `parseInt`, nothing caught it, so the
-program stopped there and printed a stack trace (Environment lesson 1 shows
-how to read one). The line after it, printing "next year", never ran.
+`parseInt` threw the exception, and nothing caught it. So the program stopped
+there and printed a stack trace (Environment lesson 1 shows how to read one).
+The next line, which prints "next year", never ran.
 
-Wrapping the risky call in `try` and saying what to do in `catch` lets the
-program carry on. A print placed after the risky line, inside the `try`,
-shows exactly what is skipped:
+Put the risky call in `try` and say what to do in `catch`. Then the program can
+continue. A print after the risky line, inside the `try`, shows exactly what is
+skipped:
 
 ```java
 public class Age {
@@ -193,10 +212,10 @@ not a number: For input string: "forty"
 carrying on
 ```
 
-With `"41"` the whole `try` block ran and the `catch` was skipped. With
-`"forty"`, `parseInt` threw, the rest of the `try` block (the "parsed" line)
-was skipped, the `catch` ran, and then the program carried on after the whole
-statement either way.
+With `"41"`, the whole `try` block ran and Java skipped the `catch`. With
+`"forty"`, `parseInt` threw, so Java skipped the rest of the `try` block (the
+"parsed" line) and ran the `catch`. In both cases, the program then continued
+after the whole statement.
 
 The full form has several catches and a `finally`:
 
@@ -212,48 +231,49 @@ try {
 }
 ```
 
-(A sketch: `...` stands for handling code.) The steps:
+In this sketch, `...` stands for handling code. The steps are:
 
-1. The `try` block runs.
-2. If it throws, the rest of the `try` block is skipped, and Java checks the
-   `catch` blocks from the top. The first one whose type matches the
-   exception (the same class or a parent of it) runs, and only that one.
-3. If no `catch` matches, the exception carries on up to the caller.
-4. `finally`, if present, runs last in every case: after a normal finish,
-   after a `catch`, and even when the exception is not caught at all.
+1. Java runs the `try` block.
+2. If it throws, Java skips the rest of the `try` block and checks the `catch`
+   blocks from the top. The first one whose type matches the exception (the same
+   class or a parent of it) runs, and only that one.
+3. If no `catch` matches, the exception goes on to the caller.
+4. `finally`, if it exists, runs last in every case. It runs after a normal
+   finish, after a `catch`, and even when nothing catches the exception.
 
-Inside a `catch`, `e` is the exception object; `e.getMessage()` is its
+Inside a `catch`, `e` is the exception object, and `e.getMessage()` gives its
 message.
 
-Catch blocks are tried **in order**, and a broader type above a narrower one is
-a compile error — unreachable code. `FileNotFoundException` is a subclass of
-`IOException`, so a `catch (IOException e)` placed first would catch every
-`FileNotFoundException` too, and the block after it could never run:
+Java checks `catch` blocks **in order**. A broader type before a narrower one is
+a compile error, because the second block is unreachable code.
+`FileNotFoundException` is a subclass of `IOException`. So a
+`catch (IOException e)` placed first catches every `FileNotFoundException` too,
+and the block after it could never run:
 
 ```text
 error: exception FileNotFoundException has already been caught
 ```
 
-This is checked at compile time, which makes it a reliable exam question.
+The compiler checks this, so it is a common exam question.
 
-Multi-catch handles unrelated types together:
+**Multi-catch** handles unrelated types together:
 
 ```java
 catch (NumberFormatException | ArithmeticException e)
 ```
 
-The variable is effectively final there (it cannot be reassigned), and the
-types may not overlap: listing a class together with its own parent is a
-compile error, since the parent alone would already cover both.
+The variable is effectively final there, so you cannot give it a new value. The
+types may not overlap. If you list a class together with its own parent, you get
+a compile error, because the parent alone already covers both.
 
 ## What finally guarantees
 
-`finally` runs whether or not an exception was thrown, **and even if the try
-block returns**. A `return` inside `finally` replaces the one from `try`,
-discarding the original — and discarding any in-flight exception with it, which
-is why it is considered a mistake rather than a technique. (The one way to
-skip `finally` is to end the whole program, with `System.exit()`, before it
-runs.) `f()` and `g()` in the program below show both cases.
+`finally` runs whether or not an exception was thrown, **even if the `try` block
+returns**. A `return` inside `finally` replaces the `return` from the `try`
+block. It also drops any exception that was on its way. For this reason, it is a
+mistake and not a technique. The one way to skip `finally` is to end the whole
+program with `System.exit()` before it runs. `f()` and `g()` in the next program
+show both cases.
 
 ## try-with-resources
 
@@ -263,22 +283,24 @@ try (Scanner in = new Scanner(file); PrintWriter out = new PrintWriter(dest)) {
 }
 ```
 
-(A sketch: `file` and `dest` stand for real files.) Files, network
-connections and database connections are **resources**: they hold something
-from the operating system that must be handed back by calling `close()`, even
-when the code using them fails. The objects created in the brackets after
-`try` are closed for you when the block ends, however it ends.
+In this sketch, `file` and `dest` stand for real files. Files, network
+connections and database connections are **resources**. They hold something from
+the operating system, and you must give it back with `close()`, even when the
+code fails. Java closes the objects created in the brackets after `try` when the
+block ends, however it ends.
 
-Anything implementing `AutoCloseable` (an interface with one method,
-`close()`) is closed automatically, **in reverse order of declaration**,
-before any catch or finally runs. Reverse order is deliberate: `out` was
-opened last and may depend on `in`, so it is closed first. Resources are
-implicitly final. This is strictly better than closing in `finally`, where an
-exception during close can mask the real one — here the close exception is
-*suppressed* and attached to the original, retrievable with
-`getSuppressed()`. You see the real failure, not a secondary one.
+Java closes anything that implements `AutoCloseable` (an interface with one
+method, `close()`) in this way, **in reverse order of declaration**. This happens
+before any `catch` or `finally` runs. The reverse order is on purpose: `out` was
+opened last and may depend on `in`, so it closes first. Resources are
+automatically `final`.
 
-## The order, printed
+This is better than closing in `finally`. There, an exception from `close()` can
+hide the real one. Here, the exception from `close()` is **suppressed** and
+attached to the real one, and `getSuppressed()` returns it. You see the real
+failure, not a second one.
+
+## The closing order in one program
 
 ```java
 public class Finally {
@@ -329,40 +351,57 @@ catch boom
 finally
 ```
 
-Following it through:
+Here is what each part of the output shows:
 
-- `f()` reaches `return 1`, but before the method actually returns, `finally`
-  runs and prints its line. Then the 1 comes back and is printed.
-- `g()` throws, `finally` runs, and its `return 2` replaces the exception
-  entirely: `"lost"` is never seen. The `@SuppressWarnings("finally")` above
-  it silences the compiler's warning about exactly this.
-- In the `try`-with-resources, the body prints, then throws. Before the
-  `catch` runs, both resources are closed, `b` first because it was declared
-  last. Then the `catch` handles the exception, and `finally` runs last.
+- `f()` reaches `return 1`. Before the method really returns, `finally` runs and
+  prints its line. Then the 1 comes back and is printed.
+- `g()` throws, then `finally` runs, and its `return 2` replaces the exception.
+  `"lost"` is never seen. `@SuppressWarnings("finally")` turns off the compiler
+  warning about exactly this.
+- In try-with-resources, the body prints and then throws. Before the `catch`
+  runs, Java closes both resources, `b` first because it was declared last. Then
+  the `catch` handles the exception, and `finally` runs last.
 
-`record Res(String name)` is a compact way of declaring a small class that
-holds a `name` (records are covered in the next lesson); here it is the
-simplest possible `AutoCloseable`.
+`record Res(String name)` is a short way to declare a small class that holds a
+`name` (the next lesson covers records). Here it is the smallest possible
+`AutoCloseable`.
 
 ## Your turn
 
-In `Safe.java`:
+In `Safe.java`, write:
 
-- `public static int parseOrDefault(String s, int fallback)` — the parsed int
-  (`Integer.parseInt(s)`), or the fallback if it will not parse. `"twelve"`,
-  the empty string and `null` all give the fallback: `parseInt` throws
-  `NumberFormatException` for each of them.
-- `public static int divide(int a, int b)` — `a / b` with integer division
-  (`divide(7, 2)` is 3); throws `ArithmeticException` when `b` is zero
-- `public static String describe(Runnable action)` — runs it (`action.run()`)
-  and returns `"ok"` if nothing is thrown, `"bad argument"` for an
-  `IllegalArgumentException`, or `"failed"` for any other exception. A
-  `Runnable` is an interface for "a piece of code to run", with one method,
-  `run()`; the tests pass lambdas such as `() -> Integer.parseInt("x")`.
-  `NumberFormatException` is a subclass of `IllegalArgumentException`, so
-  that one counts as `"bad argument"`.
-- `public static String closeOrder()` — uses try-with-resources with two
-  `AutoCloseable`s, named A and B and declared in that order, and returns the
-  order they closed in, which should be `"B,A"`. Each one's `close()` can
-  record its name, for example by appending it to a `StringBuilder` or a list
-  that the method reads afterwards.
+- `public static int parseOrDefault(String s, int fallback)`, which returns the
+  parsed int (`Integer.parseInt(s)`), or the fallback if it will not parse.
+  `"twelve"`, an empty string and `null` all give the fallback, because
+  `parseInt` throws `NumberFormatException` for each of them.
+- `public static int divide(int a, int b)`, which returns `a / b` with integer
+  division (`divide(7, 2)` is 3). It throws `ArithmeticException` when `b` is
+  zero.
+- `public static String describe(Runnable action)`, which runs the action
+  (`action.run()`). It returns `"ok"` if nothing is thrown, `"bad argument"` for
+  an `IllegalArgumentException`, and `"failed"` for any other exception.
+  A `Runnable` is an interface for "a piece of code to run", with one method,
+  `run()`. The tests pass lambdas such as `() -> Integer.parseInt("x")`.
+  `NumberFormatException` is a subclass of `IllegalArgumentException`, so it
+  counts as `"bad argument"`.
+- `public static String closeOrder()`, which uses try-with-resources with two
+  `AutoCloseable` objects, named A and B, declared in that order. It returns the
+  order in which they closed, which should be `"B,A"`. The `close()` method of
+  each one can record its name, for example in a `StringBuilder` or a list that
+  the method reads afterwards.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- Checked exceptions must be caught or declared, and `RuntimeException` and
+  `Error` need neither.
+- Java checks `catch` blocks in order, and a broader one before a narrower one
+  does not compile.
+- `finally` runs even after `return`, and a `return` inside it drops the
+  exception.
+- try-with-resources closes resources in reverse order and keeps the real
+  exception.
+
+Next: lesson 8, *Wrappers, autoboxing and dates*, covers core library types.

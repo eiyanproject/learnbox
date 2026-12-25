@@ -1,6 +1,6 @@
 public class Flow {
 
-    // grade, dayType, firstMultiple, countdown
+    // Write grade, dayType, firstMultiple and countdown here.
 
     public static void main(String[] args) {
     }

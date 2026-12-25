@@ -1,5 +1,5 @@
-// Only one public class per file: keep Shapes public and the rest
-// package-private in this same file.
+// A file can have only one public class. Keep Shapes public.
+// Write the others in this file with no access modifier.
 
 public class Shapes {
 

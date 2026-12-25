@@ -1,50 +1,68 @@
 ---
 title: Primitives, casting and operator traps
-summary: The eight primitives, what widens silently and what needs a cast, integer division, and the promotion rules the exam builds questions on.
+summary: The eight primitives, which conversions happen by themselves and which need a cast, integer division, and the promotion rules that exam questions use.
 order: 1
 files: [Numbers.java]
 run: javac Numbers.java && java Numbers
 hints:
-  - "`averageOf(int, int)` must not truncate: divide by 2.0, or cast one operand, or the arithmetic happens in int before it ever becomes a double."
-  - "`narrow(long)` needs an explicit `(int)` cast - long does not fit in int, so the compiler refuses to do it silently."
-  - "`overflowed()` should return Integer.MAX_VALUE + 1, which wraps to Integer.MIN_VALUE. Java does not throw on integer overflow."
-  - "`isEven` can use `n % 2 == 0`, and it must work for negative numbers too - in Java -3 % 2 is -1, not 1, so comparing to 1 would be wrong."
+  - "`averageOf(int, int)` must keep the fraction. Divide by 2.0, or cast one operand, or the division happens in int before the result becomes a double."
+  - "`narrow(long)` needs an explicit `(int)` cast. A long does not fit in an int, so the compiler refuses to convert it by itself."
+  - "`overflowed()` should return Integer.MAX_VALUE + 1, which wraps round to Integer.MIN_VALUE. Java does not throw an exception on integer overflow."
+  - "In `isEven`, use `n % 2 == 0`. It must work for negative numbers too. In Java -3 % 2 is -1, not 1, so a comparison with 1 would be wrong."
 ---
+
+## What you'll learn
+
+Java checks the type of every value, and the rules for mixing types can
+surprise you. The exam asks many questions about these rules.
+
+After this lesson you can:
+
+- choose a primitive type and write a literal for it;
+- say which conversions are automatic and which need a cast;
+- predict the result of integer division, `%` and promotion;
+- predict what happens on overflow and with `i++` and `++i`.
+
+Builds on: Environment lesson 1, *javac, java and the classpath* (compiling,
+running and `jshell`).
+
+This lesson covers primitive types and their operators. It does not cover
+text (Silver lesson 2, *Strings, immutability and StringBuilder*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **type** | what kind of value a variable holds; fixed when you write the code |
+| **type** | the kind of value that a variable holds. You set it when you write the code |
 | **reference type** | the variable holds a reference to an object, such as a `String` |
-| **primitive type** | the variable holds the value itself: one of the eight types below |
-| **bit** | one binary digit; more bits means a bigger range |
+| **primitive type** | the variable holds the value itself: one of the eight types in the next table |
+| **bit** | one binary digit. More bits means a bigger range |
 | **literal** | a value written directly in code: `42`, `1.5`, `'A'`, `"hi"` |
 | **suffix** | the `L` in `10L` (a `long`) or the `f` in `1.5f` (a `float`) |
 | **UTF-16 code** | the number that stands for a character: `'A'` is 65 |
-| **local variable** | declared inside a method; it has no starting value until you assign one |
-| **field** | declared in a class, outside methods; it starts at `0`, `false` or `null` |
+| **local variable** | a variable declared inside a method. It has no value until you give it one |
+| **field** | a variable declared in a class, outside methods. It starts at `0`, `false` or `null` |
 | **initialise** | give a variable its first value |
-| **widening** | converting to a type with a bigger range; automatic and safe |
-| **narrowing** | converting to a smaller range; needs a cast and may lose data |
+| **widening** | convert to a type with a bigger range. It is automatic and safe |
+| **narrowing** | convert to a smaller range. It needs a cast and may lose data |
 | **cast** | the target type in brackets before a value: `(int) l` |
-| **lossy conversion** | one that could lose information |
-| **operand** | a value an operator works on: in `7 / 2`, 7 and 2 |
-| **integer division** | `/` with two whole numbers: the fraction is thrown away, rounding towards zero |
-| **remainder** (`%`) | what is left after division; it takes the sign of the left-hand number |
-| **promotion** | values smaller than `int` become `int` inside any arithmetic |
-| **compound assignment** | `+=`, `-=`, `*=` and so on; includes a hidden cast back to the variable's type |
-| **overflow** | a result too big for its type wraps round to the other end, silently |
-| **floating point** | how `double` and `float` store decimals, in binary; most decimal fractions are not exact |
+| **lossy conversion** | a conversion that could lose information |
+| **operand** | a value that an operator works on: in `7 / 2`, the values 7 and 2 |
+| **integer division** | `/` with two whole numbers. Java drops the fraction and rounds towards zero |
+| **remainder** (`%`) | what is left after division. It has the sign of the left-hand number |
+| **promotion** | values smaller than `int` become `int` in any arithmetic |
+| **compound assignment** | `+=`, `-=`, `*=` and so on. It includes a hidden cast back to the variable's type |
+| **overflow** | a result too big for its type wraps round to the other end, without any warning |
+| **floating point** | how `double` and `float` store decimals, in binary. Most decimal fractions are not exact |
 | **post-increment** (`i++`) | use the old value, then add one |
 | **pre-increment** (`++i`) | add one, then use the new value |
-| **string concatenation** | `+` with a string on either side joins text, read left to right |
+| **string concatenation** | `+` with a string on either side joins text, read from left to right |
 | **thread** | a separate line of execution (Gold lesson 6) |
 
 ### The primitive types
@@ -88,14 +106,17 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Every variable in Java has a type fixed when you write the code, and the
-compiler checks every assignment against it. Most types are **reference
-types**: the variable holds a reference to an object, such as a `String`.
-Eight are **primitive types**: the variable holds the value itself, a plain
-number, character or true/false, with no object around it. Primitives are
-fast and small, and they come with rules about converting between them that
-surprise everyone once. The exam tests the edges between the types far more
-than the types themselves.
+Every variable in Java has a type that you set when you write the code. The
+compiler checks every assignment against this type. Most types are **reference
+types**: the variable holds a reference to an object, such as a `String`. Eight
+types are **primitive types**: the variable holds the value itself. The value
+is a number, a character or true/false, with no object around it.
+
+Primitives are fast and small. They have rules for conversion from one type to
+another, and these rules surprise most people once. The exam asks much more
+about the borders between types than about the types alone.
+
+The table lists the eight primitive types:
 
 | Type | Bits | Notes |
 |---|---|---|
@@ -108,23 +129,23 @@ than the types themselves.
 | `char` | 16 | unsigned, holds one UTF-16 unit |
 | `boolean` | — | only `true` / `false`, never 0 or 1 |
 
-More bits means a bigger range: an `int` goes from about minus to plus 2.1
-billion, a `long` to about 9.2 quintillion. A **literal** is a value written
-directly in the code, like `42` or `1.5`. A whole-number literal is an `int`
-unless it ends in `L`, and a decimal literal is a `double` unless it ends in
-`f`, which is why those suffixes are needed. Underscores are allowed inside
-numbers for readability: `10_000_000_000L`.
+More bits means a bigger range. An `int` goes from about minus 2.1 billion to
+plus 2.1 billion, and a `long` goes to about 9.2 quintillion. A **literal** is
+a value that you write directly in the code, like `42` or `1.5`. A
+whole-number literal is an `int` unless it ends in `L`. A decimal literal is a
+`double` unless it ends in `f`. For this reason you need these suffixes. You may
+put underscores inside numbers to make them easier to read: `10_000_000_000L`.
 
-`char` holds a single character as a number (its UTF-16 code: `'A'` is 65).
-Characters use single quotes, strings double quotes. And `boolean` is not a
-number at all: unlike C, Java will not treat `1` as true, and
+A `char` holds one character as a number, its UTF-16 code. For example, `'A'`
+is 65. Characters use single quotes, and strings use double quotes. A
+`boolean` is not a number. Unlike C, Java does not treat `1` as true, so
 `boolean flag = 1;` is a compile error
 (`incompatible types: int cannot be converted to boolean`).
 
 ### Local variables have no default value
 
-A variable declared inside a method is a **local variable**, and Java does
-not give it a starting value. Using one before assigning it is a
+A variable that you declare inside a method is a **local variable**. Java does
+not give it a starting value. If you use it before you give it one, you get a
 compile-time error, not a zero:
 
 ```text
@@ -133,19 +154,19 @@ error: variable total might not have been initialized
                        ^
 ```
 
-Fields (variables declared in a class, outside any method) are different:
-they start at `0`, `false` or `null`. The difference catches people out
-because the same declaration, `int total;`, behaves differently depending on
-where it is written.
+Fields (variables declared in a class, outside any method) are different. They
+start at `0`, `false` or `null`. This difference surprises people, because the
+same declaration, `int total;`, behaves differently in different places.
 
-You can check facts like these yourself in `jshell` (Environment lesson 1):
-`Integer.MAX_VALUE`, `Byte.MIN_VALUE` or `(int) 'A'` each answer at once.
+You can check facts like these yourself in `jshell` (Environment lesson 1). Try
+`Integer.MAX_VALUE`, `Byte.MIN_VALUE` or `(int) 'A'`, and each one answers at
+once.
 
 ## Widening is silent, narrowing is not
 
-**Widening** converts a value to a type with a bigger range, and can never
-lose information, so Java does it automatically. **Narrowing** goes the other
-way and might not fit, so Java makes you ask for it with a **cast**: the
+**Widening** converts a value to a type with a bigger range. It can never lose
+information, so Java does it automatically. **Narrowing** goes the other way,
+and the value might not fit. So Java makes you ask for it with a **cast**: the
 target type in brackets before the value.
 
 ```java
@@ -154,8 +175,8 @@ long l = i;        // widening: always safe, automatic
 int back = (int) l; // narrowing: might lose data, so you must say so
 ```
 
-(A fragment: these lines belong inside a method.) Leave out the cast, and the
-code does not compile:
+These lines belong inside a method. If you leave out the cast, the code does not
+compile:
 
 ```text
 error: incompatible types: possible lossy conversion from long to int
@@ -163,16 +184,19 @@ error: incompatible types: possible lossy conversion from long to int
                    ^
 ```
 
-"Lossy" means some information could be lost. The compiler does not check
-whether *this* value would fit; it refuses because a `long` in general might
-not.
+"Lossy" means that some information could be lost. The compiler does not check
+whether *this* value would fit. It refuses because a `long` in general might
+not fit.
 
-The order is `byte -> short -> int -> long -> float -> double`, with `char`
-widening to `int`. Anything backwards along that chain needs a cast, and the
-cast silently discards the bits that do not fit. `(int) 10_000_000_000L` keeps
-only the lowest 32 bits of the 64-bit number, which happen to make
-`1410065408`, as the program at the end of this lesson shows. A cast is you
-telling the compiler "I know, do it anyway"; it does not check the result.
+The types widen in this order: `byte -> short -> int -> long -> float ->
+double`.
+
+A `char` widens to `int`. To go backwards along this order, you need a
+cast. The cast drops the bits that do not fit, without any warning.
+For example, `(int) 10_000_000_000L` keeps only the lowest 32 bits of the
+64-bit number. They make `1410065408`, as the last program in this lesson
+shows. A cast tells the compiler "I know, do it anyway". It does not check the
+result.
 
 ## Integer division truncates
 
@@ -182,27 +206,26 @@ double b = 7 / 2;       // still 3.0 - the division happened in int first
 double c = 7 / 2.0;     // 3.5
 ```
 
-When both operands of `/` are integer types, Java does **integer division**:
-it throws the fractional part away, rounding towards zero. With at least one
-`double` (or `float`) operand, it does ordinary division.
+When both operands of `/` are integer types, Java does **integer division**. It
+drops the fraction and rounds towards zero. If at least one operand is a
+`double` (or a `float`), Java does ordinary division.
 
-The middle line is one of the most-asked traps in the entire exam. Java works
-out the right-hand side first, on its own, and only then assigns it. The
-assignment type does not reach back and change how the expression was
-evaluated; by the time the result is widened to double, the truncation has
-already happened.
+The middle line is one of the most common traps in the whole exam. Java first
+works out the right-hand side on its own, and only then assigns the result.
+The type on the left does not change how Java works out the expression. When
+the result widens to `double`, the fraction is already gone.
 
-The remainder operator `%` follows the same rounding towards zero, so its
-result takes the sign of the left-hand number: `7 % 2` is `1`, but `-7 % 2`
-is `-1`, not `1`. (Python gives `1` there; Java and C do not.) That matters
-for any "is it odd?" check: `n % 2 == 1` is false for every negative odd
-number, while `n % 2 != 0` and `n % 2 == 0` are correct for all of them.
+The remainder operator `%` also rounds towards zero, so its result has the sign
+of the left-hand number. `7 % 2` is `1`, but `-7 % 2` is `-1`, not `1`. Python
+gives `1` there, but Java and C do not. This matters for an "is it odd?"
+check. `n % 2 == 1` is false for every negative odd number. But `n % 2 != 0`
+and `n % 2 == 0` give correct answers for all numbers.
 
 ## Promotion
 
-In any arithmetic expression, operands smaller than `int` are promoted to
-`int` first. **Promotion** is a widening that Java applies automatically
-while working out an expression:
+In any arithmetic expression, Java first changes operands smaller than `int`
+into `int`. This step is called **promotion**. It is a widening that Java does
+by itself while it works out an expression:
 
 ```java
 byte a = 10, b = 20;
@@ -211,42 +234,44 @@ byte d = (byte) (a + b);
 ```
 
 The second line fails with
-`incompatible types: possible lossy conversion from int to byte`: `a + b` is
-an `int`, and storing an `int` in a `byte` is narrowing. The same happens with
-`char`: `char next = ch + 1;` is an error, and needs `(char) (ch + 1)`.
+`incompatible types: possible lossy conversion from int to byte`. `a + b` is an
+`int`, and storing an `int` in a `byte` is narrowing. The same happens with
+`char`: `char next = ch + 1;` is an error, and it needs `(char) (ch + 1)`.
 
-And if either operand is larger, the whole expression widens to the larger
-type: `int` plus `long` is a `long`, and `int` times `double` is a `double`.
+If one operand has a larger type, the whole expression widens to that type.
+`int` plus `long` gives a `long`, and `int` times `double` gives a `double`.
 
-One exception the exam loves: the compound assignment operators (`+=`, `-=`,
-`*=` and so on) include a hidden cast back to the variable's type. So
+The exam often uses one exception. The **compound assignment** operators (`+=`,
+`-=`, `*=` and so on) include a hidden cast back to the variable's type. So
 `b += 1;` compiles for a `byte b`, although `b = b + 1;` does not.
 
 ## Overflow is silent
 
-`Integer.MAX_VALUE + 1` is `Integer.MIN_VALUE`. No exception, no warning. Java
-wraps, and code that assumes otherwise is wrong in a way tests rarely catch.
-**Overflow** is what happens when a result is too big for its type: the
-number wraps round from the largest value to the smallest, like a car's
-odometer rolling over. The fix is a bigger type (`long`), or
+`Integer.MAX_VALUE + 1` gives `Integer.MIN_VALUE`, with no exception and no
+warning. **Overflow** happens when a result is too big for its type. The number
+wraps round from the largest value to the smallest, like a car's distance
+counter rolling over. Code that expects an error here is wrong, and tests
+rarely catch it. To fix it, use a bigger type (`long`). Or use
 `Math.addExact(a, b)`, which throws an `ArithmeticException` instead of
 wrapping.
 
 ### Decimals are not exact
 
-`double` stores numbers in binary, and most decimal fractions, like 0.1,
-have no exact binary form, so tiny errors appear: `0.1 + 0.2` prints
-`0.30000000000000004`. That is fine for measurements and fatal for money.
-For exact decimal arithmetic Java has the class `java.math.BigDecimal`:
-`new BigDecimal("0.1").add(new BigDecimal("0.2"))` is exactly `0.3`. (Create
-it from a string, as here: `new BigDecimal(0.1)` would copy the double's
-error in.)
+A `double` stores numbers in binary. Most decimal fractions, such as 0.1, have
+no exact binary form, so small errors appear. `0.1 + 0.2` prints
+`0.30000000000000004`. That is fine for measurements, but very bad for money.
+
+
+For exact decimal arithmetic, Java has the class `java.math.BigDecimal`.
+`new BigDecimal("0.1").add(new BigDecimal("0.2"))` is exactly `0.3`. Create it
+from a string, as here. `new BigDecimal(0.1)` would copy the error of the
+`double`.
 
 ## Increment and decrement
 
-`i++` and `++i` both add one to `i`. They differ only in the value the
-expression itself produces, which matters when the result is used in the
-same statement. Predict the four printed numbers before reading the output:
+`i++` and `++i` both add one to `i`. The difference is the value that the
+expression itself gives. It matters when you use the result in the same
+statement. Predict the four printed numbers before you read the output:
 
 ```java
 public class Increment {
@@ -267,17 +292,18 @@ public class Increment {
 6 6
 ```
 
-Read `i++` as "use `i`, then add one" (**post-increment**) and `++i` as "add
-one, then use `i`" (**pre-increment**). `i--` and `--i` work the same way
-downwards. On a line of its own, `i++;` and `++i;` do exactly the same thing;
-the exam puts them inside larger expressions, where they do not.
+Read `i++` as "use `i`, then add one" (**post-increment**). Read `++i` as "add
+one, then use `i`" (**pre-increment**). `i--` and `--i` work in the same way,
+but they subtract. On a line of its own, `i++;` and `++i;` do the same thing.
+The exam puts them inside larger expressions, where they do not.
 
-`i++` is itself three steps, read `i`, add one, write `i` back, which
+`i++` is really three steps: read `i`, add one, and write `i` back. This
 matters when several threads share a variable (Gold lesson 6).
 
-## Every rule above, run
+## Every rule in one program
 
-Predict each printed line before you read the output below the program:
+The next program uses all the earlier rules. Predict each line that it prints
+before you read its output:
 
 ```java
 public class Promotion {
@@ -309,28 +335,47 @@ public class Promotion {
 65 B
 ```
 
-Line by line: integer division gives 3 twice, once printed as a `double`
-(`3.0`). The cast of ten billion keeps only its low 32 bits. `MAX_VALUE + 1`
-wraps to the most negative `int`. `(byte) 200` does not fit in a byte's -128
-to 127, so it wraps too, to -56 (200 - 256). And `'A'` is the number 65, so
-adding 1 and casting back gives `'B'`.
+Here is each output line in turn:
 
-Inside `println`, `+` with a string on either side means "join as text", and
-Java reads `+` from left to right. That is why `a + " " + b` prints the values
-with a space between them rather than adding them.
+1. Integer division gives 3 twice, and the second one prints as the `double`
+   `3.0`.
+2. The cast of ten billion keeps only its low 32 bits.
+3. `MAX_VALUE + 1` wraps to the most negative `int`.
+4. `(byte) 200` does not fit in a byte's range of -128 to 127, so it wraps to
+   -56 (200 - 256).
+5. `'A'` is the number 65, so adding 1 and casting back gives `'B'`.
+
+Inside `println`, `+` with a string on either side means "join as text". Java
+reads `+` from left to right. For this reason, `a + " " + b` prints the values
+with a space between them and does not add them.
 
 ## Your turn
 
-In `Numbers.java`:
+In `Numbers.java`, write these methods:
 
-- `public static double averageOf(int a, int b)` — the true average, not
-  truncated: `averageOf(7, 2)` is `4.5`, and `averageOf(-2, -3)` is `-2.5`
-- `public static int narrow(long value)` — the value as an `int`, cast
-  explicitly. Small values come through unchanged; for a value too big for an
-  `int`, the high bits are dropped: `narrow(4294967303L)` (2³² + 7) is `7`
-- `public static int overflowed()` — `Integer.MAX_VALUE + 1`, which the tests
-  expect to be `Integer.MIN_VALUE`
-- `public static boolean isEven(int n)` — correct for negative numbers too:
-  `isEven(-4)` is `true`, `isEven(-3)` is `false`
-- `public static char nextLetter(char c)` — the next character:
+- `public static double averageOf(int a, int b)` returns the true average, with
+  its fraction. `averageOf(7, 2)` is `4.5`, and `averageOf(-2, -3)` is `-2.5`.
+- `public static int narrow(long value)` returns the value as an `int`, with an
+  explicit cast. Small values stay the same. For a value too big for an `int`,
+  the high bits are dropped: `narrow(4294967303L)` (2³² + 7) is `7`.
+- `public static int overflowed()` returns `Integer.MAX_VALUE + 1`. The tests
+  expect `Integer.MIN_VALUE`.
+- `public static boolean isEven(int n)` works for negative numbers too:
+  `isEven(-4)` is `true`, and `isEven(-3)` is `false`.
+- `public static char nextLetter(char c)` returns the next character:
   `nextLetter('a')` is `'b'`. Remember that `c + 1` is an `int`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- A primitive variable holds the value itself. `L` and `f` mark `long` and
+  `float` literals.
+- Widening is automatic. Narrowing needs a cast, and the cast can drop bits.
+- Integer division drops the fraction. `%` has the sign of the left-hand
+  number, and small operands are promoted to `int`.
+- Overflow wraps round without a warning. `i++` gives the old value and `++i`
+  gives the new value.
+
+Next: lesson 2, *Strings, immutability and StringBuilder*, works with text.

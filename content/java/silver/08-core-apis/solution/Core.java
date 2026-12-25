@@ -3,10 +3,12 @@ import java.time.temporal.ChronoUnit;
 
 public class Core {
 
+    // equals compares values. == fails outside the Integer cache.
     public static boolean boxedEquals(Integer a, Integer b) {
         return a.equals(b);
     }
 
+    // Check for null before the value is unboxed.
     public static int safeUnbox(Integer value, int fallback) {
         return value == null ? fallback : value;
     }
@@ -15,6 +17,7 @@ public class Core {
         return ChronoUnit.DAYS.between(a, b);
     }
 
+    // LocalDate is immutable: plusWeeks returns a new date.
     public static LocalDate addWeeks(LocalDate date, int weeks) {
         return date.plusWeeks(weeks);
     }

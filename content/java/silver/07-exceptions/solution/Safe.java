@@ -1,5 +1,6 @@
 public class Safe {
 
+    // parseInt throws NumberFormatException for bad text and for null.
     public static int parseOrDefault(String s, int fallback) {
         try {
             return Integer.parseInt(s);
@@ -15,6 +16,7 @@ public class Safe {
         return a / b;
     }
 
+    // The narrower catch comes first, or the code does not compile.
     public static String describe(Runnable action) {
         try {
             action.run();
@@ -26,6 +28,7 @@ public class Safe {
         }
     }
 
+    // Resources close in reverse order, so B is recorded before A.
     public static String closeOrder() {
         StringBuilder log = new StringBuilder();
         class Res implements AutoCloseable {

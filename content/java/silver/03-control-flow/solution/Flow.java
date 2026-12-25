@@ -1,5 +1,6 @@
 public class Flow {
 
+    // Highest boundary first: each return ends the method.
     public static String grade(int score) {
         if (score >= 90) return "A";
         if (score >= 80) return "B";
@@ -8,6 +9,7 @@ public class Flow {
         return "F";
     }
 
+    // Arrow arms cannot fall through.
     public static String dayType(int day) {
         return switch (day) {
             case 1, 2, 3, 4, 5 -> "weekday";
@@ -16,6 +18,7 @@ public class Flow {
         };
     }
 
+    // Returning inside the loop gives the earliest match.
     public static int firstMultiple(int[] values, int n) {
         for (int v : values) {
             if (v % n == 0) {
@@ -25,6 +28,7 @@ public class Flow {
         return -1;
     }
 
+    // Add the comma before every item except the first.
     public static String countdown(int from) {
         StringBuilder out = new StringBuilder();
         for (int i = from; i >= 1; i--) {
