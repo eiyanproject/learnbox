@@ -13,4 +13,4 @@ ip route 0.0.0.0 0.0.0.0 203.0.113.1
 access-list 1 permit 192.168.10.0 0.0.0.255
 ip nat inside source list 1 interface GigabitEthernet0/1 overload
 !
-! Add access list 20 below, then apply it to Gi0/0 inbound.
+! Add access list 20 at the end of this file. Then apply it to Gi0/0 inbound.
