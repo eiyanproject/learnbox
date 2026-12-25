@@ -13,17 +13,16 @@ challenge:
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words and commands that this challenge uses. Read them first, or
+come back when a word is new to you.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **VLAN** | a separate broadcast domain on a switch |
+| **VLAN** | a separate broadcast domain on a switch: the devices that one broadcast reaches |
 | **access port** | carries one VLAN, untagged |
-| **trunk** | carries several VLANs, tagged; must be a trunk at both ends |
+| **trunk** | carries several VLANs, with a tag on each frame; must be a trunk at both ends |
 | **allowed VLANs** | the VLANs a trunk carries |
 
 ### Commands (typed in the terminal)
@@ -36,15 +35,15 @@ again, with examples, where the lesson uses it.
 
 | Command | What it does |
 |---|---|
-| `vlan`, `name` | create and name a VLAN |
+| `vlan`, `name` | creates and names a VLAN |
 | `switchport mode access`, `switchport access vlan` | access ports |
 | `switchport mode trunk`, `switchport trunk allowed vlan` | the trunk |
-| `show vlan brief`, `show interfaces trunk` | check them |
+| `show vlan brief`, `show interfaces trunk` | shows the VLANs and the trunks (this simulator answers the second with the interface list) |
 
 ---
 
-Sales and Engineering each have people on both floors. Each team should see
-its own people and nobody else, and right now nothing crosses the stairs.
+Sales and Engineering each have people on both floors. Each team should reach
+its own people and nobody else. Right now, nothing crosses between the floors.
 
 ## The network
 
@@ -62,8 +61,8 @@ PC3 -- Fa0/1 [SW2] Fa0/2 -- PC4
 
 ## The task
 
-Finish `sw1.ios` and `sw2.ios`. SW1 was started and has mistakes in it; SW2
-has barely been touched. When you are done:
+Finish `sw1.ios` and `sw2.ios`. Someone started SW1 and made mistakes. SW2 has
+hardly been touched. When you are done:
 
 - both VLANs exist on both switches
 - each PC's port is an access port in its team's VLAN

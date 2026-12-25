@@ -16,7 +16,7 @@ def test_both_vlans_exist_on_both_switches():
     lab, _ = configured()
     for name in ("SW1", "SW2"):
         vlans = lab.device(name).vlans
-        assert 10 in vlans and 20 in vlans, f"{name} is missing a VLAN"
+        assert 10 in vlans and 20 in vlans, f"{name} should have VLAN 10 and VLAN 20"
 
 
 def test_the_link_is_a_trunk_at_both_ends():
@@ -29,13 +29,13 @@ def test_the_link_is_a_trunk_at_both_ends():
 def test_sales_spans_both_floors():
     lab, _ = configured()
     result = lab.ping("PC1", "PC3")
-    assert result.ok, f"PC1 cannot reach PC3: {result.reason}"
+    assert result.ok, f"PC1 should reach PC3: {result.reason}"
 
 
 def test_engineering_spans_both_floors():
     lab, _ = configured()
     result = lab.ping("PC2", "PC4")
-    assert result.ok, f"PC2 cannot reach PC4: {result.reason}"
+    assert result.ok, f"PC2 should reach PC4: {result.reason}"
 
 
 def test_the_teams_stay_apart():

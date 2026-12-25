@@ -1,6 +1,6 @@
 ---
 title: "Boss: The branch office"
-summary: Three unconfigured routers between a PC and a server. Address them, route them, and lock the server down.
+summary: Three routers with no configuration between a PC and a server. Address them, route them, and protect the server.
 order: 4
 files: [r1.ios, r2.ios, r3.ios]
 run: python lab.py
@@ -14,32 +14,31 @@ challenge:
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words and commands that this challenge uses. Read them first, or
+come back when a word is new to you.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **default route** | `0.0.0.0 0.0.0.0`: where traffic goes when nothing more specific matches |
+| **default route** | `0.0.0.0 0.0.0.0`: where traffic goes when no more exact route matches |
 | **static route** | a route you type in yourself |
 | **LAN** | the local network behind a router |
-| **standard access list** | an ACL matching only the source address |
-| **outbound** | applied to traffic leaving an interface |
-| **implicit deny** | every ACL ends by denying whatever it did not permit |
+| **standard access list** | an ACL (list of permit and deny rules) that matches only the source address |
+| **outbound** | applied to traffic that leaves an interface |
+| **implicit deny** | every ACL ends by denying whatever no rule permitted |
 
 ### Commands (typed in the terminal)
 
 | Command | What it does |
 |---|---|
-| `python lab.py` | runs the PC-to-server pings |
+| `python lab.py` | runs the pings between the PC and the server |
 
 ### IOS commands
 
 | Command | What it does |
 |---|---|
-| `interface`, `ip address`, `no shutdown` | addresses |
+| `interface`, `ip address`, `no shutdown` | sets addresses |
 | `ip route 0.0.0.0 0.0.0.0 NEXT-HOP` | a default route |
 | `ip route NETWORK MASK NEXT-HOP` | a route to one LAN |
 | `access-list 10 permit NETWORK WILDCARD` | a standard ACL entry |
@@ -47,8 +46,8 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Three routers came out of their boxes this morning. By the time the clock
-runs out the branch PC must reach the server, and nothing else may.
+Three routers came out of their boxes this morning. Before the time ends, the
+branch PC must reach the server, and nothing else may reach it.
 
 ## The network
 
@@ -71,15 +70,15 @@ PC1 --- g0/0 [R1] g0/1 === g0/1 [R2] g0/2 === g0/2 [R3] g0/0 --- SRV
 
 Write all three configurations from nothing.
 
-1. **Addresses.** Every interface in the table, with the right mask, brought
-   up.
-2. **Routing, with static routes.** R1 and R3 are at the ends of the chain:
-   give each of them a single default route towards R2 and nothing else. R2
-   sits in the middle and needs one route to each LAN.
-3. **Protect the server.** On R3, write standard access list `10` so that
-   only the branch LAN, 172.16.1.0/24, may reach the server's subnet, and
-   apply it **outbound** on g0/0. A ping from R2 itself must be stopped by
-   it; a ping from PC1 must get through.
+1. **Addresses.** Give every interface in the table its address and the right
+   mask, and switch it on.
+2. **Routing, with static routes.** R1 and R3 are at the ends of the chain.
+   Give each of them one default route towards R2 and no other route. R2 is in
+   the middle and needs one route to each LAN.
+3. **Protect the server.** On R3, write standard access list `10`. Only the
+   branch LAN, 172.16.1.0/24, may reach the subnet of the server. Apply the list
+   **outbound** on g0/0. It must stop a ping from R2 itself and let a ping from
+   PC1 through.
 
-PC1 and SRV must be able to ping each other in both directions, by way of
-all three routers. `python lab.py` runs those pings.
+PC1 and SRV must be able to ping each other in both directions, through all
+three routers. `python lab.py` runs those pings.

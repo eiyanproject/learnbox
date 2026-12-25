@@ -23,31 +23,31 @@ def test_the_addresses_match_the_table():
     for (dev, name), (ip, mask) in plan.items():
         iface = lab.device(dev).interface(name)
         assert (iface.ip, iface.mask) == (ip, mask), f"{dev} {name} should be {ip} {mask}"
-        assert not iface.shutdown, f"{dev} {name} is administratively down"
+        assert not iface.shutdown, f"{dev} {name} should be up, but it is administratively down"
 
 
 def test_the_routers_reach_each_other():
     lab, _ = configured()
     result = lab.ping("R1", "R2")
-    assert result.ok, f"the link itself is not working: {result.reason}"
+    assert result.ok, f"R1 should be able to ping R2: {result.reason}"
 
 
 def test_r1_routes_towards_pc2():
     lab, _ = configured()
     route = lab.device("R1").lookup("192.168.3.10")
-    assert route is not None, "R1 has no route to 192.168.3.0/24"
-    assert route.next_hop == "10.0.0.2", "R1's route should point at R2's end of the link"
+    assert route is not None, "R1 should have a route to 192.168.3.0/24"
+    assert route.next_hop == "10.0.0.2", "R1's route to 192.168.3.0/24 should have next hop 10.0.0.2"
 
 
 def test_r2_routes_back():
     lab, _ = configured()
     route = lab.device("R2").lookup("192.168.1.10")
-    assert route is not None, "R2 has no route back to 192.168.1.0/24"
-    assert route.next_hop == "10.0.0.1"
+    assert route is not None, "R2 should have a route to 192.168.1.0/24"
+    assert route.next_hop == "10.0.0.1", "R2's route to 192.168.1.0/24 should have next hop 10.0.0.1"
 
 
 def test_the_ping_works_in_both_directions():
     lab, _ = configured()
     for a, b in (("PC1", "PC2"), ("PC2", "PC1")):
         result = lab.ping(a, b)
-        assert result.ok, f"{a} cannot reach {b}: {result.reason}"
+        assert result.ok, f"{a} should reach {b}: {result.reason}"
