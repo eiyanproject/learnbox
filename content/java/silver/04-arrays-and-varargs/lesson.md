@@ -40,7 +40,7 @@ where it uses it.
 
 | Term | Meaning |
 |---|---|
-| **array** | a row of values with numbers, all of one type |
+| **array** | a numbered row of values, all of one type |
 | **element** | one value in an array |
 | **index** | the position of an element, from 0 to `length - 1` |
 | **offset** | the distance from the start. It is why indexes begin at 0 |
@@ -97,7 +97,7 @@ where it uses it.
 
 ---
 
-An **array** holds a row of values with numbers, all of the same type: ten
+An **array** holds a numbered row of values, all of the same type: ten
 scores, a week of temperatures, or the squares of a game board. It is the most
 basic collection in Java, and the fastest, because its elements are next to each
 other in memory. The cost is that an array has a **fixed length**. You choose

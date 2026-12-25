@@ -87,7 +87,7 @@ where it uses it.
 | `Files.readAllLines(file)` | reads a file's lines; can throw `IOException` |
 | `action.run()` | runs a `Runnable` |
 | `@SuppressWarnings("finally")` | silences the compiler's warning about returning from `finally` |
-| `System.exit()` | ends the program; the one way to skip `finally` |
+| `System.exit()` | ends the program at once, so a `finally` that has not run yet is skipped |
 
 ### Errors
 
@@ -271,8 +271,8 @@ a compile error, because the parent alone already covers both.
 `finally` runs whether or not an exception was thrown, **even if the `try` block
 returns**. A `return` inside `finally` replaces the `return` from the `try`
 block. It also drops any exception that was on its way. For this reason, it is a
-mistake and not a technique. The one way to skip `finally` is to end the whole
-program with `System.exit()` before it runs. `f()` and `g()` in the next program
+mistake and not a technique. Code can skip `finally` only by ending the whole
+program first, usually with `System.exit()`. A crash of the JVM skips it too. `f()` and `g()` in the next program
 show both cases.
 
 ## try-with-resources
