@@ -23,7 +23,7 @@ Words the CCNA lessons use again and again. Every lesson shows these meanings on
 | **ARP** | finds the MAC address that belongs to an IP address |
 | **subnet** | a range of addresses that reach each other without a router |
 | **subnet mask** | shows which part of an address names the network: `255.255.255.0` |
-| **wildcard mask** | a mask turned round: 0 means "must match", 1 means "any" |
+| **wildcard mask** | the opposite of a subnet mask: 0 means "must match", 1 means "any" |
 | **network address** | the first address of a subnet; it names the subnet itself |
 | **broadcast address** | the last address of a subnet; it reaches every device in it |
 | **CIDR** | writing the mask as a number after a slash: `/24` |
@@ -36,7 +36,7 @@ Words the CCNA lessons use again and again. Every lesson shows these meanings on
 | **trunk** | a link that carries several VLANs, with a tag on each frame |
 | **802.1Q** | the standard for the VLAN tag in a frame |
 | **inter-VLAN routing** | passing traffic from one VLAN to another through a router |
-| **spanning tree**, **STP** | switches off spare links so that frames do not circle for ever |
+| **spanning tree**, **STP** | blocks spare links so that frames do not circle for ever |
 | **root bridge** | the switch that spanning tree measures every path from |
 | **EtherChannel** | several cables between two switches used as one link |
 | **routing table** | the list of networks a router knows and where to send traffic for each |
@@ -48,7 +48,7 @@ Words the CCNA lessons use again and again. Every lesson shows these meanings on
 | **metric** | how a routing protocol compares its own paths; lower wins |
 | **OSPF** | a protocol by which routers tell each other about their networks |
 | **neighbour** | a router next to this one that talks to it directly |
-| **DHCP** | hands out addresses to devices by itself |
+| **DHCP** | gives addresses to devices automatically |
 | **DNS** | the system that turns names into IP addresses |
 | **NAT** | changes the address on a packet, usually from private to public |
 | **PAT** | NAT that lets many devices share one public address, told apart by port numbers |
