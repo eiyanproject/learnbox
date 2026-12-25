@@ -1,2 +1,2 @@
-! R2 - address g0/0 (LAN) and g0/1 (link to R1), then add the route
-! back towards 192.168.1.0/24. Without it the replies are dropped.
+! R2 - give g0/0 (LAN) and g0/1 (link to R1) their addresses, then add
+! the route back to 192.168.1.0/24. Without it, the replies are dropped.
