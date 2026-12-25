@@ -125,7 +125,7 @@ lost and you POST again. You may then have created two of something. For this
 reason, configuration tools prefer operations like PUT.
 
 Every response carries a **status code**. A 2xx code means that it worked. A 4xx
-code means that you got it wrong, and 5xx means that the server did. 401 is "who
+code means that you got it wrong, and 5xx means that the server did. Code 401 is "who
 are you", and 403 is "I know who you are and no".
 
 ## Controllers
