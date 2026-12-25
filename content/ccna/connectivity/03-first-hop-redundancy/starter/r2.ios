@@ -1,2 +1,3 @@
-! R2 - the standby: same group and virtual address, default priority,
-! its own uplink and route via CORE (172.16.0.6).
+! R2 - this router is the standby. Use the same group and virtual address,
+! with the default priority. Add its own uplink address and a route
+! through CORE (172.16.0.6).

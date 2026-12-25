@@ -1,3 +1,3 @@
-! R1 - the intended active router: address g0/0 and g0/1, join HSRP
-! group 1 for 192.168.1.254 with a priority that wins, and add a
-! route to the server subnet via CORE (172.16.0.2).
+! R1 - this router should be active. Give g0/0 and g0/1 their addresses.
+! Join HSRP group 1 for 192.168.1.254 with a priority that wins. Add a
+! route to the server subnet through CORE (172.16.0.2).
