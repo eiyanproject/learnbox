@@ -43,7 +43,7 @@ where it uses it.
 | **802.1Q** (dot1Q) | the standard for VLAN tags |
 | **native VLAN** | the one VLAN that a trunk carries untagged. VLAN 1 by default, and it must match at both ends |
 | **native VLAN mismatch** | untagged frames cross silently between two VLANs: a security hole |
-| **VLAN hopping** | an attacker sends tagged frames to reach another VLAN |
+| **VLAN hopping** | an attacker sends frames with a false or second tag to reach another VLAN |
 | **pruning** | allowing only some VLANs on a trunk |
 | **GigabitEthernet** | a 1 Gbps port (short form `Gi0/1`) |
 
@@ -99,9 +99,10 @@ Remember two results of this:
   native and the other has VLAN 99. Untagged frames then cross silently between
   those two VLANs. This is a **native VLAN mismatch**: a security hole, not only
   a configuration mistake.
-- **The native VLAN can help an attacker.** Because it is untagged, an attacker
-  on an access port in the native VLAN can send tagged frames. These may reach
-  another VLAN, which is called **VLAN hopping**. So the advice is to make the
+- **The native VLAN can help an attacker.** An attacker on an access
+  port in the native VLAN can send frames with two tags. The first switch removes
+  the outer tag, and the inner tag can take the frame into another VLAN. This is
+  called **VLAN hopping**. So the advice is to make the
   native VLAN one that nothing uses.
 
 ## Pruning

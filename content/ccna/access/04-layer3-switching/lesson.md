@@ -85,8 +85,9 @@ domain. Give it an address, and it becomes the default gateway of everything in
 the VLAN.
 
 An SVI is up when the VLAN exists and at least one port in it is up. It does not
-need a cable of its own. That is why `show ip interface brief` shows it
-differently from a physical port.
+need a cable of its own. `show ip interface brief` lists it by
+name, such as `Vlan10`. On a real switch, a working SVI shows `up` in both
+columns. This simulator may show its Status as `down`, so look at Protocol here.
 
 ## The command that people forget
 
