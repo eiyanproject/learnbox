@@ -122,9 +122,10 @@ C        192.168.1.0/24 is directly connected, GigabitEthernet0/0
 C        192.168.2.0/24 is directly connected, GigabitEthernet0/1
 ```
 
-`C` means **connected**: "I have an interface in this subnet, so I can deliver to
-it directly." You do not configure these routes, and you cannot delete them. They
-appear when the interface has an address and is up. They vanish when it goes down.
+`C` means **connected**. The router is saying that it has an interface in this
+subnet, so it can deliver there directly. You do not configure these routes, and
+you cannot delete them. They appear
+when the interface has an address and is up, and vanish when it goes down.
 
 This topology needs only the two connected routes. A router that joins two subnets
 connected to itself needs no `ip route` command. A **static route** is a route you
