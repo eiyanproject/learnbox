@@ -138,8 +138,8 @@ each one answers a specific attack:
 
 - **Shut unused ports.** A port with no configuration is in VLAN 1. It serves
   anyone who finds a live socket in a meeting room.
-- **Do not use VLAN 1 for anything.** Every port starts in it, so it is the VLAN
-  that an attacker can reach most easily.
+- **Do not use VLAN 1 for anything.** Every port starts in it, so an attacker has the
+  best chance of reaching it.
 - **Set the native VLAN to something unused.** Untagged frames on a trunk go into
   the native VLAN. **VLAN hopping**, reaching another VLAN, is based on this.
 

@@ -5,7 +5,7 @@ order: 2
 files: [edge.ios]
 run: python lab.py
 hints:
-  - "`ip access-list extended NAME` opens a named list. Each rule is then `permit` or `deny`, a protocol, a source and a destination."
+  - "`ip access-list extended NAME` opens a named list. Each rule is then `permit` or `deny`, followed by `<protocol>` `<source>` `<destination>`."
   - "`deny ip any host 8.8.8.8` blocks everyone from that one destination. `permit ip any any` after it lets everything else through."
   - "Order matters, so put the deny first. A `permit ip any any` before it would match everything, and the router would never reach the deny."
   - "Apply the list inbound on Gi0/0 with `ip access-group BLOCK_WEB in`."
