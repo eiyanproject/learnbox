@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 public class Files2 {
 
+    // A path such as "a.txt" has no parent, so check for null.
     public static void save(Path path, String text) {
         try {
             Path parent = path.getParent();
@@ -41,6 +42,7 @@ public class Files2 {
         }
     }
 
+    // CREATE is needed, because APPEND alone fails for a missing file.
     public static void append(Path path, String line) {
         try {
             Files.writeString(path, line + System.lineSeparator(),

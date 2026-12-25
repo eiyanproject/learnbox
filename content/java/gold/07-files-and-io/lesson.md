@@ -1,6 +1,6 @@
 ---
 title: Files, paths and NIO.2
-summary: Path against File, reading a whole file against streaming it, and the try-with-resources that closes what you open.
+summary: Path compared with File, reading a whole file or streaming it, and try-with-resources to close what you open.
 order: 7
 files: [Files2.java]
 run: javac Files2.java && java Files2
@@ -11,18 +11,36 @@ hints:
   - "`Path.of(\"a\", \"b\")` joins segments portably; do not concatenate with \"/\"."
 ---
 
+## What you'll learn
+
+Programs read settings, write logs, and save data, all in files. The exam asks
+which file methods load everything, and which streams you must close.
+
+After this lesson you can:
+
+- build a `Path` and use `Files` to read and write it;
+- choose between reading a whole file and streaming its lines;
+- close a file stream with try-with-resources;
+- handle `IOException`, or wrap it in `UncheckedIOException`.
+
+Builds on: Silver lesson 7, *Exceptions, finally and try-with-resources*, and
+lesson 4, *Streams*.
+
+This lesson covers files. It does not cover modules (lesson 8, *Modules,
+annotations and reflection*).
+
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
 | **file API** | the classes a language gives you for working with files |
-| **NIO.2** | the modern file API (Java 7), in `java.nio.file` |
+| **NIO.2** | the newer file API (Java 7), in `java.nio.file` |
 | **`java.io.File`** | the old file API, still common in older code |
 | **`Path`** | a location on disk; creating one touches nothing |
 | **`Files`** | static methods that actually read, write, check and delete |
@@ -31,9 +49,9 @@ again, with examples, where the lesson uses it.
 | **relative path** | one without a leading `/`, resolved against the current directory |
 | **current directory** | the folder the program was started from |
 | **encoding** | how characters map to bytes; UTF-8 is the default since Java 18 |
-| **in memory** vs **streamed** | the whole file loaded at once vs read a line at a time as needed |
+| **in memory** vs **streamed** | the whole file loaded at once, or one line at a time as needed |
 | **file handle** | the operating system's record of an open file; a limited resource |
-| **leak** | failing to close a handle, so they pile up |
+| **leak** | a handle that is never closed, so open handles pile up |
 | **truncate** | empty a file before writing, so its old contents are replaced |
 | **append** | add to the end of a file |
 | **parent directory** | the folder that contains a path |
@@ -82,12 +100,12 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Programs read configuration, write logs, and load and save data, and all of
-that is files. Java has had two file APIs. The old `java.io.File` is still
-everywhere in existing code; the modern one, **NIO.2** (Java 7, in
-`java.nio.file`), splits the job in two: `Path` for locations and `Files` for
-operations. The exam expects you to know both exist and prefer the new one,
-which has clearer errors and far more convenient methods.
+Programs read settings, write logs, and load and save data, and all of that uses
+files. Java has two **file APIs**. The old one, `java.io.File`, is still common
+in existing code. The newer one, **NIO.2** (Java 7, in `java.nio.file`), splits
+the job in two: `Path` for locations and `Files` for operations. The exam
+expects you to know both and to prefer the new one. Its errors are clearer, and
+its methods are much handier.
 
 ```java
 Path p = Path.of("data", "notes.txt");     // portable joining, no separators
@@ -95,29 +113,30 @@ Files.writeString(p, "hello");
 String text = Files.readString(p);
 ```
 
-(A fragment.) `Path.of("data", "notes.txt")` builds the path
-`data/notes.txt`, putting in the right separator for the operating system
-(`/` on Linux and macOS, `\` on Windows) so you never write one by hand. A
-path without a leading `/` is **relative**: it is resolved against the
-current directory, the one the program was started from.
+This is a fragment. `Path.of("data", "notes.txt")` builds the path
+`data/notes.txt`. It puts in the right **separator** for the operating system
+(`/` on Linux and macOS, `\` on Windows), so you never write one by hand. This
+makes the code **portable**. A path without a leading `/` is a **relative
+path**. It starts from the **current directory**, the folder that the program
+was started from.
 
-You will still meet `java.io.File`, `FileReader` and `BufferedReader` all
-over older code and in search results. They work, but for new code they are
-obsolete: `Files` does the same jobs in fewer lines, with clearer exceptions
-(a missing file is a `NoSuchFileException` that names it, rather than a
-general `FileNotFoundException` or just `false`).
+You will still see `java.io.File`, `FileReader` and `BufferedReader` in older
+code and in search results. They work, but new code should not need the old
+`File` and `FileReader`. `Files` does the same jobs in fewer lines, with clearer
+exceptions. A missing file gives a `NoSuchFileException` that names it, not a
+general `FileNotFoundException` or only `false`.
 
-Text in a file is stored as bytes, and an **encoding** says how characters
-map to bytes. Since Java 18 the default is UTF-8 everywhere, so `readString`
-and `writeString` need no encoding argument; before that the default
-depended on the operating system, and older code passes
-`StandardCharsets.UTF_8` explicitly for that reason.
+A file stores text as bytes, and an **encoding** says how characters map to
+bytes. `Files.readString` and `Files.writeString` use UTF-8 when you give no
+encoding. Since Java 18, the default for the rest of Java, such as
+`FileReader`, is UTF-8 too. Before that, it depended on the operating system.
+So older code passes `StandardCharsets.UTF_8` explicitly.
 
-`Path` is just a location — creating one touches no disk and a path to a
-nonexistent file is perfectly legal. `Files` is where anything actually
-happens: every method on it is static and takes a `Path`.
-`dir.resolve("notes.txt")` gives the path of `notes.txt` inside `dir`, and
-`p.getParent()` gives the folder containing `p`.
+A `Path` is only a location. Creating one does not touch the disk, and a path to
+a file that does not exist is allowed. `Files` is where the work happens. All of
+its methods are static and take a `Path`. `dir.resolve("notes.txt")` gives the
+path of `notes.txt` inside `dir`. `p.getParent()` gives the **parent
+directory**, the folder that contains `p`.
 
 ## Reading
 
@@ -128,10 +147,10 @@ happens: every method on it is static and takes a `Path`.
 | `Files.lines(p)` | a lazy `Stream<String>` |
 | `Files.newBufferedReader(p)` | a reader for manual control |
 
-The distinction matters: `readAllLines` on a 4 GB log runs out of memory,
-`lines` does not, because it reads one line at a time as the stream asks for
-them (the same laziness as any stream). **`Files.lines` returns a stream
-backed by an open file**, so it must be closed:
+The difference matters. `readAllLines` on a 4 GB log can run out of memory.
+`lines` does not, because it reads one line at a time when the stream asks for
+it. This is the same laziness as in any stream. **`Files.lines` returns a stream
+backed by an open file**, so you must close it:
 
 ```java
 try (Stream<String> lines = Files.lines(path)) {
@@ -139,16 +158,16 @@ try (Stream<String> lines = Files.lines(path)) {
 }
 ```
 
-(A fragment from inside a method.) A stream is `AutoCloseable`, so
-try-with-resources closes it, and with it the file, when the block ends, even
-if counting throws.
+This is a fragment from inside a method. A stream is `AutoCloseable`, so
+try-with-resources closes it, and the file with it, when the block ends. This
+happens even if counting throws.
 
-Forgetting that leaks a **file handle** for every call — an exam favourite
-because it looks like ordinary stream code. A file handle is the operating
-system's record of an open file; each process may only have a limited number
-open, and a file held open may not be deletable (on Windows in particular).
-Streams from collections hold nothing and need no closing; only streams over
-an I/O resource do.
+If you forget, every call **leaks** a **file handle**. The exam likes this,
+because the code looks like ordinary stream code. A file handle is the operating
+system's record of an open file. Each process may have only a limited number
+open. An open file may also be impossible to delete, especially on Windows.
+Streams from collections hold nothing and need no closing. Only streams over an
+I/O resource need it.
 
 ## Writing
 
@@ -158,29 +177,29 @@ Files.writeString(p, text, StandardOpenOption.APPEND);       // appends
 Files.createDirectories(p.getParent());                      // mkdir -p
 ```
 
-**Truncate** means empty the file first: the plain form creates the file if
-needed and replaces whatever it held. `APPEND` adds to the end instead, but
-fails if the file does not exist yet, unless you also pass
-`StandardOpenOption.CREATE`. Writing into a folder that does not exist fails
-with `NoSuchFileException`; `createDirectories` creates every missing folder
-along the path (like the shell's `mkdir -p`) and does nothing if they already
-exist.
+**Truncate** means empty the file first. The plain form creates the file if
+needed and replaces what it held. `APPEND` adds to the end instead. It fails if
+the file does not exist, unless you also pass `StandardOpenOption.CREATE`.
+Writing into a folder that does not exist fails with `NoSuchFileException`.
+`createDirectories` creates every missing folder on the path, like the shell's
+`mkdir -p`. It does nothing if they already exist.
 
 ## Useful checks
 
-`Files.exists`, `Files.isDirectory`, `Files.size`, `Files.delete` (throws if
-missing) against `Files.deleteIfExists` (does not).
+`Files.exists`, `Files.isDirectory` and `Files.size` check things.
+`Files.delete` throws if the file is missing, and `Files.deleteIfExists` does
+not.
 
-Most of these throw `IOException`, which is **checked** — so every method
-touching files either handles it or declares `throws IOException`. That is not
-an accident; the filesystem is exactly the kind of failure the checked
-mechanism was designed for. `NoSuchFileException`, thrown for a missing file,
-is a subclass of `IOException`.
+Most of these methods throw `IOException`, which is **checked**. So a method
+that uses files either handles it or declares `throws IOException`. This is on
+purpose: a file system problem is the kind of failure that checked exceptions
+are for. `NoSuchFileException`, thrown for a missing file, is a subclass of
+`IOException`.
 
-There is a third option, common when a method's signature must not declare
-`throws` (for example when it is used inside a lambda, or a caller cannot
-sensibly recover): catch the checked exception and rethrow it wrapped in the
-unchecked `UncheckedIOException`, keeping the original as its cause:
+There is a third option: **wrap and rethrow**. Catch the checked exception and
+throw the unchecked `UncheckedIOException`, keeping the original as its
+**cause**. This is common when a method must not declare `throws`, for example
+inside a lambda, or when the caller cannot sensibly recover:
 
 ```java
 public static String readOrFail(Path p) {
@@ -192,8 +211,8 @@ public static String readOrFail(Path p) {
 }
 ```
 
-The error still stops the program if nobody handles it, and the original
-`IOException`, with its message, is available from `getCause()`.
+The error still stops the program if nobody handles it. `getCause()` returns the
+original `IOException` with its message.
 
 ## Run
 
@@ -236,31 +255,51 @@ false
 delete: NoSuchFileException
 ```
 
-The path to a file that does not exist was created without error, and
-`exists` simply said `false`. `createTempDirectory` made a fresh folder for
-the demo. The second `writeString`, with `APPEND`, added a third line rather
-than replacing the first two. After `Files.delete`, `deleteIfExists` found
-nothing to delete and returned `false`, while a second `delete` threw. `main`
-declares `throws IOException` so the example need not handle each call.
+Here is how the output comes about:
+
+- The path to a file that does not exist was made without error, and `exists`
+  answered `false`.
+- `createTempDirectory` made a new **temporary directory** for the demo.
+- The second `writeString`, with `APPEND`, added a third line and did not
+  replace the first two.
+- After `Files.delete`, `deleteIfExists` found nothing and returned `false`, but
+  a second `delete` threw.
+- `main` declares `throws IOException`, so the example does not handle each
+  call.
 
 ## Your turn
 
 In `Files2.java`:
 
-None of these methods declares `throws IOException`: the tests call them
-without handling one, so a `throws` clause would stop the tests from
-compiling. Catch `IOException` inside each method and rethrow it as an
-`UncheckedIOException`, as shown above.
+No method here declares `throws IOException`. The tests call the methods without
+handling it, so a `throws` clause would stop the tests from compiling. Catch
+`IOException` inside each method and rethrow it as an `UncheckedIOException`, as
+shown in *Useful checks*.
 
-- `public static void save(Path path, String text)` — write `text` to the
-  file, replacing what was there, creating parent directories as needed
-- `public static String load(Path path, String fallback)` — the file's whole
-  contents, or `fallback` when the file does not exist
-- `public static long countLines(Path path)` — the number of lines, streamed
-  with `Files.lines` and with the stream closed (a test deletes the file
-  straight afterwards); an empty file has 0
-- `public static void append(Path path, String line)` — add `line` as a new
-  line at the end of the file (so add the `"\n"` yourself), creating the file
-  if it does not exist yet: two appends make a file of two lines
-- `public static List<String> findContaining(Path path, String needle)` — the
-  lines that contain `needle`, in order; an empty list if none do
+- `public static void save(Path path, String text)`, which writes `text` to the
+  file and replaces what was there. It creates parent directories as needed.
+- `public static String load(Path path, String fallback)`, which returns the
+  whole contents of the file, or `fallback` when the file does not exist.
+- `public static long countLines(Path path)`, which returns the number of lines.
+  Stream them with `Files.lines` and close the stream, because a test deletes
+  the file right after. An empty file has 0 lines.
+- `public static void append(Path path, String line)`, which adds `line` as a
+  new line at the end of the file. Add the `"\n"` yourself. It creates the file
+  if it does not exist yet, so two appends make a file of two lines.
+- `public static List<String> findContaining(Path path, String needle)`, which
+  returns the lines that contain `needle`, in order, or an empty list.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- `Path` is only a location, and the static methods of `Files` do the work.
+- `readAllLines` loads every line into memory, and `lines` reads them lazily.
+- Close the stream from `Files.lines` with try-with-resources, or it leaks a
+  file handle.
+- `IOException` is checked. Handle it, declare it, or wrap it in
+  `UncheckedIOException`.
+
+Next: lesson 8, *Modules, annotations and reflection*, covers what frameworks do
+with your classes.

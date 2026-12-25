@@ -1,21 +1,39 @@
 ---
 title: Modules, annotations and reflection
-summary: What module-info declares, why annotations need a retention policy to survive, and the reflection the frameworks are built on.
+summary: What module-info declares, why an annotation needs a retention policy to be seen at run time, and the reflection that frameworks use.
 order: 8
 files: [Meta.java]
 run: javac Meta.java && java Meta
 hints:
   - "`@Retention(RetentionPolicy.RUNTIME)` is the whole lesson: without it the annotation is discarded and reflection cannot see it. The default is CLASS, which is not enough."
   - "`@Target(ElementType.METHOD)` restricts where it may be written; the test checks a method annotation is found."
-  - "`methodsWith` iterates `type.getDeclaredMethods()` and keeps those where `m.isAnnotationPresent(Marked.class)`. Sort the names so the result is deterministic - reflection does not promise an order."
+  - "`methodsWith` loops over `type.getDeclaredMethods()` and keeps those where `m.isAnnotationPresent(Marked.class)`. Sort the names, because reflection does not promise an order."
   - "`describeAnnotation` reads an element from the annotation instance: `m.getAnnotation(Marked.class).value()`."
 ---
 
+## What you'll learn
+
+Tools such as JUnit find and call your methods by themselves. This lesson shows
+how, and the exam asks about retention and module rules.
+
+After this lesson you can:
+
+- read a `module-info.java` with `requires`, `exports` and `opens`;
+- declare an annotation with a retention policy and a target;
+- find methods and annotations with reflection;
+- say why an annotation can be invisible at run time.
+
+Builds on: lesson 1, *Generics and wildcards* (`Class<?>`), and lesson 2, *The
+collections framework* (lists).
+
+This lesson covers modules, annotations and reflection. It does not cover file
+access (lesson 7, *Files, paths and NIO.2*).
+
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -26,7 +44,7 @@ again, with examples, where the lesson uses it.
 | **`requires`** | a module this one depends on |
 | **`exports`** | a package other modules may use, at compile and run time |
 | **`opens`** | a package reflection may reach into |
-| **strong encapsulation** | a public class in an unexported package is unreachable from outside the module |
+| **strong encapsulation** | code outside the module cannot reach a public class in a package that is not exported |
 | **unnamed module** | where code without `module-info.java` goes; it reads everything |
 | **annotation** | metadata attached to code, such as `@Override`; does nothing by itself |
 | **metadata** | data about the code rather than part of what it does |
@@ -79,18 +97,18 @@ again, with examples, where the lesson uses it.
 
 ---
 
-This lesson covers three features used far more by frameworks than by
-application code, which is exactly why they are worth understanding: they
-explain what JUnit, Spring and the serialisation libraries are doing to your
-classes. **Modules** control which packages other code may see,
-**annotations** attach information to code, and **reflection** lets a program
-inspect and call classes it has never seen before.
+Frameworks use these three features much more than application code does. A
+**framework** is a library that calls your code, such as JUnit or Spring. So
+they explain what JUnit, Spring and serialisation libraries do to your classes.
+**Modules** control which packages other code may see. **Annotations** attach
+information to code. **Reflection** lets a program inspect and call classes it
+has never seen.
 
 ## Modules
 
 Java 9 added modules on top of packages. A **module** is a named group of
-packages, described by a file called `module-info.java` at the root of the
-source tree. A module declares what it exposes and what it needs:
+packages. A file called `module-info.java`, at the root of the source tree,
+describes it. The module declares what it shows to others and what it needs:
 
 ```java
 module com.example.app {
@@ -100,26 +118,27 @@ module com.example.app {
 }
 ```
 
-Three ideas worth having:
+Three ideas are worth knowing:
 
-- **Strong encapsulation.** A public class in a package that is not `exports`ed
-  is unreachable from outside the module. Before modules, `public` meant public
-  to the world.
-- **`exports` is compile and run time; `opens` is reflection.** Frameworks that
-  inspect your classes need `opens`, which is why adding modules to an old
-  project breaks Jackson or Hibernate until you open the right packages.
-- **The classpath still works.** Code without `module-info.java` lands in the
-  *unnamed module*, which reads everything — which is why you can ignore
-  modules entirely and most people do.
+- **Strong encapsulation.** Code outside the module cannot reach a public class
+  in a package that is not listed in `exports`. Before modules, `public` meant
+  public to everyone.
+- **`exports` is for compile time and run time; `opens` is for reflection.**
+  Frameworks that inspect your classes need `opens`. That is why adding modules
+  to an old project breaks Jackson or Hibernate until you open the right
+  packages.
+- **The classpath still works.** Code without `module-info.java` goes into the
+  *unnamed module*, which reads everything. So you can ignore modules
+  completely, and most people do.
 
 ## Annotations
 
-An **annotation** is metadata attached to code: a note that does nothing by
-itself, but that tools and frameworks can look for. You have written several
-already: `@Override` (for the compiler), `@Test` (for JUnit),
-`@FunctionalInterface`. An annotation is declared with `@interface`, and its
-**elements** look like methods with no body, optionally with a `default`.
-Declaring one:
+An **annotation** is **metadata**: data about the code, not part of what it
+does. It does nothing by itself, but tools and frameworks can look for it. You
+have written some already: `@Override` (for the compiler), `@Test` (for JUnit)
+and `@FunctionalInterface`. You declare an annotation with `@interface`. Its
+**elements** look like methods with no body, and may have a `default`. Here is a
+declaration:
 
 ```java
 @Retention(RetentionPolicy.RUNTIME)
@@ -137,24 +156,24 @@ The **retention policy** decides how long it survives:
 | `CLASS` | in the class file, not loaded — **the default** |
 | `RUNTIME` | visible to reflection |
 
-That default is the catch. An annotation you intend to read at runtime and
-forget to mark `RUNTIME` simply is not there, and nothing warns you.
+The default is a trap. If you want to read an annotation at run time but forget
+`RUNTIME`, the annotation is not there, and nothing warns you.
 
-`@Retention` and `@Target` are themselves annotations, applied to the
-annotation's declaration (annotations about annotations are called
-**meta-annotations**). `@Target(ElementType.METHOD)` restricts where `Marked`
-may be written; putting it on a class would then be a compile error.
+`@Retention` and `@Target` are annotations too, placed on the declaration of an
+annotation. These are called **meta-annotations**. The **target**,
+`@Target(ElementType.METHOD)`, says where `Marked` may be written. Putting it on
+a class would be a compile error.
 
-Using it: `@Marked("first")` sets `value` to `"first"`. An element called
-`value` is special, in that it can be given without its name; any other
-element is written by name, `@Marked(label = "x")`. `@Marked` alone uses the
-default, here `""`.
+To use it, write `@Marked("first")`, which sets `value` to `"first"`. The
+**`value` element** is special, because you may give it without its name. Any
+other element is written by name, as in `@Marked(label = "x")`. `@Marked` alone
+uses the default, here `""`.
 
 ## Reflection
 
-**Reflection** means a program examining its own structure while it runs:
-asking a class for its methods and fields, reading their annotations, and
-calling them, all by name rather than through code written in advance.
+**Reflection** means that a program looks at its own structure while it runs. It
+asks a class for its methods and fields, reads their annotations, and calls
+them. It does this by name, not through code written in advance.
 
 ```java
 Class<?> type = obj.getClass();
@@ -163,22 +182,24 @@ method.isAnnotationPresent(Marked.class);
 method.invoke(obj, args);
 ```
 
-(Calls in sequence.) Every class is represented at run time by a `Class`
-object, from `obj.getClass()` or `SomeClass.class`; `Class<?>` means "a class
-object for some unknown class". Its `getDeclaredMethods()` returns `Method`
-objects, which can report their name (`getName()`), their annotations
-(`isAnnotationPresent`, `getAnnotation`), and be called with `invoke`.
-`getDeclaredMethod("one")` looks one up by name, and throws
-`NoSuchMethodException` if there is none.
+These are calls in sequence. At run time, a `Class` object represents each
+class. You get it with `obj.getClass()` or `SomeClass.class`. `Class<?>` means
+"a class object for some unknown class". `getDeclaredMethods()` returns
+`Method` objects. A `Method` can report its name (`getName()`) and annotations
+(`isAnnotationPresent`, `getAnnotation`), and you can call it with `invoke`.
+`getDeclaredMethod("one")` finds one by name and throws `NoSuchMethodException`
+if there is none.
 
-Reflection is how JUnit finds your `@Test` methods, how Spring wires beans, and
-how serialisers read fields. It costs performance, discards compile-time
-safety, and is the right tool exactly when the thing you are writing must work
-on classes it has never seen.
+JUnit uses reflection to find your `@Test` methods. Spring uses it to connect
+beans (the objects it manages), and serialisers use it to read fields.
+Reflection costs speed and gives up **compile-time safety**: `javac` cannot
+catch the mistakes. It is the right tool when your code must work on classes it
+has never seen.
 
-`getDeclaredMethods` returns this class's methods including private ones;
-`getMethods` returns public ones including inherited. Neither promises an
-order, so code that depends on one is flaky.
+`getDeclaredMethods` returns the **declared methods**: this class's own,
+including private ones. `getMethods` returns the **public methods**, including
+inherited ones. Neither promises an order, so code that depends on one is
+**flaky**: it passes or fails by chance.
 
 ## Run
 
@@ -217,29 +238,47 @@ public class Reflect {
 [a+Kept, b, c]
 ```
 
-`b` carries `@Dropped` in the source, and reflection cannot see it. `@Kept`
-has `RUNTIME` retention and is found on `a`; `@Dropped` has the default
-`CLASS` retention, so it was stored in the class file but never loaded, and
-`isAnnotationPresent` says `false`. The private `c` is listed, because
-`getDeclaredMethods` includes private methods.
+Here is how the output comes about:
+
+- `@Kept` has `RUNTIME` retention, so it is found on `a`.
+- `b` has `@Dropped` in the source, but reflection cannot see it. `@Dropped` has
+  the default `CLASS` retention: it is stored in the class file but not loaded.
+  So `isAnnotationPresent` returns `false`.
+- The private `c` is listed, because `getDeclaredMethods` includes private
+  methods.
 
 ## Your turn
 
 In `Meta.java`:
 
-Declare these inside the `Meta` class (the tests refer to `Meta.Marked` and
-`Meta.Sample`):
+Declare the following inside the `Meta` class. The tests use the names
+`Meta.Marked` and `Meta.Sample`.
 
-- `@interface Marked` with a `String value() default ""`, retained at runtime,
-  targeting methods
+- `@interface Marked` with a `String value() default ""`, kept at run time and
+  allowed on methods.
 - `public static class Sample` with three public methods: `one()` marked
-  `@Marked("first")`, `two()` marked `@Marked` with no value, and `three()`
-  with no annotation
-- `public static List<String> methodsWith(Class<?> type)` — the names of the
-  type's declared methods that carry `@Marked`, sorted alphabetically (for
-  `Sample`, `["one", "two"]`); an empty list for a class with none, such as
-  `String`
-- `public static String describeAnnotation(Class<?> type, String methodName)` —
-  the annotation's value for that method, or `"none"` when the method has no
-  `@Marked`, when its value is the empty default, or when there is no method
-  of that name at all (catch `NoSuchMethodException`)
+  `@Marked("first")`, `two()` marked `@Marked` with no value, and `three()` with
+  no annotation.
+- `public static List<String> methodsWith(Class<?> type)`, which returns the
+  names of the declared methods of `type` that have `@Marked`, sorted
+  alphabetically. For `Sample` that is `["one", "two"]`. A class with none, such
+  as `String`, gives an empty list.
+- `public static String describeAnnotation(Class<?> type, String methodName)`,
+  which returns the annotation's value for that method. It returns `"none"` when
+  the method has no `@Marked`, when the value is the empty default, or when no
+  method has that name. If you use `getDeclaredMethod`, catch
+  `NoSuchMethodException`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- `requires` names a dependency, `exports` shares a package, and `opens` allows
+  reflection.
+- An annotation needs `RUNTIME` retention to be read at run time, and `@Target`
+  limits where it goes.
+- Reflection finds and calls methods by name through a `Class` object.
+- The default retention, `CLASS`, is invisible to reflection.
+
+Next: the Gold practice exam covers the whole section.
