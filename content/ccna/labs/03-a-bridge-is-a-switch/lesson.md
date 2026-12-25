@@ -1,33 +1,53 @@
 ---
 title: "Lab: a bridge is a switch"
-summary: Building a three-port switch out of a Linux bridge, and watching one broadcast domain behave exactly like the simulator said it would.
+summary: You build a three-port switch from a Linux bridge, and see how it makes one broadcast domain, as a switch in the simulator does.
 order: 3
 files: [lab.sh]
 run: python run.py
 hints:
-  - "`ip link add br0 type bridge` creates the switch; `ip link set br0 up` brings it up. A bridge that is down forwards nothing."
-  - "Each host needs its own veth pair: one end goes into the bridge, the other keeps the address. Name them predictably, e.g. `h1`/`h1br`."
-  - "`ip link set h1br master br0` is the equivalent of plugging a cable into a switch port. Both the port and the host end need `up`."
-  - "Give the bridge side NO address - a switch port has no IP. Put 10.0.0.1/24, .2 and .3 on h1, h2, h3 and let the bridge switch between them."
+  - "`ip link add br0 type bridge` creates the switch, and `ip link set br0 up` brings it up. A bridge that is down forwards nothing."
+  - "Each host needs its own veth pair: one end goes into the bridge, and the other end keeps the address. Use clear names, such as `h1` and `h1br`."
+  - "`ip link set h1br master br0` is like plugging a cable into a switch port. Both the port and the host end must be `up`."
+  - "Give the bridge end NO address, because a switch port has no IP. Put 10.0.0.1/24, 10.0.0.2/24 and 10.0.0.3/24 on h1, h2 and h3."
 ---
+
+## What you'll learn
+
+Switches are the centre of the CCNA access topics. Linux has a switch of its own,
+called a bridge. When you build one yourself, you see what each part of a switch
+does.
+
+After this lesson you can:
+
+- create a Linux bridge and bring it up;
+- plug the ends of veth pairs into the bridge as switch ports;
+- show the ports and the MAC address table of the bridge;
+- explain the difference between layer 2 and layer 3.
+
+Builds on: lesson 2, *Lab: two hosts, one cable*, and Network Access lesson 1,
+*VLANs and access ports*.
+
+This lesson covers one bridge with three hosts in one subnet. It does not cover
+routing between subnets (Network Fundamentals lesson 2, *Routing between two
+subnets*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
-| **Linux bridge** | a switch: learns MAC addresses, floods unknowns, forwards in one broadcast domain |
-| **flood** | send a frame out of every port because the destination is unknown |
-| **MAC address table** (FDB) | where the bridge remembers which port each MAC is on |
-| **switch port** | the bridge end of a veth pair; it has no address |
+| **Linux bridge** | a switch in the kernel: it learns MAC addresses, floods unknown ones, and forwards inside one broadcast domain |
+| **flood** | to send a frame out of every other port because the destination is unknown |
+| **MAC address table** (FDB, forwarding database) | where the bridge records which port each MAC address is on |
+| **switch port** | the bridge end of a veth pair, which has no address |
 | **host end** | the other end, which holds the address |
 | **`master br0`** | plugs an interface into the bridge |
-| **layer 2 vs layer 3** | reaching hosts in one broadcast domain without any route, vs needing a router |
+| **layer 2 vs layer 3** | reaching hosts in one broadcast domain with no router, or needing a router |
 
 ### Commands (typed in the terminal)
 
@@ -40,28 +60,31 @@ again, with examples, where the lesson uses it.
 | Command | What it does |
 |---|---|
 | `ip link add br0 type bridge` | creates a bridge |
-| `ip link set h1br master br0` | attaches a port to it |
-| `bridge link` | which ports belong to the bridge |
-| `bridge fdb show` | the learned MAC address table, like `show mac address-table` |
-| `ip link add h1 type veth peer name h1br`, `ip addr add`, `ip link set ... up` | the hosts |
+| `ip link set h1br master br0` | attaches a port to the bridge |
+| `bridge link` | shows which ports belong to the bridge |
+| `bridge fdb show` | shows the MAC address table, like `show mac address-table` |
+| `ip link add h1 type veth peer name h1br`, `ip addr add`, `ip link set ... up` | makes the hosts |
 
 ---
 
-A Linux bridge is a switch. Not "like" a switch — it learns MAC addresses,
-floods what it does not know, and forwards within one broadcast domain, which
-is the definition.
+A **Linux bridge** is a switch. It is not only "like" a switch. It learns MAC
+addresses, and it forwards inside one broadcast domain. When it does not know the
+destination, it can **flood** the frame (send it out of every other port). That
+is the definition of a switch.
 
-Building one makes the VLAN lessons concrete: everything attached to one bridge
-is one broadcast domain, exactly as everything in one VLAN was.
+Building one makes the VLAN lessons concrete. Everything attached to one bridge
+is one broadcast domain, as everything in one VLAN was.
 
 ## The pieces
+
+First create the bridge and bring it up:
 
 ```bash
 ip link add br0 type bridge
 ip link set br0 up
 ```
 
-Then for each host, a veth pair with one end in the bridge:
+Then make a veth pair for each host, and put one end in the bridge:
 
 ```bash
 ip link add h1 type veth peer name h1br
@@ -71,11 +94,13 @@ ip addr add 10.0.0.1/24 dev h1   # the host end keeps the address
 ip link set h1 up
 ```
 
-`master br0` is the cable going into the switch port. The bridge side gets **no
-address** — a switch port does not have one, and giving it one is a
-misunderstanding worth avoiding early. The address belongs to the host.
+`master br0` is the cable going into the switch port. The end in the bridge is
+the **switch port**, and it gets **no address**. A switch port does not have one,
+and it is worth learning this early. The address belongs to the **host end**.
 
 ## What you can see
+
+These commands show the state of the bridge:
 
 ```bash
 bridge link          # which ports belong to the bridge
@@ -83,29 +108,48 @@ bridge fdb show      # the MAC address table it has learned
 ip -br addr          # everything at once
 ```
 
-`bridge fdb show` is the real version of `show mac address-table`. Ping between
-two hosts and watch entries appear: the bridge learned where each MAC lives
-from the frames it saw, which is exactly the learning behaviour a switch has.
+`bridge fdb show` is the real form of `show mac address-table`. Its name comes
+from FDB, the forwarding database. A bridge learns where each MAC address is from
+the source address of the frames that arrive, as a switch does.
+
+In this lab, all three host ends are in the same namespace. The kernel therefore
+answers a ping between them itself, and the ping does not cross `br0`. So these
+pings do not fill the table, and they succeed even without the bridge. To send
+pings through a bridge, each host needs its own namespace, as in lesson 2.
 
 ## The thing worth noticing
 
-Three hosts on one bridge can all reach each other, and **none of them has a
-route to the others** — `ip route` shows only the connected subnet. No routing
-is involved at all. They are in one broadcast domain, so ARP finds the
+Picture three separate hosts on one bridge, all in one subnet. They can all reach
+each other, and **none of them has a route through a router**. `ip route` shows
+only the connected subnet. They are in one broadcast domain, so ARP finds the
 destination directly and the bridge delivers the frame.
 
-That is the entire difference between layer 2 and layer 3 in one observation.
-The moment you put a host in a different subnet, it stops working, and you need
-a router.
+That is **layer 2 vs layer 3** in one observation. Put a host in a different
+subnet, and this stops working. You then need a router.
 
 ## Your turn
 
 In `lab.sh`, build a three-port switch:
 
-- a bridge `br0`, up
-- three veth pairs: `h1`/`h1br`, `h2`/`h2br`, `h3`/`h3br`
-- each `*br` end attached to `br0` with `master br0`, and up
-- addresses 10.0.0.1/24, 10.0.0.2/24 and 10.0.0.3/24 on `h1`, `h2` and `h3`,
-  all up
+- a bridge called `br0`, which is up;
+- three veth pairs: `h1` and `h1br`, `h2` and `h2br`, `h3` and `h3br`;
+- each end whose name ends in `br` attached to `br0` with `master br0`, and up;
+- the address 10.0.0.1/24 on `h1`, 10.0.0.2/24 on `h2` and 10.0.0.3/24 on `h3`,
+  with all three up.
 
-All three must be able to reach each other.
+All three addresses must answer a ping. Press **Run**, which runs
+`python run.py`. It shows the bridge ports, the addresses, the ping results and
+the MAC address table. Then press **Check**. You pass when every test passes.
+
+## Key points
+
+- `ip link add br0 type bridge` creates a switch, and it forwards nothing until
+  it is up.
+- `ip link set h1br master br0` makes one end a switch port, and that end has no
+  address.
+- `bridge link` shows the ports, and `bridge fdb show` shows the MAC address
+  table.
+- Hosts in one broadcast domain and subnet need no router. A different subnet
+  needs one.
+
+Next: the *Arena* section, with timed challenges on the CCNA topics.

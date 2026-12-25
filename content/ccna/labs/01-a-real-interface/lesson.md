@@ -1,42 +1,60 @@
 ---
 title: "Lab: a real interface"
-summary: The same ideas as lesson one, in the kernel instead of a simulator - veth pairs, addresses, and why loopback starts down.
+summary: The ideas of the first CCNA lesson on a real Linux kernel instead of a simulator. You meet veth pairs and addresses, and learn why loopback starts down.
 order: 1
 files: [lab.sh]
 run: python run.py
 hints:
-  - "`ip link add veth0 type veth peer name veth1` creates BOTH ends at once. A veth is always a pair - it is a virtual cable, and a cable has two ends."
-  - "`ip addr add 10.1.1.1/24 dev veth0` uses prefix notation here, not a dotted mask. This is Linux, not IOS."
-  - "Both ends need bringing up separately: `ip link set veth0 up` and `ip link set veth1 up`. Same idea as 'no shutdown', different words."
-  - "Give veth0 10.1.1.1/24 and veth1 10.1.1.2/24 so the two ends are in the same subnet and can reach each other."
+  - "`ip link add veth0 type veth peer name veth1` creates BOTH ends at once. A veth is always a pair. It is a virtual cable, and a cable has two ends."
+  - "`ip addr add 10.1.1.1/24 dev veth0` writes the mask as a prefix length, `/24`, not as a dotted mask. This is Linux, not IOS."
+  - "Bring up each end separately: `ip link set veth0 up` and `ip link set veth1 up`. It is the same idea as `no shutdown` in different words."
+  - "Give veth0 the address 10.1.1.1/24 and veth1 the address 10.1.1.2/24. Both ends are then in the same subnet."
 ---
+
+## What you'll learn
+
+Until now, a simulator has played the network. Many real devices and servers run
+Linux, so it helps to see the same ideas there. Linux has its own commands for
+interfaces and addresses, and the CCNA ideas carry over.
+
+After this lesson you can:
+
+- create a veth pair, which is a virtual cable with two ends;
+- give a Linux interface an address and bring it up;
+- match the common IOS commands with the Linux `ip` commands;
+- explain why loopback is down in a new network namespace.
+
+Builds on: Network Fundamentals lesson 1, *Interfaces and addresses*.
+
+This lesson covers interfaces and addresses on Linux. It does not cover a second
+namespace (lesson 2, *Lab: two hosts, one cable*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
+| **kernel** | the core of the operating system |
 | **networking stack** | the kernel code that handles interfaces, ARP and routing |
 | **ARP** | finds the hardware address for an IP address |
-| **ICMP** | the protocol ping uses |
-| **kernel** | the core of the operating system |
+| **ICMP** | the protocol that `ping` uses |
 | **network namespace** | a private copy of the networking stack |
-| **veth pair** | a virtual cable: two interfaces, what goes in one comes out the other |
-| **prefix length** | Linux writes `/24`, never a dotted mask |
-| **additive** | `ip addr add` adds another address; IOS replaces |
-| **`lo`** | the loopback interface; down in a fresh namespace |
+| **veth pair** | a virtual cable: two interfaces, and what goes into one comes out of the other |
+| **prefix length** | the number after the slash: Linux writes `/24`, not a dotted mask |
+| **additive** | `ip addr add` adds another address, but the IOS `ip address` command replaces the old one |
+| **`lo`** | the loopback interface, which is down in a new namespace |
 
 ### Commands (typed in the terminal)
 
 | Command | What it does |
 |---|---|
 | `python run.py` | builds your `lab.sh` network in a private namespace and tests it |
-| `unshare -Urn bash` | a shell in your own private network namespace, no privileges needed |
+| `unshare -Urn bash` | opens a shell in your own private network namespace, with no special rights needed |
 
 ### Linux commands (in `lab.sh`)
 
@@ -44,38 +62,44 @@ again, with examples, where the lesson uses it.
 |---|---|
 | `ip link add veth0 type veth peer name veth1` | creates a veth pair |
 | `ip addr add 10.1.1.1/24 dev veth0` | gives an interface an address |
-| `ip link set veth0 up` / `down` | brings it up / down |
-| `ip -br addr` | every interface and address, briefly |
-| `ip route` | the routing table |
-| `ping -c1 10.1.1.2` | one ping |
+| `ip link set veth0 up` / `down` | brings the interface up or down |
+| `ip -br addr` | shows every interface and address, briefly |
+| `ip route` | shows the routing table |
+| `ping -c1 10.1.1.2` | sends one ping |
 | `ip link set lo up` | brings up loopback |
 
 ---
 
-Everything so far has been a simulator. This runs on the actual Linux
-networking stack: real interfaces, real ARP, real ICMP. If you get it wrong the
-kernel tells you, not a model of one.
+Everything so far has been a simulator. This lab runs on the real Linux
+**networking stack**. That is the code in the **kernel** (the core of the
+operating system) that handles interfaces, ARP and routing. You use real
+interfaces. The kernel also has real **ARP** (it finds the hardware address for
+an IP address) and real **ICMP** (the protocol that `ping` uses). If you make a
+mistake, the kernel itself tells you, not a model of it.
 
-It is safe because it happens inside a **network namespace** — a private copy
-of the entire networking stack, with its own interfaces and routing table. The
-namespace is created by `unshare -Urn`, needs no privileges, and vanishes when
-the process exits. Nothing you do here can affect the machine.
+It is safe because it happens inside a **network namespace**. That is a private
+copy of the whole networking stack, with its own interfaces and routing table.
+The command `unshare -Urn` creates it. It needs no special rights, and it
+disappears when the program in it ends. Nothing that you do here can affect the
+machine.
 
 ## veth pairs
 
-A **veth** is a virtual cable. It always comes in pairs, because a cable with
-one end is not a cable:
+A **veth pair** is a virtual cable. It always has two interfaces, because a cable
+with one end is not a cable:
 
 ```bash
 ip link add veth0 type veth peer name veth1
 ```
 
-That one command creates two interfaces. Whatever goes in one end comes out the
-other. It is the building block for everything that follows — connecting two
-namespaces, attaching something to a bridge, or just having two interfaces to
-experiment with.
+That one command creates two interfaces. What goes into one end comes out of the
+other. Later labs are built from veth pairs. You can use one to connect two
+namespaces, to attach something to a bridge (a virtual switch), or to have two
+interfaces to try things on.
 
 ## The vocabulary, side by side
+
+The table matches each IOS command with its Linux form:
 
 | Cisco IOS | Linux |
 |---|---|
@@ -86,31 +110,52 @@ experiment with.
 | `show ip route` | `ip route` |
 | `ping 10.1.1.2` | `ping -c1 10.1.1.2` |
 
-Two differences worth noticing. Linux takes a **prefix length**, never a dotted
-mask. And an interface can hold several addresses at once — `ip addr add` is
-genuinely additive, where the IOS command replaces.
+Notice two differences. First, Linux takes a **prefix length**, such as `/24`,
+not a dotted mask. Second, one interface can hold several addresses at once.
+`ip addr add` is **additive**: it adds an address and keeps the old ones. The IOS
+`ip address` command replaces the old address.
 
 ## Loopback starts down
 
-A fresh namespace has one interface, `lo`, and it is **down**. This surprises
-everyone once: `ping 127.0.0.1` fails inside a new namespace until you run
-`ip link set lo up`. Plenty of software assumes loopback works and fails in
-confusing ways when it does not.
+A new namespace has one interface, `lo` (the loopback interface), and it is
+**down**. This surprises people the first time. `ping 127.0.0.1` fails inside a
+new namespace until you run `ip link set lo up`. Many programs expect loopback to
+work, and they fail in confusing ways when it does not.
 
-The lab harness brings `lo` up for you before your script runs, so you can
-concentrate on the rest — but it is worth knowing it was not up to begin with.
+The lab program brings `lo` up for you before your script runs, so you can work
+on the rest. In a shell that you open yourself, `lo` is still down.
 
 ## Your turn
 
-In `lab.sh`, using `ip` commands:
+In `lab.sh`, use `ip` commands to do these steps:
 
-- create a veth pair called `veth0` and `veth1`
-- give `veth0` the address 10.1.1.1/24 and `veth1` 10.1.1.2/24
-- bring both ends up
+- create a veth pair with the ends `veth0` and `veth1`;
+- give `veth0` the address 10.1.1.1/24 and `veth1` the address 10.1.1.2/24;
+- bring both ends up.
 
-Run `python run.py` to build it and see whether the two ends can ping each
-other. To poke at it by hand, get your own namespace with:
+Press **Run**, which runs `python run.py`. It builds your network, lists the
+interfaces, and pings 10.1.1.2. To try commands by hand, open your own namespace
+with:
 
 ```bash
 unshare -Urn bash
 ```
+
+Both ends are in the same namespace here, so the kernel answers this ping itself.
+The ping does not travel through the cable. In lesson 2, the two ends are in
+different namespaces, and the ping must cross.
+
+Then press **Check**. You pass when every test passes.
+
+## Key points
+
+- `ip link add ... type veth peer name ...` creates a veth pair, and both ends
+  exist at once.
+- `ip addr add` gives an address with a prefix length, and `ip link set ... up`
+  brings an interface up.
+- `ip -br addr`, `ip route` and `ping` do the jobs of the IOS `show` commands and
+  `ping`.
+- A new network namespace starts with `lo` down.
+
+Next: lesson 2, *Lab: two hosts, one cable*, moves one end of the cable into a
+second namespace.

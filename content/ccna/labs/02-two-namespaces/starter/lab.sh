@@ -1,10 +1,11 @@
 #!/bin/bash
-# Two namespaces joined by a veth pair.
+# Two network namespaces joined by a veth pair (a virtual cable).
 #
 # 1. create the pair
-# 2. start a second namespace, held open by a background process
+# 2. start a second namespace, kept alive by a background process
 # 3. move veth1 into it
-# 4. address and bring up both ends
+# 4. give both ends an address and bring them up
 #
-# Leave the peer's pid in a variable called `peer` - the test uses it.
+# Save the pid of the second namespace's process in a variable called `peer`.
+# The test uses it.
 

@@ -6,7 +6,7 @@ unshare -n sleep 60 >/dev/null 2>&1 &
 peer=$!
 sleep 0.3
 
-# veth1 leaves this namespace for the peer's.
+# Move veth1 to the peer first: a move throws away any address set before it.
 ip link set veth1 netns "$peer"
 
 ip addr add 10.1.1.1/24 dev veth0
