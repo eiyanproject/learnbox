@@ -1,2 +1,2 @@
-! EDGE - address both interfaces, mark the NAT boundary, add a
-! default route, and overload the outside address for the LAN.
+! EDGE - give both interfaces an address and mark the NAT sides. Add a
+! default route. Then use PAT so that the LAN shares the outside address.
