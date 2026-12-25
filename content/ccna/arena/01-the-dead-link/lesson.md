@@ -13,18 +13,17 @@ challenge:
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words and commands that this challenge uses. Read them first, or
+come back when a word is new to you.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
 | **fault** | a mistake in the configuration; there are four |
-| **`/24`**, **`/30`** | prefix lengths: 256 addresses / 4 addresses (a point-to-point link) |
+| **`/24`**, **`/30`** | prefix lengths, the number of bits that name the network: 256 addresses / 4 addresses (a link between two devices) |
 | **mask** | `255.255.255.0` for /24, `255.255.255.252` for /30 |
-| **gateway** | the router address each PC sends other traffic to |
+| **gateway** | the router address that a PC sends traffic to when the target is in another network |
 | **both directions** | a ping must get there and back; the return path needs routes too |
 | **`g0/0`** | short for `GigabitEthernet0/0` |
 
@@ -32,15 +31,15 @@ again, with examples, where the lesson uses it.
 
 | Command | What it does |
 |---|---|
-| `python lab.py` | runs the pings and says where each one dies |
+| `python lab.py` | runs the pings and says where each one fails |
 
 ### IOS commands
 
 | Command | What it does |
 |---|---|
-| `interface`, `ip address`, `no shutdown` | the address commands from Fundamentals |
+| `interface`, `ip address`, `no shutdown` | the address commands from section 1, *Network Fundamentals* |
 | `ip route NETWORK MASK NEXT-HOP` | a static route |
-| `show ip interface brief`, `show ip route` | check interfaces and routes |
+| `show ip interface brief`, `show ip route` | shows the interfaces and the routes |
 
 ---
 
@@ -64,9 +63,11 @@ PC1 ---- g0/0 [R1] g0/1 ==== g0/1 [R2] g0/0 ---- PC2
 
 ## The task
 
-`r1.ios` and `r2.ios` hold the configuration as it was left. It has **four
-faults** between the two files. Fix them so that the table above is what is
-configured and PC1 and PC2 can ping each other in both directions.
+`r1.ios` and `r2.ios` hold the configuration as it was left. There are **four
+faults** in the two files together. Fix them so that:
 
-The PCs are fine; do not look there. `python lab.py` runs the pings and says
-where each one dies.
+- the configuration matches the address table;
+- PC1 and PC2 can ping each other in both directions.
+
+The PCs are correct, so do not look there. `python lab.py` runs the pings and
+says where each one fails.

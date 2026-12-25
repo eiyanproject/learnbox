@@ -1,6 +1,6 @@
 title: CCNA
 order: 3
-description: Networking for the CCNA 200-301 exam, configured with real IOS commands on a simulated network. Every lesson is graded by whether packets actually get through.
+description: Networking for the CCNA 200-301 exam, configured with real IOS commands on a simulated network. Most lessons check whether packets really get through.
 badge: "Packet Whisperer"
 sections:
   - id: fundamentals
@@ -31,8 +31,8 @@ sections:
   - id: labs
     xp: 150
     title: Labs on real Linux
-    description: The same concepts on the actual kernel - veth pairs, namespaces and bridges inside an unprivileged sandbox. Real interfaces, real ARP, real ICMP.
+    description: The same ideas on a real Linux kernel - veth pairs, namespaces and bridges, kept apart from the rest of the system. Real interfaces, real ARP, real ICMP.
   - id: arena
     title: Arena
     arena: true
-    description: "Timed challenges against the clock. Rounds, then the boss."
+    description: "Challenges against the clock. Finish the rounds, then face the boss."

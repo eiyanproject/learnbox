@@ -11,7 +11,8 @@ def matching(routes, ip):
 
 
 def _rank(route):
-    # Sorted ascending, so longer prefixes must compare smaller: negate it.
+    # The smallest tuple wins. A longer prefix must count as smaller, so the
+    # length is negated. Then distance, then metric, in the order of the rules.
     return (-_net(route).prefixlen, route["distance"], route["metric"])
 
 
