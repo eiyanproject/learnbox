@@ -1,40 +1,57 @@
 ---
 title: "Capstone: a command line tool"
-summary: Arguments, a parsed configuration, a core that does not touch the console, and errors that tell the user what to do.
+summary: Read the arguments into a record, keep the logic away from the console, and print errors that tell the user what to do.
 order: 4
 files: [Tool.java]
 run: javac Tool.java && java Tool count --file notes.txt
 hints:
-  - "`parse(String[] args)` returns an Options record. Walk the array: the first non-flag word is the command, `--file X` sets the file, `--verbose` sets a boolean."
-  - "Unknown flags should throw IllegalArgumentException with a message naming the flag - that is what makes a CLI usable."
-  - "`run(Options, List<String> lines)` takes the lines rather than reading a file, so the logic is testable without touching the disk."
-  - "`count` returns the number of lines, `words` the number of words, `find` the lines containing options.pattern()."
+  - "`parse(String[] args)` returns an Options record. Walk through the array: the first word that is not an option is the command, `--file X` sets the file, and `--verbose` sets a boolean."
+  - "An unknown flag must throw IllegalArgumentException with a message that names the flag. That is what makes a command line tool usable."
+  - "`run(Options, List<String> lines)` takes the lines instead of reading a file, so you can test the logic without using the disk."
+  - "`count` returns the number of lines, `words` the number of words, and `find` the lines that contain options.pattern()."
 ---
+
+## What you'll learn
+
+Many real tools run from the terminal. You can test a good one without a
+terminal, and it tells you what you did wrong.
+
+After this lesson you can:
+
+- parse command-line arguments into a record;
+- separate the logic from input and output;
+- report errors with a clear message and an exit status.
+
+Builds on: lesson 1, *Modelling a domain with types*, lesson 3, *Tests that let
+you change things*, and Environment lesson 1, *javac, java and the classpath*.
+
+This lesson covers a small command line tool. It does not cover files and paths
+in detail (Gold lesson 7, *Files, paths and NIO.2*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
 | **command-line tool** (CLI) | a program you run in the terminal with words after its name |
-| **command** | the first bare word: what to do, such as `count` |
-| **option** | a word starting with `--` that adjusts how |
+| **command** | the first plain word, which says what to do, such as `count` |
+| **option** | a word that starts with `--` and changes how the command works |
 | **value** (of an option) | the word that follows it, as in `--file notes.txt` |
 | **flag** | an option with no value, such as `--verbose` |
 | **arguments** (`args`) | the words after the class name, already split by the shell |
-| **parse** | turn the raw words into a structure, rejecting nonsense |
+| **parse** | turn the raw words into a structure, and reject input that makes no sense |
 | **I/O** | input and output: reading files, printing |
-| **at the edge** | keeping I/O in `main`, so the logic can be tested without it |
-| **fixture file** | a file written to disk just for a test; avoided here |
+| **at the edge** | keeping I/O in `main`, so you can test the logic without it |
+| **fixture file** | a file written to disk only for a test; this design avoids it |
 | **usage line** | the one-line summary of how to call the tool |
 | **`<a\|b>`**, **`<path>`**, **`[...]`** | in a usage line: one of these; a value you supply; optional |
-| **exit status** | 0 for success, non-zero for failure; 2 means "used wrongly" |
-| **stdout** / **stderr** | where results go / where diagnostics go |
+| **exit status** | a number the program ends with: 0 for success, another number for failure; 2 means "used wrongly" |
+| **stdout** / **stderr** | the output for results / the output for diagnostics (error messages) |
 | **redirect** (`>`) | sends stdout to a file, while stderr still shows on screen |
 
 ### Commands (typed in the terminal)
@@ -52,7 +69,7 @@ again, with examples, where the lesson uses it.
 |---|---|
 | `record Options(String command, String file, String pattern, boolean verbose)` | the parsed arguments |
 | `static Options parse(String[] args)` | words in, `Options` out |
-| `static String run(Options options, List<String> lines)` | does the work on given lines |
+| `static String run(Options options, List<String> lines)` | does the work on the lines it is given |
 | `args[i]`, `args[i + 1]` | the current word; the option's value |
 | `arg.startsWith("--")` | the word is an option |
 | `line.contains(pattern)` | the line holds the pattern |
@@ -70,9 +87,9 @@ again, with examples, where the lesson uses it.
 
 ---
 
-Everything so far ends here: types to model the input, a service that does the
-work, and tests that do not need a terminal. The program is a small text
-tool, run like this:
+This lesson brings the earlier ones together: types that model the input, a part
+that does the work, and tests that need no terminal. The program is a small text
+tool, which you run like this:
 
 ```text
 $ java Tool count --file notes.txt
@@ -84,9 +101,9 @@ Unknown option: --fil
 Usage: tool <count|words|find> --file <path> [--pattern <text>] [--verbose]
 ```
 
-(Type each command without the `$`.) The first word after `Tool` is the
-**command**, what to do; the words starting `--` are **options**, which
-adjust how; and some options take a **value**, the word that follows them.
+Type each command without the `$`. The first word after `Tool` is the
+**command**: what to do. The words that start with `--` are **options**, which
+change how it works. Some options take a **value**: the word that follows them.
 
 ## Separate parsing from doing
 
@@ -98,46 +115,48 @@ String run(Options options, List<String> lines) // structure in, result out
 void main(String[] args)                        // the only part that does I/O
 ```
 
-(Signatures only.) Three pieces, each testable alone:
+These lines show only the method signatures. There are three pieces, and you can
+test each one alone:
 
-- `parse` turns the raw words into an `Options` record, and rejects nonsense.
-  It does not read the file or print anything.
-- `run` does the actual work on lines it is *given*. It never reads a file,
+- `parse` turns the raw words into an `Options` record, and rejects input that
+  makes no sense. It does not read the file or print anything.
+- `run` does the real work on the lines it is *given*. It never reads a file,
   never prints, and never calls `System.exit`.
-- `main` is the thin layer that glues them to the real world: it calls
-  `parse`, reads the file named in the options, calls `run`, prints the
-  result, and on an error prints a message and exits.
+- `main` is the thin layer that connects them to the outside world. It calls
+  `parse`, reads the file named in the options, calls `run` and prints the
+  result. On an error it prints a message and exits.
 
-The middle one — the part with all the logic — is what makes it possible to
-test the behaviour in milliseconds, by passing a `List.of("...")` of lines,
-instead of writing fixture files to disk and capturing the console.
+The middle piece holds all the logic. You can test it in milliseconds by passing
+a `List.of("...")` of lines. You do not need to write fixture files to disk or
+capture the console output.
 
-A `main` that does everything is the default shape of a first program and the
-reason it cannot be tested at all. It is the same separation as the service
-and its store in the previous lessons, with the console and the file system
-as the parts kept at the edge.
+A first program usually has a `main` that does everything, and so nobody can
+test it. The separation here is the same as between the service and its store in
+lesson 2. Here the console and the file system are the parts kept at the edge.
 
 ## Arguments
 
-`String[] args` holds what came after the class name, already split into
-words by the shell: `java Tool count --file notes.txt` gives
-`{"count", "--file", "notes.txt"}`. There is no program name at index 0 —
-unlike C, unlike Python's `sys.argv`.
+`String[] args` holds what came after the class name. The shell (the program
+that reads your command) has already split it into words:
+`java Tool count --file notes.txt` gives `{"count", "--file", "notes.txt"}`.
+There is no program name at index 0. In this, Java is unlike C and unlike
+Python's `sys.argv`.
 
-Parse it into something meaningful immediately. Passing a raw `String[]` deeper
-into the program means every layer has to know the argument format.
+Parse the array into a meaningful structure at once. If you pass a raw
+`String[]` deeper into the program, every layer has to know the argument format.
 
-Parsing is a walk along the array with an index:
+To parse, you walk along the array with an index:
 
 1. Look at `args[i]`.
 2. If it is an option that takes a value (`--file`, `--pattern`), the value is
-   `args[i + 1]`; check that there *is* one, then move on two places.
-3. If it is a flag with no value (`--verbose`), set it and move on one place.
-4. If it starts with `--` but is none of those, it is unknown: reject it,
-   naming it.
+   `args[i + 1]`. Check that there *is* one, then move on two places.
+3. If it is a flag, which has no value (`--verbose`), set it and move on one
+   place.
+4. If it starts with `--` but is none of those, it is unknown. Reject it, and
+   name it in the message.
 5. Otherwise it is a plain word: the command. Move on one place.
 
-At the end, if no command was seen, reject that too.
+At the end, if you saw no command, reject that too.
 
 ## Failing usefully
 
@@ -146,42 +165,66 @@ Unknown option: --fil
 Usage: tool <count|words|find> --file <path> [--pattern <text>] [--verbose]
 ```
 
-Three things a good error does: say what was wrong, say what was expected, and
-exit non-zero so a script can tell. A stack trace does none of them — it is a
-report for the author, not the user. So `main` catches the
-`IllegalArgumentException` from `parse` or `run`, prints its message and the
-usage line, and exits with a non-zero code, rather than letting the
-exception crash out.
+A good error does three things:
 
-In the usage line, `<count|words|find>` means "one of these", `<path>` means
-"a value you supply", and square brackets mean "optional".
+- it says what was wrong;
+- it says what was expected;
+- it exits with a non-zero status, so that a script can tell.
 
-By convention: exit 0 for success, non-zero for failure; results on stdout,
-diagnostics on stderr (`System.err.println`), so
-`tool find ... > results.txt` captures what you meant and still shows you the
-errors. `System.exit(2)` ends the program with exit code 2, a common choice
-for "you used the command wrongly".
+A stack trace does none of these. It is a report for the author, not the user.
+So `main` catches the `IllegalArgumentException` from `parse` or `run`. It
+prints the message and the usage line, and exits with a non-zero status. It does
+not let the exception crash the program.
+
+In the usage line, `<count|words|find>` means "one of these", `<path>` means "a
+value you supply", and square brackets mean "optional".
+
+By convention, a program exits with 0 for success and another number for
+failure. Results go to stdout, and diagnostics go to stderr
+(`System.err.println`). So `tool find ... > results.txt` saves only the results,
+and you still see the errors on screen. `System.exit(2)` ends the program with
+exit status 2, a common choice for "you used the command wrongly".
 
 ## Your turn
 
 In `Tool.java`:
 
 - `record Options(String command, String file, String pattern, boolean verbose)`,
-  declared inside the `Tool` class (the tests write `Tool.Options`)
-- `static Options parse(String[] args)` — the first bare word is the command,
+  declared inside the `Tool` class (the tests write `Tool.Options`).
+- `static Options parse(String[] args)`. The first plain word is the command.
   `--file` and `--pattern` each take the next word as their value, and
-  `--verbose` is a flag; options may come in any order, before or after the
-  command. Throw `IllegalArgumentException` for an unknown option (with a
-  message that contains the option, such as `"Unknown option: --fil"`), for
-  `--file` or `--pattern` with no value after it, and when there is no
-  command at all. Options not given are `null`, and `verbose` is `false`.
-- `static String run(Options options, List<String> lines)` — `count` gives the
-  number of lines, `words` the number of words (split on whitespace), both as
-  strings such as `"3"`; `find` gives the lines containing the pattern,
-  joined by newlines. `find` without a `--pattern` throws
-  `IllegalArgumentException`, and so does an unknown command (`run` checks
-  the command, not `parse`). An empty list of lines counts `"0"`.
-- `static String usage()` — the usage line, naming all three commands
-- a `main` that puts them together: parse, read the file with
-  `Files.readAllLines`, run, and print; on an `IllegalArgumentException`,
-  print the message and the usage to stderr and exit with status 2
+  `--verbose` is a flag. Options may come in any order, before or after the
+  command. An option that is not given is `null`, and `verbose` is `false`.
+
+  Throw `IllegalArgumentException` in these cases:
+
+  - an unknown option, with a message that contains it, such as
+    `"Unknown option: --fil"`;
+  - `--file` or `--pattern` with no value after it;
+  - no command at all.
+
+- `static String run(Options options, List<String> lines)`, which returns a
+  string:
+  - `count` gives the number of lines, such as `"3"`. An empty list gives `"0"`.
+  - `words` gives the number of words, split on whitespace.
+  - `find` gives the lines that contain the pattern, joined by newlines.
+
+  `find` without a `--pattern` throws `IllegalArgumentException`, and so does
+  an unknown command. `run` checks the command, not `parse`.
+- `static String usage()`, which returns the usage line, naming all three
+  commands.
+- a `main` that puts them together. It parses, reads the file with
+  `Files.readAllLines`, runs and prints. On an `IllegalArgumentException`, it
+  prints the message and the usage to stderr and exits with status 2.
+
+Press **Run**, then **Check**. **Run** uses
+`java Tool count --file notes.txt`. There is no `notes.txt` unless you make one,
+so expect an error about that file. You pass when every test passes.
+
+## Key points
+
+- Parse the arguments into a record at once.
+- Keep I/O in `main`, so that `parse` and `run` can be tested alone.
+- Report a wrong use with a clear message on stderr and a non-zero exit status.
+
+Next: the Arena, where you solve timed challenges.

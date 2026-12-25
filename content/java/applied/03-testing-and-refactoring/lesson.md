@@ -1,21 +1,39 @@
 ---
 title: Tests that let you change things
-summary: Testing behaviour rather than implementation, the arrange-act-assert shape, and refactoring under a green suite.
+summary: Test what the code does, not how it is built, use arrange-act-assert, and refactor while every test still passes.
 order: 3
 files: [Cart.java]
 run: javac Cart.java && java Cart
 hints:
-  - "`total()` applies the discount AFTER summing, and rounds to 2 decimals: `Math.round(value * 100) / 100.0`."
-  - "`addItem` with an existing name should increase the quantity rather than adding a second line - that is the behaviour the test checks, not how you store it."
-  - "`applyCoupon` rejects an unknown code with IllegalArgumentException and accepts SAVE10 (10%) and HALF (50%)."
-  - "`itemCount` is the total quantity, not the number of distinct lines - two apples and one pear is 3."
+  - "`total()` applies the discount AFTER it adds everything up, and rounds to 2 decimals: `Math.round(value * 100) / 100.0`."
+  - "`addItem` with an existing name must increase the quantity, not add a second line. The test checks that behaviour, not how you store it."
+  - "`applyCoupon` accepts SAVE10 (10%) and HALF (50%), and rejects an unknown code with IllegalArgumentException."
+  - "`itemCount` is the total quantity, not the number of different lines: two apples and one pear is 3."
 ---
+
+## What you'll learn
+
+Code that nobody dares to change gets worse over time. Good tests tell you at
+once when a change breaks something.
+
+After this lesson you can:
+
+- write tests that check behaviour, not internals;
+- structure a test as arrange, act, assert;
+- choose edge cases to test;
+- refactor code while the tests keep passing.
+
+Builds on: lesson 2, *Building a small service*, and Silver lesson 7,
+*Exceptions, finally and try-with-resources*.
+
+This lesson covers how to write and use tests. It does not cover reading
+arguments and files in a tool (lesson 4, *Capstone: a command line tool*).
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -26,14 +44,14 @@ again, with examples, where the lesson uses it.
 | **test method** | a method marked `@Test`, which JUnit finds and runs |
 | **assertion** | a check of one fact that fails the test, showing both values, if it is false |
 | **tolerance** | how close two `double`s must be to count as equal |
-| **behaviour** vs **implementation** | what the code does vs how it is built inside |
-| **brittle test** | one that breaks when the internals change, though nothing is wrong |
+| **behaviour** vs **implementation** | what the code does, compared with how it is built inside |
+| **brittle test** | a test that breaks when the internals change, although nothing is wrong |
 | **arrange, act, assert** | set up, do the one thing, check the outcome |
-| **edge case** (boundary) | empty, one, the maximum, invalid input, a duplicate: where bugs gather |
+| **edge case** (boundary) | empty, one, the maximum, invalid input, a duplicate: places where bugs are often found |
 | **happy path** | the ordinary case where everything is valid |
-| **test-driven development** (TDD) | write a failing test, then just enough code to pass, then tidy |
+| **test-driven development** (TDD) | write a failing test, then only enough code to pass it, then tidy |
 | **refactoring** | changing the structure of code without changing what it does |
-| **ossify** | code that nobody dares change any more |
+| **ossify** | become code that nobody dares to change |
 | **coupon** | a code that gives a discount |
 | **subtotal** | the sum before the discount |
 | **rounding to 2 decimals** | `Math.round(value * 100) / 100.0` |
@@ -52,7 +70,7 @@ again, with examples, where the lesson uses it.
 | `@Test void discountAppliesToTheTotal() { ... }` | a JUnit test method, named for its behaviour |
 | `assertEquals(expected, actual)` | the two must be equal |
 | `assertEquals(2.70, total, 0.001)` | equal to within 0.001 |
-| `assertTrue(c)`, `assertFalse(c)` | the condition must be true / false |
+| `assertTrue(c)`, `assertFalse(c)` | the condition must be true, or false |
 | `assertThrows(SomeException.class, () -> ...)` | the lambda must throw that exception |
 | `Map<String, Integer>` | one way to store each item's quantity, keyed by name |
 | `Math.round(x)` | the nearest whole number, as a `long` |
@@ -66,25 +84,26 @@ again, with examples, where the lesson uses it.
 
 ---
 
-A test suite is not there to prove code works. It is there so you can **change**
-code and find out immediately whether you broke something. That difference
-decides how you write them.
+A test suite is not there to prove that code works. It is there so that you can
+**change** code and find out at once whether you broke something. That purpose
+decides how you write the tests.
 
 The tests in this course are **JUnit** tests: classes with methods marked
-`@Test`, which the JUnit runner finds and calls one by one. Inside, an
-**assertion** checks one fact and fails the test, with both values in the
-message, if it is false:
+`@Test`. The JUnit runner (the program that runs the tests) finds them and calls
+them one by one. Inside each, an **assertion** checks one fact. If the fact is
+false, the test fails, and the message shows both values. These are the main
+assertions:
 
-- `assertEquals(expected, actual)` — the two must be equal. For `double`s, a
-  third argument gives the tolerance, because floating-point sums are rarely
-  exact: `assertEquals(2.70, total, 0.001)` passes for anything within 0.001
-  of 2.70.
-- `assertTrue(condition)` and `assertFalse(condition)`.
-- `assertThrows(SomeException.class, () -> ...)` — passes only if the lambda
+- `assertEquals(expected, actual)`: the two must be equal. For `double`s, a
+  third argument gives the tolerance, because decimal sums are rarely exact.
+  `assertEquals(2.70, total, 0.001)` passes for anything within 0.001 of 2.70.
+- `assertTrue(condition)` and `assertFalse(condition)`: the condition must be
+  true, or false.
+- `assertThrows(SomeException.class, () -> ...)`: passes only if the lambda
   throws that exception.
 
-In this lesson the tests already exist and you write the code. Read them, in
-`tests/`, as examples of the style described here.
+In this lesson the tests already exist, and you write the code. Read the files
+in `tests/` as examples of the style that this lesson describes.
 
 ## Test behaviour, not implementation
 
@@ -96,15 +115,17 @@ assertEquals(1, cart.getItemsList().size());
 assertEquals(2, cart.itemCount());
 ```
 
-(Two alternative assertions.) The first asserts *how* the cart is built: it
-reaches into the cart for its internal list. Change the internals and the test
-fails while the program is fine — so you stop trusting the suite, which is
-worse than having none. A test that fails when nothing is broken trains
-everyone to ignore failures, including the real ones. Tests tied to internals
-like this are called **brittle**.
+These are two alternative assertions. The first one checks *how* the cart is
+built: it reaches into the cart for its internal list. If you change the
+internals, the test fails although the program is fine.
 
-Ask of each assertion: *if I rewrote the internals completely but kept the
-behaviour, would this still pass?* If not, it is testing the wrong thing.
+Then you stop trusting the suite, which is worse than having no tests. A test
+that fails when nothing is broken teaches everyone to ignore failures, including
+the real ones. Tests that depend on the internals like this are called
+**brittle**.
+
+Ask this question about each assertion: *if I rewrote the internals completely
+but kept the behaviour, would this still pass?* If not, it tests the wrong thing.
 
 ## Arrange, act, assert
 
@@ -120,85 +141,109 @@ void discountAppliesToTheTotal() {
 }
 ```
 
-Every test has the same three parts. **Arrange** sets up the situation: a
-cart with two apples at 1.50. **Act** does the one thing being tested: apply
-the coupon. **Assert** checks the outcome: 3.00 less 10% is 2.70. A blank
-line between the parts makes every test read the same way.
+Every test has the same three parts:
 
-One behaviour per test, and a name that says what it is. A test called
-`testCart1` tells you nothing when it fails at 3am; `discountAppliesToTheTotal`
-tells you what stopped being true. A test that checks several behaviours stops
-at its first failure, and hides whether the rest still work.
+- **Arrange** sets up the situation: a cart with two apples at 1.50.
+- **Act** does the one thing that you test: apply the coupon.
+- **Assert** checks the result: 3.00 less 10% is 2.70.
+
+A blank line between the parts makes every test read the same way.
+
+Test one behaviour in each test, and give it a name that says what it is. A test
+called `testCart1` tells you nothing when it fails at 3am.
+`discountAppliesToTheTotal` tells you what stopped being true. A test that checks
+several behaviours stops at its first failure, and hides whether the rest still
+work.
 
 ## Test the edges
 
-The interesting cases are the boundaries: empty, one, the maximum, the invalid
-input, the duplicate. Bugs congregate there, and the happy path is usually
-covered by the program running at all. For a cart that means: an empty cart,
-adding the same item twice, a quantity of zero or less, an unknown coupon, a
-coupon applied before any items are added, and a total that needs rounding.
-This lesson's tests check every one of those.
+The interesting cases are the edges: empty, one, the maximum, invalid input, a
+duplicate. Bugs gather there. The happy path (the normal, valid case) is usually
+tested anyway, each time you run the program. For a cart, the edges are:
+
+- an empty cart;
+- adding the same item twice;
+- a quantity of zero or less;
+- an unknown coupon;
+- a coupon applied before any items are added;
+- a total that needs rounding.
+
+The tests in this lesson check every one of these.
 
 ## Test first
 
-Writing the test before the code is called **test-driven development**
-(TDD). The cycle, repeated for each small piece of behaviour:
+Writing the test before the code is called **test-driven development** (TDD).
+Repeat these steps for each small piece of behaviour:
 
 1. **Write one test** for a behaviour that does not exist yet.
-2. **Run it, and watch it fail.** A new test that passes straight away is
-   testing nothing new, or is wrong.
-3. **Write just enough code** to make it pass, and no more.
+2. **Run it, and watch it fail.** A new test that passes at once tests nothing
+   new, or is wrong.
+3. **Write only enough code** to make it pass, and no more.
 4. **Run all the tests.** If any fail, fix the code (or, if the code is
    right, the newest test).
 5. **Tidy up** the code (next section), running the tests after each change.
 
-Working in small steps like this means you always know which change broke
+If you work in small steps like this, you always know which change broke
 something: the last one.
 
 ## When a test fails
 
-A checklist for when you do not know where the problem is:
+Use this checklist when you do not know where the problem is:
 
-1. **Read the failure message.** JUnit shows the expected and actual values;
-   the difference often names the bug (`expected 2.70 but was 3.0` says the
-   discount was never applied).
-2. **Read the stack trace** if an exception was thrown, and find the first
-   line in your own file (Environment lesson 1).
+1. **Read the failure message.** JUnit shows the expected and actual values. The
+   difference often names the bug: `expected 2.70 but was 3.0` says that the
+   discount was never applied.
+2. **Read the stack trace** if an exception was thrown. Find the first line in
+   your own file (Environment lesson 1, *javac, java and the classpath*).
 3. **Run that one test alone**, and try the same input yourself in `main` or
    `jshell`.
-4. **Print the values** of the variables involved at each step, and compare
-   with what you expected.
+4. **Print the values** of the variables at each step, and compare them with
+   what you expected.
 5. **Check the edge**: is it the empty case, the duplicate, the zero?
 
 ## Then refactor
 
-**Refactoring** means changing the structure of code without changing what
-it does: extracting a method, choosing a different data structure, renaming
-things. With behaviour pinned down by tests, you can restructure freely, and
-the suite tells you within seconds whether the behaviour survived. Without it,
-every change is a gamble and the rational response is to stop changing
-anything, which is how code ossifies.
+**Refactoring** means changing the structure of code without changing what it
+does. Examples are moving lines into a new method, choosing a different data
+structure, or renaming things.
 
-The cart is a good example. You might first store the lines in a `List`, then
-realise a `Map` from name to quantity makes "add the same item again" simpler.
-The tests here only call `addItem`, `itemCount`, `subtotal`, `applyCoupon` and
-`total`, so you can make that switch and they keep passing: they test the
-behaviour, not the list.
+When tests fix the behaviour in place, you can change the structure freely. The
+tests tell you within seconds whether the behaviour survived. Without tests,
+every change is a gamble. Then the sensible choice is to stop changing anything,
+and this is how code ossifies.
+
+The cart is a good example. You might first store the lines in a `List`. Later
+you see that a `Map` from name to quantity makes "add the same item again"
+easier. The tests here only call `addItem`, `itemCount`, `subtotal`,
+`applyCoupon` and `total`. So you can make that change, and they keep passing.
+They test the behaviour, not the list.
 
 ## Your turn
 
-In `Cart.java`, a shopping cart:
+In `Cart.java`, write a shopping cart with these methods:
 
-- `addItem(String name, int quantity, double unitPrice)` — adding a name that
-  is already in the cart increases its quantity instead of adding a second
-  line; a quantity of zero or less is rejected with
-  `IllegalArgumentException`
-- `itemCount()` — the total quantity across all lines (two apples and one
-  pear is 3); `0` for an empty cart
-- `subtotal()` — the sum of quantity times unit price, before any discount
-- `applyCoupon(String code)` — `SAVE10` is 10% off, `HALF` is 50% off,
-  anything else throws `IllegalArgumentException`. The coupon applies to the
-  whole cart, including items added after it.
-- `total()` — the subtotal after the discount, rounded to 2 decimals
-  (`Math.round(value * 100) / 100.0`). Three items at 0.335 come to 1.005,
-  which rounds to `1.01`. An empty cart's total is `0.0`.
+- `addItem(String name, int quantity, double unitPrice)`: if the name is
+  already in the cart, increase its quantity instead of adding a second line.
+  Reject a quantity of zero or less with `IllegalArgumentException`.
+- `itemCount()`: returns the total quantity across all lines (two apples and
+  one pear is 3), or `0` for an empty cart.
+- `subtotal()`: returns the sum of quantity times unit price, before any
+  discount.
+- `applyCoupon(String code)`: `SAVE10` is 10% off and `HALF` is 50% off. Any
+  other code throws `IllegalArgumentException`. The coupon applies to the whole
+  cart, including items added after it.
+- `total()`: returns the subtotal after the discount, rounded to 2 decimals
+  (`Math.round(value * 100) / 100.0`). Three items at 0.335 come to 1.005, which
+  rounds to `1.01`. The total of an empty cart is `0.0`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- Test what the code does, not how it is built.
+- Arrange, act, assert, with one behaviour in each test, and include the edges.
+- With tests in place, you can refactor and see at once if something broke.
+
+Next: lesson 4, *Capstone: a command line tool*, puts these ideas into one
+program.
