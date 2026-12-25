@@ -207,8 +207,8 @@ the fragment makes sure that the pool is shut down even if something throws.
 ## Virtual threads (Java 21)
 
 Each ordinary Java thread runs on a **platform thread** from the operating
-system. Platform threads are expensive: a few megabytes of memory each, and
-real work to start. A server that gives every request its own thread runs out
+system. Platform threads are expensive: each reserves about a megabyte for its stack,
+and takes real work to start. A server that gives every request its own thread runs out
 of threads long before it runs out of processor. That is why pools exist. But a
 pool of 200 threads can only *wait* on 200 network calls at once.
 
@@ -258,9 +258,9 @@ threads can damage it, not only give old reads. These are the safe choices:
 
 A **check-then-act** sequence is two calls that must happen together, such as
 "if the key is missing, put it". With `Collections.synchronizedMap`, each call
-is safe on its own. But another thread can act between the check and the put, so
+is safe on its own. But another thread can act between two separate calls, so
 you must add your own lock around both. `ConcurrentHashMap` has `putIfAbsent`,
-`merge` and `compute`, which are atomic on their own. Remember this difference.
+`merge` and `compute`, which each do the check and the change as one atomic call.
 `merge(w, 1, Integer::sum)` on a `ConcurrentHashMap` does the whole
 read-add-write as one atomic step.
 

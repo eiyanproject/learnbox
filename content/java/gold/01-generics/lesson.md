@@ -51,7 +51,7 @@ where it uses it.
 | **subtype** | `Integer` is a subtype of `Number` |
 | **invariance** | `List<Integer>` is not a `List<Number>`, even though `Integer` is a `Number` |
 | **wildcard** (`?`) | "some unknown type" |
-| **upper-bounded wildcard** | `? extends Number`: `Number` or any subclass; read only |
+| **upper-bounded wildcard** | `? extends Number`: `Number` or any subclass; you can read elements but not add them |
 | **lower-bounded wildcard** | `? super Integer`: `Integer` or any parent; write `Integer`s in |
 | **PECS** | Producer Extends, Consumer Super: which wildcard to use |
 | **producer** / **consumer** | a parameter you read values from / write values into |

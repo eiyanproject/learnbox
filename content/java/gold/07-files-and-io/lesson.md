@@ -165,7 +165,7 @@ happens even if counting throws.
 If you forget, every call **leaks** a **file handle**. The exam likes this,
 because the code looks like ordinary stream code. A file handle is the operating
 system's record of an open file. Each process may have only a limited number
-open. An open file may also be impossible to delete, especially on Windows.
+open. On some systems, an open file can also cause trouble when you try to delete it.
 Streams from collections hold nothing and need no closing. Only streams over an
 I/O resource need it.
 
