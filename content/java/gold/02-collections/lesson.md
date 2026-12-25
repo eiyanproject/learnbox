@@ -1,6 +1,6 @@
 ---
 title: The collections framework
-summary: List, Set, Map and Deque, which implementation to reach for, and the equals and hashCode contract that makes them work.
+summary: List, Set, Map and Deque, which implementation to choose, and the equals and hashCode contract that makes them work.
 order: 2
 files: [Store.java]
 run: javac Store.java && java Store
@@ -11,11 +11,29 @@ hints:
   - "`dedupe` keeps first-seen order: a LinkedHashSet does it in one line."
 ---
 
+## What you'll learn
+
+Real programs need groups of objects that grow, refuse duplicates, or find a
+value by key. Java has ready classes for this, and the exam asks which to use.
+
+After this lesson you can:
+
+- tell `List`, `Set`, `Map`, `Queue` and `Deque` apart;
+- choose an implementation for a need;
+- say why `equals` and `hashCode` must agree;
+- count and group with `merge` and `computeIfAbsent`.
+
+Builds on: lesson 1, *Generics and wildcards* (type arguments such as
+`List<String>`).
+
+This lesson covers the collection classes. It does not cover streams (lesson 4,
+*Streams*).
+
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this lesson uses. Read them first,
+or come back when a word is new to you. The lesson explains each one again
+where it uses it.
 
 ### Terms
 
@@ -29,16 +47,16 @@ again, with examples, where the lesson uses it.
 | **`Queue`** | first in, first out |
 | **`Deque`** ("deck") | add and remove at both ends; also works as a stack |
 | **stack** | last in, first out |
-| **view** | a collection backed by a map: `keySet()`, `values()`, `entrySet()` |
+| **view** | a collection that shows the data of a map, such as `keySet()`, `values()` or `entrySet()` |
 | **entry** | one key-value pair, a `Map.Entry` |
 | **immutable collection** | made by `List.of` and friends; adding throws |
-| **Big-O** | how cost grows with size `n`: O(1) constant, O(log n) very slow growth, O(n) in proportion |
+| **Big-O** | how the cost grows with the size `n`: O(1) stays the same, O(log n) grows very slowly, O(n) grows with `n` |
 | **cache locality** | elements side by side in memory, which processors read fast; why `ArrayList` usually wins |
 | **hash** | the number `hashCode()` turns an object into |
 | **bucket** | the slot a hash leads to inside a `HashSet` or `HashMap` |
 | **equals/hashCode contract** | equal objects must have equal hash codes |
 | **collision** | unequal objects with the same hash; allowed and handled |
-| **mutable key** | a key that can change after insertion; it gets lost, so use immutable keys |
+| **mutable key** | a key that can change after you add it. It gets lost, so use immutable keys |
 | **insertion order** | the order items were first added; kept by `LinkedHash...` |
 | **sorted order** | kept by `Tree...`, which needs `Comparable` elements or a `Comparator` |
 | **`Comparator`** | an object that says how to order two values |
@@ -62,8 +80,8 @@ again, with examples, where the lesson uses it.
 | `List.of(...)`, `Set.of(...)`, `Map.of(...)` | small immutable collections |
 | `map.getOrDefault(k, 0)` | the value, or 0 if there is none |
 | `map.putIfAbsent(k, v)` | stores `v` only if `k` has no value |
-| `map.computeIfAbsent(k, key -> new ArrayList<>())` | the value, creating and storing one first if absent |
-| `map.merge(k, 1, Integer::sum)` | the counting idiom: 1 if new, otherwise old + 1 |
+| `map.computeIfAbsent(k, key -> new ArrayList<>())` | the value. If there is none, it creates one and stores it first |
+| `map.merge(k, 1, Integer::sum)` | the counting idiom: stores 1 for a new key, otherwise old + 1 |
 | `entry.getKey()`, `entry.getValue()` | the two halves of an entry |
 | `Map.Entry.comparingByValue()`, `comparingByKey()` | ready-made comparators for entries |
 | `.reversed()`, `.thenComparing(...)` | reverse a comparator; break ties with another |
@@ -81,12 +99,12 @@ again, with examples, where the lesson uses it.
 ---
 
 Arrays have a fixed length and almost no methods. Real programs need
-collections that grow, that refuse duplicates, that look things up by key,
-or that keep themselves sorted. The **collections framework** in `java.util`
-provides all of these, as a small set of interfaces (what a collection can
-do) and several classes implementing each one (how it does it, with
-different speed trade-offs). You program against the interface, `List`, and
-choose the class, `ArrayList`, in one place, so it can be changed later.
+collections that grow, refuse duplicates, find things by key, or stay sorted.
+The **collections framework** in `java.util` provides all of these. It has a
+small set of interfaces, which say what a collection can do. Several classes
+implement each interface and say how it is done, with different speed
+trade-offs. Declare your variable with the interface, such as `List`. Name the
+class, such as `ArrayList`, in one place, so that you can change it later.
 
 Three interfaces cover nearly everything:
 
@@ -96,19 +114,21 @@ Three interfaces cover nearly everything:
 | `Set` | no duplicates | membership |
 | `Map` | key to value | lookup by key |
 
-`Queue` and `Deque` add ends-based access: a **queue** hands items out in the
-order they arrived (first in, first out), and a **deque** ("deck",
-double-ended queue) allows adding and removing at both ends, which also makes
-it a **stack** (last in, first out). `Collection` is the parent of the first
-two; `Map` is deliberately **not** a `Collection`, because it holds pairs
-rather than single elements. It offers views that are: `keySet()`,
-`values()` and `entrySet()`, the last a set of `Map.Entry` objects, each with
+`Queue` and `Deque` add access at the ends. A **queue** gives items back in the
+order they arrived (first in, first out). A **deque** ("deck", double-ended
+queue) adds and removes at both ends. So it can also work as a **stack** (last
+in, first out).
+
+`Collection` is the parent interface of `List`, `Set` and `Queue`. `Map` is
+**not** a `Collection`, on purpose, because it holds pairs and not single
+elements. A map offers **views** that are collections: `keySet()`, `values()`
+and `entrySet()`. The last is a set of `Map.Entry` objects, each with
 `getKey()` and `getValue()`.
 
-`List.of(...)`, `Set.of(...)` and `Map.of(...)` (Java 9) create small
-**immutable** collections in one call. Trying to add to one throws
-`UnsupportedOperationException`, a run-time error; copy it into an
-`ArrayList` or `HashMap` first if you need to change it.
+`List.of(...)`, `Set.of(...)` and `Map.of(...)` (Java 9) make small
+**immutable** collections in one call. If you try to add to one, it throws
+`UnsupportedOperationException` at run time. To change the contents, first copy
+them into an `ArrayList` or `HashMap`.
 
 ## Choosing an implementation
 
@@ -121,42 +141,42 @@ rather than single elements. It offers views that are: `keySet()`,
 | sorted order | `TreeSet` / `TreeMap` | O(log n), needs ordering |
 | a stack or queue | `ArrayDeque` | faster than `Stack`, which is legacy |
 
-The O(...) column is the Big-O notation for how the cost grows with the
-number of elements `n`: O(1) stays the same however big the collection gets,
-O(log n) grows very slowly, and O(n) grows in proportion to it. A `HashSet`
-finds an element in roughly the same time whether it holds ten or ten
-million.
+The table uses **Big-O** notation, which shows how the cost grows with the
+number of elements `n`. O(1) stays the same however big the collection is.
+O(log n) grows very slowly, and O(n) grows with `n`. A `HashSet` finds an
+element in about the same time with ten elements or ten million.
 
-`ArrayList` beats `LinkedList` in almost every real case, including removal,
-because **cache locality** outweighs the pointer arithmetic: an `ArrayList`'s
-elements sit side by side in memory, which processors read very quickly,
-while a `LinkedList`'s nodes are scattered, and following each pointer is
-slow. `LinkedList` is on the exam far more than it should be in your code.
+`ArrayList` is faster than `LinkedList` in almost every real case, even for
+removal. The reason is **cache locality**. The elements of an `ArrayList` sit
+side by side in memory, which the processor reads very quickly. The nodes of a
+`LinkedList` are spread around, and following each link is slow. That speed
+difference matters more than the cost of moving elements. `LinkedList` appears
+on the exam far more often than it should appear in your code.
 
-A `TreeSet` or `TreeMap` keeps its elements sorted, which needs a way to
-order them: either the elements implement `Comparable`, or you pass a
+A `TreeSet` or `TreeMap` keeps its elements in sorted order, so it needs a way
+to compare them. Either the elements implement `Comparable`, or you pass a
 `Comparator` to the constructor.
 
 ## equals and hashCode
 
-A `HashSet` or `HashMap` is fast because it does not compare a new element
-with every element already stored. It calls `hashCode()`, which turns the
-object into a number, and uses that number to go straight to one small
-**bucket**, then calls `equals` only on the few objects in that bucket. That
-works only if equal objects always produce the same number, and so lead to
-the same bucket. So:
+A `HashSet` or `HashMap` is fast because it does not compare a new element with
+every stored element. It calls `hashCode()`, which turns the object into a
+number called the **hash**. The number leads straight to one small group, a
+**bucket**. Then it calls `equals` only on the few objects in that bucket. This
+works only if equal objects always give the same hash, and so go to the same
+bucket. This rule is the **equals/hashCode contract**:
 
 > If `a.equals(b)`, then `a.hashCode() == b.hashCode()`.
 
-Break that and objects vanish into maps — stored under one hash, looked up
-under another. Override the two together, always, or use a `record`, which
-generates both correctly for free.
+If you break the contract, objects get lost. They are stored under one hash and
+searched for under another. Always override the two methods together, or use a
+`record`, which generates both correctly for you.
 
-The reverse is not required: equal hashes for unequal objects is a collision,
-which is fine and handled.
+The reverse is not required. Unequal objects may have the same hash. This is a
+**collision**, which is allowed and handled.
 
-A mutable key whose hash changes after insertion is lost in the same way, which
-is why immutable keys are the rule.
+A key that changes after you add it, so that its hash changes, is lost in the
+same way. For this reason, use immutable keys.
 
 ## Useful Map methods
 
@@ -167,21 +187,22 @@ map.computeIfAbsent(k, key -> new ArrayList<>()).add(item)
 map.merge(k, 1, Integer::sum)        // the counting idiom
 ```
 
-(Calls on some `map`.) What each does:
+These are calls on some `map`. Here is what each one does:
 
 - `getOrDefault(k, 0)` returns the value for `k`, or `0` if there is none,
   instead of `null`.
 - `putIfAbsent(k, v)` stores `v` only if `k` has no value yet.
-- `computeIfAbsent(k, f)` returns the value for `k`; if there is none, it
-  first calls `f` to make one and stores it. Grouping items into lists is the
-  classic use: the list is created the first time a key is seen.
-- `merge(k, 1, Integer::sum)` stores `1` if `k` is new, and otherwise
-  replaces the old value with `Integer.sum(old, 1)`. `Integer::sum` is a
-  **method reference**, a short way of passing the method `Integer.sum` as a
-  function (the Lambdas lesson).
+- `computeIfAbsent(k, f)` returns the value for `k`. If there is none, it first
+  calls `f` to make one and stores it. A common use is grouping items into
+  lists: the list is created the first time a key appears.
+- `merge(k, 1, Integer::sum)` stores `1` if `k` is new. Otherwise it replaces
+  the old value with `Integer.sum(old, 1)`. `Integer::sum` is a **method
+  reference**, a short way to pass the method `Integer.sum` as a function
+  (lesson 3, *Lambdas and functional interfaces*).
 
-`computeIfAbsent` for grouping and `merge` for counting replace most of the
-if-then-put code people still write. Counting the old way, for comparison:
+Use `computeIfAbsent` for grouping and `merge` for counting. They replace most
+of the "if missing, then put" code that people still write. This is counting
+the old way:
 
 ```java
 Integer old = counts.get(word);
@@ -192,8 +213,8 @@ if (old == null) {
 }
 ```
 
-The single `merge` line says the same thing with none of the ceremony, and
-cannot get the `null` case wrong.
+The one `merge` line does the same with much less code, and it cannot get the
+`null` case wrong.
 
 ## Run
 
@@ -236,30 +257,46 @@ false true
 {4=[kiwi, pear], 3=[fig]}
 ```
 
-`BadKey` overrides `equals` but not `hashCode`, so two equal keys get
-different hashes (the default `hashCode` comes from object identity). The set
-looks in the wrong bucket and reports `false` for a key that is, by
-`equals`, right there. The record generates both, so `GoodKey` works. The
-`TreeMap` prints its keys sorted, whatever order they were counted in. The
-`LinkedHashMap` keeps the order keys were first added: 4 (from `kiwi`) before
-3 (from `fig`).
+`BadKey` overrides `equals` but not `hashCode`. The default `hashCode` depends
+on which object it is, so two equal keys get different hashes. The set looks in
+the wrong bucket and answers `false`, although an equal key is there. The
+record generates both methods, so `GoodKey` works. The `TreeMap` prints its
+keys in sorted order, whatever order they were counted in. The `LinkedHashMap`
+keeps **insertion order**, the order in which keys were first added. So 4 (from
+`kiwi`) comes before 3 (from `fig`).
 
 ## Your turn
 
 In `Store.java`:
 
-- `public static Map<String, Integer> countWords(String text)` — how many
-  times each word appears, lower-cased, splitting on any run of whitespace:
-  `"The the THE"` gives `{the=3}`, extra spaces make no difference, and an
-  empty string gives an empty map (`"".split(...)` gives one empty string,
-  which must not be counted as a word)
-- `public static String firstUnique(String text)` — the first word, in the
-  order of the text, that appears exactly once, or `null` if every word
-  repeats: in `"the cat the dog"` it is `"cat"`
-- `public static List<Map.Entry<String, Integer>> sortedByValue(Map<String, Integer> counts)`
-  — the map's entries as a list, count descending, then key ascending for
-  equal counts. `Map.Entry.comparingByValue()` and `comparingByKey()` give
-  ready-made comparators, and `reversed()` and `thenComparing(...)` combine
-  them.
-- `public static List<String> dedupe(List<String> items)` — the items without
-  duplicates, in first-seen order: `{b, a, b, c, a}` gives `[b, a, c]`
+- `public static Map<String, Integer> countWords(String text)`, which returns
+  how many times each word appears. Lowercase the words, and split on any run
+  of whitespace. `"The the THE"` gives `{the=3}`, and extra spaces make no
+  difference. An empty string gives an empty map. (`"".split(...)` gives one
+  empty string, which you must not count as a word.)
+- `public static String firstUnique(String text)`, which returns the first
+  word, in text order, that appears exactly once, or `null` if every word
+  repeats. In `"the cat the dog"` it is `"cat"`.
+- `public static List<Map.Entry<String, Integer>> sortedByValue(Map<String, Integer> counts)`,
+  which returns the entries of the map as a list. Sort by count from high to
+  low. Sort equal counts by key in ascending order.
+  `Map.Entry.comparingByValue()` and `comparingByKey()` give ready comparators,
+  and `reversed()` and `thenComparing(...)` combine them.
+- `public static List<String> dedupe(List<String> items)`, which returns the
+  items without duplicates, in the order first seen. `{b, a, b, c, a}` gives
+  `[b, a, c]`.
+
+Press **Run** to see what your `main` prints, then **Check**. You pass when
+every test passes.
+
+## Key points
+
+- `List` keeps order and duplicates, `Set` has no duplicates, `Map` finds a
+  value by key, and a `Deque` works at both ends.
+- `ArrayList`, `HashSet`, `HashMap` and `ArrayDeque` are the usual choices.
+  `LinkedHash...` keeps insertion order and `Tree...` keeps sorted order.
+- Equal objects must have equal hash codes, or a hash collection loses them.
+- `merge` counts, and `computeIfAbsent` groups.
+
+Next: lesson 3, *Lambdas and functional interfaces*, covers passing behaviour
+to a method.

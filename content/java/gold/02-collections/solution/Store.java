@@ -7,6 +7,7 @@ import java.util.Map;
 
 public class Store {
 
+    // LinkedHashMap keeps the text order, which firstUnique needs.
     public static Map<String, Integer> countWords(String text) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String word : text.toLowerCase().split("\\s+")) {
@@ -28,12 +29,14 @@ public class Store {
 
     public static List<Map.Entry<String, Integer>> sortedByValue(Map<String, Integer> counts) {
         List<Map.Entry<String, Integer>> entries = new ArrayList<>(counts.entrySet());
+        // Reverse the values first; then thenComparing breaks ties by key.
         entries.sort(Map.Entry.<String, Integer>comparingByValue()
                 .reversed()
                 .thenComparing(Map.Entry.comparingByKey()));
         return entries;
     }
 
+    // LinkedHashSet drops duplicates and keeps the first-seen order.
     public static List<String> dedupe(List<String> items) {
         return new ArrayList<>(new LinkedHashSet<>(items));
     }

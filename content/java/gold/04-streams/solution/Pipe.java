@@ -13,6 +13,7 @@ public class Pipe {
                 .collect(Collectors.toList());
     }
 
+    // mapToInt gives an IntStream, which has sum().
     public static int total(List<String> items) {
         return items.stream().mapToInt(String::length).sum();
     }
@@ -21,10 +22,12 @@ public class Pipe {
         return items.stream().collect(Collectors.groupingBy(String::length));
     }
 
+    // findFirst already returns an Optional, so return it as it is.
     public static Optional<String> firstMatching(List<String> items, Predicate<String> test) {
         return items.stream().filter(test).findFirst();
     }
 
+    // String.join does this without a stream.
     public static String joined(List<String> items) {
         return String.join(",", items);
     }

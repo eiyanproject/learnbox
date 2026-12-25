@@ -20,6 +20,7 @@ public class Funcs {
         return f.apply(f.apply(x));
     }
 
+    // A new list, so that the input does not change.
     public static List<String> describeAll(List<String> items, Function<String, String> f) {
         List<String> out = new ArrayList<>();
         for (String item : items) {
