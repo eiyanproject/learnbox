@@ -1,1 +1,1 @@
-! SW1 - PC1 into VLAN 10, PC2 into VLAN 20, Gi0/1 as a trunk to R1.
+! SW1 - put PC1 in VLAN 10 and PC2 in VLAN 20. Make Gi0/1 a trunk to R1.
