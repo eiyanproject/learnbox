@@ -1,36 +1,35 @@
 ---
 title: "Paper 4: exceptions and the core APIs"
-summary: Which exception wins, what finally does to a return, and the boxing and date rules from the last lesson.
+summary: Which catch block runs, what finally does to a return, and the boxing and date rules from the last lesson.
 order: 4
 files: [Paper4.java]
 run: javac Paper4.java && java Paper4
 hints:
-  - "`finallyWins` should return the value from the finally block - a return in finally replaces the one from try, discarding it."
-  - "`classify` returns the exception's simple name: `e.getClass().getSimpleName()`, and `\"none\"` when nothing is thrown."
-  - "`sumOrNull` must not unbox a null - check each Integer for null before adding, and return null if any of them is null."
-  - "`isLeap` can use `java.time.Year.isLeap(year)` or the rule directly: divisible by 4, except centuries unless divisible by 400."
+  - "`finallyWins` should return the value from the finally block. A return in finally replaces the one from try, which is lost."
+  - "`classify` returns the class name of the exception without its package, from `e.getClass().getSimpleName()`. It returns `\"none\"` when nothing is thrown."
+  - "`sumOrNull` must not unbox a null. Check each Integer for null before you add, and return null if either one is null."
+  - "`isLeap` can use `java.time.Year.isLeap(year)`, or the rule itself. A year divisible by 4 is a leap year, but a century must also be divisible by 400."
 ---
 
 ## Chapter 0: the words in this lesson
 
-Every term, command and function this lesson uses, with what it means. Read
-it first, or come back whenever a word is unfamiliar; each one is explained
-again, with examples, where the lesson uses it.
+Here are the words, commands and names that this paper uses. Read them first,
+or come back when a word is new to you.
 
 ### Terms
 
 | Term | Meaning |
 |---|---|
 | **checked exception** | must be caught or declared with `throws` |
-| **unchecked exception** | under `RuntimeException`; need not be |
+| **unchecked exception** | under `RuntimeException`; you do not have to catch or declare it |
 | **narrowest first** | catch the most specific type first, or the later catch is unreachable |
-| **subclass exception** | `NumberFormatException` extends `IllegalArgumentException`, so a catch for the parent catches it |
-| **`finally`** | always runs; a `return` in it replaces the `try`'s return |
+| **subclass exception** | an exception under another one: `NumberFormatException` extends `IllegalArgumentException`, so a catch for the parent catches it |
+| **`finally`** | always runs; a `return` in it replaces the `return` from `try` |
 | **try-with-resources** | closes its resources in reverse order of declaration |
-| **integer cache** | `Integer` values from -128 to 127 are shared, so `==` works only for them |
+| **integer cache** | Java shares the `Integer` objects from -128 to 127, so `==` works only for them |
 | **unboxing `null`** | throws `NullPointerException` |
-| **`java.time`** | immutable dates: `d.plusMonths(1);` alone changes nothing |
-| **leap year** | divisible by 4, except centuries, except every 400 years |
+| **`java.time`** | the date and time classes; they are immutable, so `d.plusMonths(1);` alone changes nothing |
+| **leap year** | a year divisible by 4; a century is a leap year only if it is divisible by 400 |
 
 ### Commands (typed in the terminal)
 
@@ -42,7 +41,7 @@ again, with examples, where the lesson uses it.
 
 | Name | What it does |
 |---|---|
-| `e.getClass().getSimpleName()` | the exception's class name, such as `"ArithmeticException"` |
+| `e.getClass().getSimpleName()` | the class name of the exception without its package, such as `"ArithmeticException"` |
 | `action.run()` | runs a `Runnable` |
 | `Integer sumOrNull(Integer a, Integer b)` | returns `null` when either is `null`, instead of unboxing it |
 | `java.time.Year.isLeap(year)` | whether a year is a leap year |
@@ -60,28 +59,31 @@ again, with examples, where the lesson uses it.
 
 ---
 
-The last paper collects exceptions and the core API behaviour from lesson
-eight — the two areas where the exam most often shows you code and asks what it
-prints.
+The last paper covers exceptions, and the behaviour of the core APIs (standard
+library classes) from lesson 8. In these two areas, the exam often shows you
+code and asks what it prints.
 
 ## Worth re-reading
 
-- **Checked must be handled or declared; unchecked need not be.** Everything
-  under `RuntimeException` is unchecked.
-- **Catch narrowest first.** A broader type above a narrower one is a compile
+- **You must handle or declare a checked exception, but not an unchecked one.**
+  Everything under `RuntimeException` is unchecked.
+- **Catch narrowest first.** A broader type before a narrower one is a compile
   error, not a warning.
-- **`NumberFormatException extends IllegalArgumentException`**, which is why a
-  catch for the latter also catches the former.
+- **`NumberFormatException extends IllegalArgumentException`.** So a catch for
+  `IllegalArgumentException` also catches a `NumberFormatException`.
 - **`finally` always runs**, and a `return` inside it replaces the one from
-  `try` — including discarding an exception that was on its way out. It is
-  legal and it is a mistake.
-- **try-with-resources closes in reverse order**, before catch or finally.
-- **`Integer` caches -128..127**, so `==` on boxed values is unreliable.
-- **Unboxing null throws `NullPointerException`** on a line that looks like
-  plain arithmetic.
-- **`java.time` types are immutable**; every method returns a new value.
+  `try`. It also throws away an exception that was on its way out. The code is
+  legal, but it is a mistake.
+- **try-with-resources closes in reverse order**, before `catch` or `finally`
+  runs.
+- **`Integer` caches -128..127**, so `==` on boxed values (`Integer` objects) is
+  not reliable.
+- **Unboxing `null` throws `NullPointerException`**, on a line that looks like
+  ordinary arithmetic.
+- **`java.time` types are immutable.** A method that changes a date returns a
+  new value.
 
-Each rule, as a line of output, plus one `java.time` edge the exam likes. Treat it as a practice question: cover the output, write down what you expect each line to be, then compare.
+The next program shows these rules as lines of output, plus one `java.time` case that the exam likes. Use it as a practice question. Cover the output, write down each line that you expect, then compare.
 
 ```java
 import java.time.LocalDate;
@@ -119,33 +121,39 @@ false
 2026-01-31 2026-02-28
 ```
 
-`parseInt("x")` throws `NumberFormatException`, and the `catch` for its
-parent `IllegalArgumentException` catches it. `f()` throws, but the `return`
-in `finally` replaces the exception with 7. `128` is just outside the
-`Integer` cache, so the two boxes are different objects. And adding a month
-to 31 January cannot give 31 February, so `plusMonths` clamps to the last
-valid day of that month, 28 February (29 in a leap year), rather than
-throwing or spilling into March. The bare `d.plusMonths(1);` line changes
-nothing, as always with immutable types.
+Here is what each part shows:
+
+- `parseInt("x")` throws `NumberFormatException`, and the `catch` for its parent
+  `IllegalArgumentException` catches it.
+- `f()` throws, but the `return` in `finally` replaces the exception with 7.
+- `128` is one past the end of the `Integer` cache, so the two boxes are
+  different objects.
+- Adding a month to 31 January cannot give 31 February. So `plusMonths` moves
+  back to the last valid day of that month, 28 February (29 in a leap year). It
+  does not throw, and it does not continue into March.
+- The line `d.plusMonths(1);` on its own changes nothing, as always with
+  immutable types.
 
 ## Your turn
 
 In `Paper4.java`:
 
-- `public static int finallyWins()` — a method whose `try` returns 1 and whose
-  `finally` returns 2, demonstrating which one the caller sees
-- `public static String classify(Runnable action)` — run it, and return the
-  simple class name of whatever it throws (`"IllegalStateException"`,
-  `"NumberFormatException"`, `"ArithmeticException"`), or `"none"` if it
-  throws nothing. Report the actual class, not a parent:
-  `e.getClass().getSimpleName()` does that.
-- `public static Integer sumOrNull(Integer a, Integer b)` — their sum, or
-  `null` if either is null. Note the return type is `Integer`, so `null` is a
-  possible result; check before you add, since adding unboxes both.
-- `public static boolean isLeap(int year)` — 2024 and 2000 are leap years;
-  2023, 1900 and 2026 are not
-- `public static String monthName(int month)` — the month's name in capitals,
-  `"JANUARY"` for 1 and `"DECEMBER"` for 12, throwing
+- `public static int finallyWins()` — its `try` returns 1 and its `finally`
+  returns 2. It shows which value the caller sees.
+- `public static String classify(Runnable action)` — runs the action. It returns
+  the class name, without the package, of what the action throws, such as
+  `"IllegalStateException"`, `"NumberFormatException"` or
+  `"ArithmeticException"`. It returns `"none"` if the action throws nothing.
+  Report the actual class, not a parent: `e.getClass().getSimpleName()` does
+  that.
+- `public static Integer sumOrNull(Integer a, Integer b)` — returns their sum, or
+  `null` if either one is `null`. The return type is `Integer`, so `null` is a
+  possible result. Check before you add, because adding unboxes both values.
+- `public static boolean isLeap(int year)` — returns whether the year is a leap
+  year. 2024 and 2000 are leap years. 2023, 1900 and 2026 are not.
+- `public static String monthName(int month)` — returns the name of the month in
+  capitals: `"JANUARY"` for 1 and `"DECEMBER"` for 12. It throws
   `java.time.DateTimeException` for an invalid month such as 0 or 13.
-  `java.time.Month.of(month)` does both: it returns the enum constant, whose
-  `name()` is the capitalised name, and throws for anything outside 1 to 12.
+  `java.time.Month.of(month)` does both. It returns the enum constant (a named
+  value), whose `name()` is the name in capitals. It throws for anything outside
+  1 to 12.
