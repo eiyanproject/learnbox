@@ -60,7 +60,9 @@ class Interface:
     # Switch ports only.
     mode: str = "access"  # access | trunk
     vlan: int = 1
+    mode_configured: bool = False  # a real port is dynamic until it is told
     trunk_vlans: set[int] | None = None
+    native_vlan: int = 1  # crosses a trunk untagged
     description: str = ""
     link: Interface | None = None
     # Subinterface: "GigabitEthernet0/0.10" carrying VLAN 10 tagged.
@@ -74,6 +76,9 @@ class Interface:
     port_security: bool = False
     port_security_max: int = 1
     port_security_violation: str = "shutdown"
+    port_security_sticky: bool = False
+    # Where this interface sends DHCP broadcasts on to.
+    helper_addresses: list[str] = field(default_factory=list)
     # First-hop redundancy groups on this interface.
     hsrp: dict = field(default_factory=dict)
 
@@ -125,7 +130,8 @@ class Route:
     network: ipaddress.IPv4Network
     next_hop: str | None  # None for a connected route
     interface: str | None
-    source: str  # "C" connected, "S" static
+    source: str  # "C" connected, "S" static, "O" OSPF
+    metric: int = 0
 
     @property
     def prefix_len(self) -> int:
@@ -137,6 +143,9 @@ class Device:
     name: str
     interfaces: dict[str, Interface] = field(default_factory=dict)
     hostname: str = ""
+    ntp_servers: list[str] = field(default_factory=list)
+    logging_hosts: list[str] = field(default_factory=list)
+    logging_trap: int = 6  # informational
 
     def __post_init__(self) -> None:
         self.hostname = self.hostname or self.name

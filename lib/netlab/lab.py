@@ -173,11 +173,12 @@ class Lab:
                 for i in me.interfaces.values()
                 if i.ip and i.up and i.network
             }
-            for net_str, (_, via, out) in best.items():
+            for net_str, (cost, via, out) in best.items():
                 if via is None or net_str in connected:
                     continue  # a connected route always wins; do not shadow it
                 me.ospf_routes.append(
-                    Route(ipaddress.ip_network(net_str), via, out, "O")
+                    # Each router on the way costs 1, and so does the last subnet.
+                    Route(ipaddress.ip_network(net_str), via, out, "O", cost + 1)
                 )
 
     # ---------- filtering and translation ----------
@@ -198,12 +199,21 @@ class Lab:
             f"{dev.hostname}: access list {name} denied {src} -> {dst} {direction}bound on {iface.name}",
         )
 
-    def _nat_source(self, dev: Device, out_iface: Interface, src: str) -> str:
-        """Rewrite the source if this packet is leaving an inside interface for an outside one."""
+    def _nat_source(
+        self,
+        dev: Device,
+        in_iface: Interface | None,
+        out_iface: Interface,
+        src: str,
+        dst: str,
+    ) -> str:
+        """Rewrite the source of a packet going from an inside to an outside interface."""
         nat = getattr(dev, "nat", None)
-        if not nat or out_iface.nat_side != "outside":
+        if not nat or in_iface is None:
             return src
-        return nat.translate(src, out_iface.ip)
+        if in_iface.nat_side != "inside" or out_iface.nat_side != "outside":
+            return src
+        return nat.translate(src, dst, out_iface.name, out_iface.ip, dev.acls)
 
     # ---------- layer 2 ----------
 
@@ -257,6 +267,15 @@ class Lab:
                 # A frame arriving on an access port belongs to that port's
                 # VLAN; on a trunk it keeps the tag it already had.
                 arriving = cur_vlan if peer.mode == "trunk" else peer.vlan
+                if (
+                    peer.mode == "trunk"
+                    and isinstance(current.device, Switch)
+                    and current.mode == "trunk"
+                    and cur_vlan == current.native_vlan
+                ):
+                    # The native VLAN crosses untagged, so the far end puts it
+                    # in its own native VLAN: a mismatch joins the two.
+                    arriving = peer.native_vlan
                 if not peer.carries(arriving):
                     continue
                 for other in peer.device.interfaces.values():
@@ -278,6 +297,11 @@ class Lab:
         for cand in segment:
             if cand.ip == dst_ip and cand.up:
                 return cand
+        for cand in segment:
+            # A router also answers for the outside addresses it translates.
+            nat = getattr(cand.device, "nat", None)
+            if cand.up and cand.nat_side == "outside" and nat and nat.local_for(dst_ip):
+                return cand
         # A virtual address is answered by whichever member currently owns it.
         return self._hsrp_owner(dst_ip, segment)
 
@@ -293,6 +317,13 @@ class Lab:
         address when the active one fails, and the hosts never notice because
         their default gateway never changed.
         """
+        members = self.hsrp_members(vip, among)
+        return members[0] if members else None
+
+    def hsrp_members(
+        self, vip: str, among: set[Interface] | None = None
+    ) -> list[Interface]:
+        """The live interfaces that share a virtual address, the active one first."""
         candidates = []
         pool = (
             among
@@ -304,11 +335,10 @@ class Lab:
                 continue
             for group in iface.hsrp.values():
                 if group.virtual_ip == vip:
-                    candidates.append((group.priority, iface.ip or "", iface))
-        if not candidates:
-            return None
+                    address = int(ipaddress.ip_address(iface.ip or "0.0.0.0"))
+                    candidates.append((group.priority, address, iface))
         candidates.sort(key=lambda t: (t[0], t[1]), reverse=True)
-        return candidates[0][2]
+        return [iface for _, _, iface in candidates]
 
     # ---------- layer 3 ----------
 
@@ -353,11 +383,26 @@ class Lab:
         return active.device if active else None
 
     def _walk(
-        self, src: Device, dst_ip: str, limit: int = 16, src_ip: str | None = None
-    ) -> tuple[list[str], str, str]:
-        """Follow the path from src towards dst_ip. Returns (path, failure reason)."""
+        self,
+        src: Device,
+        dst_ip: str,
+        limit: int = 16,
+        src_ip: str | None = None,
+        sessions: dict[tuple[str, str], str] | None = None,
+    ) -> tuple[list[str], str, str, str]:
+        """
+        Follow the path from src towards dst_ip.
+
+        Returns (path, failure reason, source and destination addresses on
+        arrival). `sessions`
+        remembers each translation, keyed by router and outside address, so
+        that the walk of the reply can undo it.
+        """
         path = [src.name]
         current = src
+        arrived_on: Interface | None = None
+        if sessions is None:
+            sessions = {}
         if src_ip is None:
             addrs = src.addresses()
             src_ip = addrs[0].ip if addrs else ""
@@ -367,41 +412,59 @@ class Lab:
                     iface.ip == dst_ip
                     or any(g.virtual_ip == dst_ip for g in iface.hsrp.values())
                 ):
-                    return path, "", src_ip or ""
+                    return path, "", src_ip or "", dst_ip
             step = self._egress(current, dst_ip)
             if step is None:
                 kind = (
                     "no route to" if isinstance(current, Router) else "no gateway for"
                 )
-                return path, f"{current.hostname}: {kind} {dst_ip}", src_ip or ""
+                return (
+                    path,
+                    f"{current.hostname}: {kind} {dst_ip}",
+                    src_ip or "",
+                    dst_ip,
+                )
             out_iface, next_hop = step
             if not out_iface.up:
                 return (
                     path,
                     f"{current.hostname}: {out_iface.name} is down",
-                    src_ip or "",
+                    src_ip or "", dst_ip,
                 )
             ok, why = self._acl_allows(current, out_iface, "out", src_ip, dst_ip)
             if not ok:
-                return path, why, src_ip or ""
+                return path, why, src_ip or "", dst_ip
             # Source translation happens on the way out of the inside network.
-            src_ip = self._nat_source(current, out_iface, src_ip)
+            translated = self._nat_source(
+                current, arrived_on, out_iface, src_ip, dst_ip
+            )
+            if translated != src_ip:
+                sessions[(current.name, translated)] = src_ip
+                src_ip = translated
             peer = self._reachable_l2(out_iface, next_hop)
             if peer is None:
                 return (
                     path,
                     f"{current.hostname}: {next_hop} is not reachable on {out_iface.name}",
-                    src_ip or "",
+                    src_ip or "", dst_ip,
                 )
             ok, why = self._acl_allows(peer.device, peer, "in", src_ip, dst_ip)
             if not ok:
-                return path + [peer.device.name], why, src_ip or ""
+                return path + [peer.device.name], why, src_ip or "", dst_ip
             current = peer.device
+            arrived_on = peer
             path.append(current.name)
+            if peer.nat_side == "outside":
+                nat = getattr(current, "nat", None)
+                dst_ip = (
+                    sessions.get((current.name, dst_ip))
+                    or (nat.local_for(dst_ip) if nat else None)
+                    or dst_ip
+                )
             for iface in current.interfaces.values():
                 if iface.ip == dst_ip and iface.up:
-                    return path, "", src_ip or ""
-        return path, "TTL exceeded (routing loop)", src_ip or ""
+                    return path, "", src_ip or "", dst_ip
+        return path, "TTL exceeded (routing loop)", src_ip or "", dst_ip
 
     def ping(self, src: str, dst: str) -> PingResult:
         """
@@ -424,20 +487,27 @@ class Lab:
 
         self.converge_ospf()
         src_addr = next((i.ip for i in source.addresses()), None)
-        path, reason, seen_as = self._walk(source, dst_ip, src_ip=src_addr)
+        step = self._egress(source, dst_ip)
+        if step and step[0].ip:
+            # A device sends from the interface that the packet leaves through.
+            src_addr = step[0].ip
+        sessions: dict[tuple[str, str], str] = {}
+        path, reason, seen_as, answering = self._walk(
+            source, dst_ip, src_ip=src_addr, sessions=sessions
+        )
         if reason:
             return PingResult(False, reason, path)
 
         # The reply. A route out with no route back is the classic half-done lab.
-        target_dev = self._owner(dst_ip)
-        if target_dev is None or src_addr is None:
+        # The path ends at the device that answers, which static NAT can make a
+        # different one from the owner of the address that was pinged.
+        target_dev = self.device(path[-1])
+        if src_addr is None:
             return PingResult(False, "no source address to reply to", path)
-        # The reply comes from the address the request was last seen using,
-        # which is the translated one when NAT is in the path.
         # The far end replies to whatever source address reached it, which
         # after NAT is the translated one, not the host's own.
-        _back, back_reason, _ = self._walk(
-            target_dev, seen_as or src_addr, src_ip=dst_ip
+        _back, back_reason, _, _ = self._walk(
+            target_dev, seen_as or src_addr, src_ip=answering, sessions=sessions
         )
         if back_reason:
             return PingResult(False, f"reply blocked - {back_reason}", path)
@@ -452,7 +522,7 @@ class Lab:
             addrs = self.device(dst).addresses()
             dst_ip = addrs[0].ip if addrs else dst  # type: ignore[assignment]
         self.converge_ospf()
-        path, _, _ = self._walk(source, dst_ip)
+        path, _, _, _ = self._walk(source, dst_ip)
         hops: list[TraceHop] = []
         for n, name in enumerate(path[1:], start=1):
             dev = self.device(name)
