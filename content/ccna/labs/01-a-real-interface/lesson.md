@@ -134,16 +134,17 @@ In `lab.sh`, use `ip` commands to do these steps:
 - bring both ends up.
 
 Press **Run**, which runs `python run.py`. It builds your network, lists the
-interfaces, and pings 10.1.1.2. To try commands by hand, open your own namespace
-with:
+interfaces, and pings 10.1.1.2 across the cable. To try commands by hand, open
+your own namespace with:
 
 ```bash
 unshare -Urn bash
 ```
 
-Both ends are in the same namespace here, so the kernel answers this ping itself.
-The ping does not travel through the cable. In lesson 2, the two ends are in
-different namespaces, and the ping must cross.
+Your script leaves both ends in the same namespace. A ping there does not use the
+cable, because the kernel answers its own addresses itself. So **Run** and
+**Check** first move `veth1` into a namespace of its own, and then the ping must
+cross. In lesson 2, you do this move yourself.
 
 Then press **Check**. You pass when every test passes.
 

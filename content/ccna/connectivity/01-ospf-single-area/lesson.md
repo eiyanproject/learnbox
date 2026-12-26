@@ -65,7 +65,7 @@ where it uses it.
 | `router ospf 1` | starts OSPF process 1 |
 | `network 192.168.1.0 0.0.0.255 area 0` | interfaces in 192.168.1.0/24 join area 0 |
 | `network 10.0.0.0 0.0.0.3 area 0` | the /30 link between the routers |
-| `show ip route` | the routing table, where real devices mark OSPF routes `O` |
+| `show ip route` | the routing table, where OSPF routes are marked `O` |
 | `show ip ospf neighbor` | the neighbours that OSPF found (real devices) |
 | `show ip ospf` | in this simulator, shows the OSPF networks and the learned routes |
 
@@ -127,7 +127,7 @@ between the two masks, subtract each **octet** (each of the four numbers) from 2
 
 ## Reading the result
 
-On a real router, `show ip route` marks a learned route with `O`:
+`show ip route` marks a learned route with `O`:
 
 ```
 O        192.168.3.0/24 [110/2] via 10.0.0.2
@@ -138,9 +138,8 @@ is OSPF's metric. A static route has a distance of 1. So a static route for the
 same prefix always wins. That is how you override OSPF, and also how you break it
 by accident.
 
-This simulator differs here. Its `show ip route` marks learned routes with `S`,
-and only `show ip ospf` marks them with `O`. A console session configures one
-router only, so it has no neighbour to learn from.
+In this simulator, every link costs 1. A console session configures one router
+only, so it has no neighbour to learn from and shows no `O` routes.
 
 ## Your turn
 

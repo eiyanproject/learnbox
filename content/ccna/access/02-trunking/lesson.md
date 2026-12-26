@@ -60,9 +60,9 @@ where it uses it.
 | `interface GigabitEthernet0/1` | selects the link between the switches |
 | `switchport mode trunk` | makes it a trunk |
 | `switchport trunk allowed vlan 10,20` | only VLANs 10 and 20 may cross |
-| `switchport trunk native vlan 99` | changes the native VLAN (on real devices; this simulator does not accept it) |
+| `switchport trunk native vlan 99` | changes the native VLAN |
 | `vlan 10`, `switchport mode access`, `switchport access vlan 10` | access ports, as in the last lesson |
-| `show interfaces trunk` | shows trunks and their VLANs (on real devices; this simulator does not show this) |
+| `show interfaces trunk` | shows the trunks, their native VLAN and the VLANs that they allow |
 
 ---
 

@@ -112,10 +112,10 @@ ip -br addr          # everything at once
 from FDB, the forwarding database. A bridge learns where each MAC address is from
 the source address of the frames that arrive, as a switch does.
 
-In this lab, all three host ends are in the same namespace. The kernel therefore
-answers a ping between them itself, and the ping does not cross `br0`. So these
-pings do not fill the table, and they succeed even without the bridge. To send
-pings through a bridge, each host needs its own namespace, as in lesson 2.
+Your script leaves all three host ends in the same namespace. The kernel would
+answer a ping between them itself, and nothing would cross `br0`. So **Run** and
+**Check** first move `h1`, `h2` and `h3` into namespaces of their own, as you did
+by hand in lesson 2. Then every ping crosses the bridge and fills the table.
 
 ## The thing worth noticing
 
@@ -137,7 +137,7 @@ In `lab.sh`, build a three-port switch:
 - the address 10.0.0.1/24 on `h1`, 10.0.0.2/24 on `h2` and 10.0.0.3/24 on `h3`,
   with all three up.
 
-All three addresses must answer a ping. Press **Run**, which runs
+Each host must reach the other two through the bridge. Press **Run**, which runs
 `python run.py`. It shows the bridge ports, the addresses, the ping results and
 the MAC address table. Then press **Check**. You pass when every test passes.
 

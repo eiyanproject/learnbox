@@ -13,7 +13,7 @@ result = ns.run(
 echo "--- this namespace"
 ip -br addr
 echo "--- the peer namespace"
-nsenter -t "$peer" -n ip -br addr 2>/dev/null || echo "  (no peer pid in \$peer)"
+nsenter -t "$peer" -n ip -br addr 2>/dev/null || echo "  (no peer pid in \\$peer)"
 echo "--- ping across the cable"
 ping -c1 -W1 10.1.1.2 >/dev/null 2>&1 && echo "10.1.1.2 reachable" || echo "10.1.1.2 UNREACHABLE"
 """

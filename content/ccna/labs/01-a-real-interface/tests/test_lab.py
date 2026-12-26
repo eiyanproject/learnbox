@@ -45,8 +45,8 @@ def test_both_ends_are_up():
 
 @pytest.mark.skipif(not ns.capabilities()["ping"], reason="ICMP is not permitted here")
 def test_the_two_ends_can_actually_ping():
-    """Real ICMP through the kernel, not a simulated path."""
-    result = run('ping -c1 -W2 10.1.1.2 >/dev/null 2>&1 && echo REACHABLE || echo UNREACHABLE')
-    assert "REACHABLE" in result.stdout, (
+    """Real ICMP: veth1 moves to its own namespace, so the ping must cross the cable."""
+    result = run(ns.ISOLATE + 'isolate veth1 && ping -c1 -i0.2 -w2 10.1.1.2 >/dev/null 2>&1 && echo ANSWERED || echo SILENT')
+    assert "ANSWERED" in result.stdout, (
         "expected 10.1.1.2 to answer the ping. Check both addresses and that both ends are up"
     )

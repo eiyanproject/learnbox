@@ -102,9 +102,8 @@ use. If you forget it, two devices can get the same address. This
 A pool needs `default-router` to be useful. Without it, clients get an address
 but can reach only their own subnet.
 
-This simulator does not accept `lease 7`, so leave that line out of your file.
-It accepts `ip dhcp excluded-address`, but it gives out no addresses, so no test
-checks the excluded range.
+This simulator accepts all of these commands, but it gives out no addresses. So no
+test checks the lease or the excluded range.
 
 ### DORA
 
@@ -119,7 +118,7 @@ A client gets its address with four messages. Learn them for the exam:
 
 A router does not forward broadcasts. Discover and Request are broadcasts, so a
 server in another subnet never hears them. The command `ip helper-address` on
-the router sends them on to that server. This simulator does not accept it.
+the router sends them on to that server.
 
 ## NTP
 
@@ -132,7 +131,7 @@ ntp server 216.239.35.0
 Clocks matter more than you may expect. Log messages from three devices are
 useless if their times do not agree. Certificates (files that prove who a server
 is) fail when the clock is wrong. Some login protocols do not work at all. This
-simulator does not accept `ntp server`.
+simulator accepts `ntp server`, but it has no clock to set.
 
 ## Syslog
 
@@ -148,7 +147,7 @@ Each message has a **severity**, from 0 (emergency) to 7 (debugging). The
 sent: `informational` (6) sends levels 0 to 6 and drops debugging messages.
 
 Remember that 0 is the most severe. A smaller number means a more serious
-message. This simulator does not accept either `logging` command.
+message. This simulator accepts both commands, but it sends no messages.
 
 ## Your turn
 
