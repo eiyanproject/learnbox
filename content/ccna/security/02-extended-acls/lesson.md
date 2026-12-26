@@ -88,9 +88,6 @@ Named lists are better than numbered ones. The name says what the list is for.
 You can also edit single lines, without deleting and typing the whole list
 again.
 
-This simulator does not support the numbered extended form, and it stops with a
-`ValueError` if you use it. Use a named list here.
-
 ## Address shorthand
 
 | Written | Means |

@@ -70,7 +70,7 @@ where it uses it.
 | `standby 1 priority 110` | sets the priority |
 | `standby 1 preempt` | takes the active role back after recovering |
 | `ip route NETWORK MASK NEXT-HOP` | the route to the server's subnet |
-| `show standby brief` | the active and standby router of each group (real devices; not in this simulator) |
+| `show standby brief` | the active and standby router of each group |
 
 ---
 
@@ -125,6 +125,8 @@ router's link is idle. You can share the load with two groups, with opposite
 priorities, and point half of the hosts at each one. The exam likes this point.
 
 The simulator picks the active router by priority. It does not send hellos.
+`show standby brief` is a command for the console. A console session configures
+one router only, so it shows the other one as `unknown`.
 
 ## What HSRP does not do
 

@@ -49,12 +49,25 @@ def test_the_switch_ports_have_no_addresses():
 
 @pytest.mark.skipif(not ns.capabilities()["ping"], reason="ICMP is not permitted here")
 def test_every_host_reaches_every_other():
+    """Each host moves to its own namespace, so every ping must cross br0."""
     result = run(
-        'for a in 1 2 3; do ping -c1 -W2 10.0.0.$a >/dev/null 2>&1 '
-        '&& echo "OK$a" || echo "FAIL$a"; done'
+        ns.ISOLATE
+        + """
+for n in 1 2 3; do isolate "h$n" || true; done
+for from in 1 2 3; do for to in 1 2 3; do
+  [ $from = $to ] && continue
+  pid="ns_h$from"
+  nsenter -t "${!pid}" -n ping -c1 -i0.2 -w2 "10.0.0.$to" >/dev/null 2>&1 && echo "$from-$to" &
+  pings="$pings $!"
+done; done
+for p in $pings; do wait "$p" || true; done
+"""
     )
-    for n in (1, 2, 3):
-        assert f"OK{n}" in result.stdout, f"expected 10.0.0.{n} to answer a ping. Check that h{n} has this address and is up"
+    for a, b in ((1, 2), (1, 3), (2, 1), (2, 3), (3, 1), (3, 2)):
+        assert f"{a}-{b}" in result.stdout.split(), (
+            f"h{a} got no answer from h{b} across the bridge. Check that h{a}br and h{b}br are in br0, "
+            f"that both ends of each pair are up, and that br0 is up"
+        )
 
 
 @pytest.mark.skipif(not ns.capabilities()["ping"], reason="ICMP is not permitted here")

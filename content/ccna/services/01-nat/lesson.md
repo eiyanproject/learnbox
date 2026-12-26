@@ -94,9 +94,6 @@ The **inside** interface faces your network, and the **outside** interface faces
 the world. A correct NAT statement can do nothing at all. The most common reason
 is that these two marks are swapped, or that one is missing.
 
-This simulator still translates if you leave out `ip nat inside`, but a real
-router does not. The check still asks for both marks.
-
 ## Two ways to translate
 
 **Static NAT** maps one private address to one public address, permanently:
@@ -106,8 +103,8 @@ ip nat inside source static 192.168.10.11 203.0.113.10
 ```
 
 Use it for a device that people must reach *from* outside, such as a web server.
-This simulator accepts the command, but it does not translate traffic that comes
-in to the public address. A ping with this example gets no reply in the lab.
+In this lab, the ISP knows only the small subnet 203.0.113.0/30, and .10 is
+outside it. So a ping to the address in this example gets no reply here.
 
 **PAT** (port address translation, also called NAT overload) shares one public
 address between all hosts. The router tells them apart by **source port**, the
@@ -130,9 +127,9 @@ addresses run out when the pool does.
 Almost every home and office connection uses PAT. It is why thousands of devices
 can share one public address.
 
-This simulator translates every host that leaves through the outside interface.
-It does not check the access list or the word `overload`. A real router needs
-both.
+Hosts that the access list does not permit leave with their private address, and
+get no reply. If you leave out `overload` in this simulator, only the first host
+that sends traffic gets the address.
 
 ## The vocabulary the exam uses
 

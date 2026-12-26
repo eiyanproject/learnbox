@@ -38,7 +38,7 @@ come back when a word is new to you.
 | `vlan`, `name` | creates and names a VLAN |
 | `switchport mode access`, `switchport access vlan` | access ports |
 | `switchport mode trunk`, `switchport trunk allowed vlan` | the trunk |
-| `show vlan brief`, `show interfaces trunk` | shows the VLANs and the trunks (this simulator answers the second with the interface list) |
+| `show vlan brief`, `show interfaces trunk` | shows the VLANs and the trunks |
 
 ---
 

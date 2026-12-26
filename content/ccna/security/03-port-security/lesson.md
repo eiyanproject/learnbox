@@ -93,12 +93,12 @@ device and refuses to serve any other. `maximum 1` means one device. Raise it
 where a PC connects through an IP phone, which is the usual real exception.
 
 **`switchport mode access` is required first.** IOS will not enable port security
-on a port that could still turn itself into a trunk. The error message that you
-get does not explain much.
+on a port that could still turn itself into a trunk. The error message says
+`Command rejected` and calls the port a **dynamic port**. That means a port whose
+mode you have not set.
 
-This simulator accepts port security without that line, and its ports start as
-access ports. It sends no frames from unknown MAC addresses, so it never shows a
-violation. It does not accept `show port-security` either.
+This simulator sends no frames from unknown MAC addresses, so it never shows a
+violation.
 
 ## The three violation modes
 
@@ -114,7 +114,7 @@ what the switch does then:
 `shutdown` is the default, and it is severe. The port goes **err-disabled** and
 stays down until an administrator clears it. A configured `errdisable recovery`
 timer can also bring it back. Without one, a violation on a port far away means a
-visit to the site. This simulator does not accept `errdisable recovery`.
+visit to the site.
 
 `restrict` is usually the practical choice. The unknown device is blocked, the
 allowed one keeps working, and you find out.
@@ -128,8 +128,8 @@ switchport port-security mac-address sticky
 **Sticky** means that the switch learns the device that is connected now. It
 writes its MAC address into the running configuration, so you do not type it by
 hand. This is convenient. But the switch learns whatever is plugged in at that
-moment, even the wrong device. This simulator does not accept this command, so
-leave it out of your file.
+moment, even the wrong device. This simulator accepts the command, but it does not
+write the address into the configuration.
 
 ## The rest of hardening the access layer
 

@@ -20,7 +20,15 @@ import shutil
 import subprocess
 import textwrap
 
-__all__ = ["NSResult", "NetnsUnavailable", "addrs", "available", "capabilities", "run"]
+__all__ = [
+    "ISOLATE",
+    "NSResult",
+    "NetnsUnavailable",
+    "addrs",
+    "available",
+    "capabilities",
+    "run",
+]
 
 PRELUDE = """
 set -e
@@ -34,6 +42,32 @@ ip link set lo up 2>/dev/null || true
 EPILOGUE = """
 kill $(jobs -p) 2>/dev/null || true
 wait 2>/dev/null || true
+"""
+
+
+# When two addresses are in one namespace, the kernel answers a ping between them
+# itself and the cable carries nothing. `isolate NAME` moves an interface into a
+# namespace of its own, with the addresses and the up/down state it already had,
+# so a ping must cross what the learner built. $ns_NAME is then the pid to give
+# to nsenter. Tests add this after the learner's script, never before it.
+ISOLATE = """
+isolate() {
+    local dev=$1 addrs up pid a
+    ip link show dev "$dev" >/dev/null 2>&1 || return 1
+    addrs=$(ip -o -4 addr show dev "$dev" | awk '{print $4}')
+    up=$(ip link show dev "$dev" up)
+    unshare -n sleep 60 >/dev/null 2>&1 &
+    pid=$!
+    while [ "$(readlink "/proc/$pid/ns/net")" = "$(readlink /proc/self/ns/net)" ]; do
+        sleep 0.02
+    done
+    ip link set dev "$dev" netns "$pid" || return 1
+    for a in $addrs; do
+        nsenter -t "$pid" -n ip addr add "$a" dev "$dev" || return 1
+    done
+    if [ -n "$up" ]; then nsenter -t "$pid" -n ip link set dev "$dev" up; fi
+    printf -v "ns_$dev" %s "$pid"
+}
 """
 
 

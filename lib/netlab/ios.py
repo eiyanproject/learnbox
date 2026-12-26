@@ -22,6 +22,30 @@ INVALID = "% Invalid input detected at '^' marker."
 INCOMPLETE = "% Incomplete command."
 NL = "\n"
 
+# `logging trap` takes the number or the name; the number is the position here.
+SEVERITIES = (
+    "emergencies",
+    "alerts",
+    "critical",
+    "errors",
+    "warnings",
+    "notifications",
+    "informational",
+    "debugging",
+)
+IP_PROTOCOLS = [
+    "ip",
+    "icmp",
+    "igmp",
+    "tcp",
+    "udp",
+    "ospf",
+    "eigrp",
+    "gre",
+    "esp",
+    "ahp",
+]
+
 
 class Console:
     """One device's CLI session. Feed it lines; collect output."""
@@ -37,6 +61,8 @@ class Console:
     @property
     def prompt(self) -> str:
         h = self.dev.hostname
+        if self.mode == "acl" and self.dev.acls[self.target].standard:
+            return f"{h}(config-std-nacl)#"
         return {
             "user": f"{h}>",
             "enable": f"{h}#",
@@ -60,6 +86,9 @@ class Console:
             return self._dispatch(words) or ""
         except ConfigError as err:
             return f"% {err}"
+        except ValueError:
+            # A word that is not the number or the address the command needs.
+            return self._invalid(words, len(words) - 1)
 
     def run_all(self, text: str) -> list[str]:
         return [out for line in text.splitlines() if (out := self.run(line))]
@@ -193,10 +222,13 @@ class Console:
             return self._numbered_acl(w)
         if head == "ip" and len(w) >= 3 and w[1].lower() == "access-list":
             # ip access-list extended NAME
+            kind = w[2].lower()
+            if kind not in ("standard", "extended"):
+                return self._invalid(w, 2)
             if len(w) < 4:
                 return INCOMPLETE
             name = w[3]
-            self.dev.acls.setdefault(name, ACL(name))
+            self.dev.acls.setdefault(name, ACL(name, standard=kind == "standard"))
             self.target = name
             self.mode = "acl"
             return None
@@ -214,6 +246,15 @@ class Console:
             self.target = w[3]
             self.mode = "dhcp"
             return None
+        if head == "ntp" and len(w) >= 2 and w[1].lower() == "server":
+            if len(w) < 3:
+                return INCOMPLETE
+            self.dev.ntp_servers.append(str(ipaddress.ip_address(w[2])))
+            return None
+        if head == "logging":
+            return self._logging(w)
+        if head == "errdisable" and isinstance(self.dev, Switch):
+            return self._errdisable(w)
         if (
             head == "ip"
             and len(w) >= 3
@@ -223,58 +264,87 @@ class Console:
             return None  # recorded implicitly; nothing in the model leases yet
         return self._invalid(w, 0)
 
+    # ---------- services ----------
+
+    def _logging(self, w: list[str]) -> str | None:
+        # logging host 192.168.1.50 | logging trap informational
+        what = w[1].lower() if len(w) > 1 else ""
+        if what == "host":
+            if len(w) < 3:
+                return INCOMPLETE
+            self.dev.logging_hosts.append(str(ipaddress.ip_address(w[2])))
+            return None
+        if what == "trap":
+            level = w[2].lower() if len(w) > 2 else "informational"
+            if level in SEVERITIES:
+                self.dev.logging_trap = SEVERITIES.index(level)
+            elif level in "01234567" and len(level) == 1:
+                self.dev.logging_trap = int(level)
+            else:
+                return self._invalid(w, 2)
+            return None
+        return self._invalid(w, 1) if what else INCOMPLETE
+
+    def _errdisable(self, w: list[str]) -> str | None:
+        # Accepted, but nothing here ever puts a port in the err-disabled state.
+        if len(w) < 2 or w[1].lower() != "recovery":
+            return self._invalid(w, 1)
+        if len(w) < 4:
+            return INCOMPLETE
+        if w[2].lower() == "interval":
+            int(w[3])
+            return None
+        return None if w[2].lower() == "cause" else self._invalid(w, 2)
+
     # ---------- access lists ----------
 
     def _numbered_acl(self, w: list[str]) -> str | None:
         # access-list 10 permit 192.168.1.0 0.0.0.255   (standard: source only)
+        # access-list 100 deny ip any host 8.8.8.8      (extended)
         if len(w) < 4:
             return INCOMPLETE
         name, action = w[1], w[2].lower()
+        number = int(name) if name.isdigit() else 0
+        standard = 1 <= number <= 99 or 1300 <= number <= 1999
+        if not (standard or 100 <= number <= 199 or 2000 <= number <= 2699):
+            return self._invalid(w, 1)
         if action not in ("permit", "deny"):
             return self._invalid(w, 2)
-        if w[3].lower() == "any":
-            source = wildcard_to_network("0.0.0.0", "255.255.255.255")
-        elif w[3].lower() == "host":
-            if len(w) < 5:
-                return INCOMPLETE
-            source = wildcard_to_network(w[4], "0.0.0.0")
-        else:
-            if len(w) < 5:
-                return INCOMPLETE
-            source = wildcard_to_network(w[3], w[4])
-        acl = self.dev.acls.setdefault(name, ACL(name))
-        acl.entries.append(ACLEntry(action, "ip", source))
-        return None
+        return self._acl_rule(ACL(name, standard=standard), w, 2)
 
     def _acl_mode(self, w: list[str]) -> str | None:
-        action = w[0].lower()
-        if action not in ("permit", "deny"):
+        if w[0].lower() not in ("permit", "deny"):
             return self._config_mode(w)
-        if len(w) < 2:
-            return INCOMPLETE
-        protocol = w[1].lower()
-        rest = w[2:]
+        return self._acl_rule(self.dev.acls[self.target], w, 0)
+
+    def _acl_rule(self, acl: ACL, w: list[str], at: int) -> str | None:
+        """Add the rule whose action is word `at`. A bad rule leaves no list behind."""
+        action, rest = w[at].lower(), w[at + 1 :]
 
         def take(tokens: list[str]):
             """Consume one address spec: any | host X | X wildcard."""
-            if not tokens:
-                return None, tokens
             if tokens[0].lower() == "any":
                 return wildcard_to_network("0.0.0.0", "255.255.255.255"), tokens[1:]
             if tokens[0].lower() == "host":
                 return wildcard_to_network(tokens[1], "0.0.0.0"), tokens[2:]
+            if acl.standard and len(tokens) == 1:
+                return wildcard_to_network(tokens[0], "0.0.0.0"), []
             return wildcard_to_network(tokens[0], tokens[1]), tokens[2:]
 
         try:
-            source, rest = take(rest)
-            destination, rest = take(rest)
-        except (IndexError, ValueError):
+            if acl.standard:
+                source, _ = take(rest)
+                entry = ACLEntry(action, "ip", source)
+            else:
+                protocol = rest[0].lower()
+                if protocol not in IP_PROTOCOLS:
+                    return self._invalid(w, at + 1)
+                source, rest = take(rest[1:])
+                destination, rest = take(rest)
+                entry = ACLEntry(action, protocol, source, destination)
+        except IndexError:
             return INCOMPLETE
-        if source is None or destination is None:
-            return INCOMPLETE
-        self.dev.acls[self.target].entries.append(
-            ACLEntry(action, protocol, source, destination)
-        )
+        self.dev.acls.setdefault(acl.name, acl).entries.append(entry)
         return None
 
     # ---------- nat ----------
@@ -291,8 +361,16 @@ class Console:
         if len(rest) >= 3 and rest[1] == "source" and rest[2] == "list":
             if len(w) < 8:
                 return INCOMPLETE
+            name = w[7:]
+            overload = name[-1].lower() == "overload"
+            if overload:
+                name = name[:-1]
+            interface = normalise_ifname(" ".join(name))
+            if interface not in self.dev.interfaces:
+                return f"% Invalid interface {interface}"
             self.dev.nat.overload_acl = w[5]
-            self.dev.nat.overload_interface = normalise_ifname(w[7])
+            self.dev.nat.overload_interface = interface
+            self.dev.nat.overload = overload
             return None
         return self._invalid(w, 1)
 
@@ -332,6 +410,15 @@ class Console:
             return None
         if head == "dns-server" and len(w) >= 2:
             pool.dns_server = w[1]
+            return None
+        if head == "lease":
+            # lease 7 | lease 0 12 30 (days, hours, minutes) | lease infinite
+            if len(w) < 2:
+                return INCOMPLETE
+            if w[1].lower() != "infinite":
+                for number in w[1:]:
+                    int(number)
+            pool.lease = " ".join(w[1:]).lower()
             return None
         return self._config_mode(w)
 
@@ -378,6 +465,11 @@ class Console:
                 except ValueError:
                     return "% Invalid input detected"
                 iface.ip, iface.mask = w[2], w[3]
+                return None
+            if w[1].lower() == "helper-address":
+                if len(w) < 3:
+                    return INCOMPLETE
+                iface.helper_addresses.append(str(ipaddress.ip_address(w[2])))
                 return None
             if w[1].lower() == "access-group":
                 # ip access-group 10 in
@@ -457,6 +549,7 @@ class Console:
                 return INCOMPLETE
             if w[1].lower() in ("access", "trunk"):
                 iface.mode = w[1].lower()
+                iface.mode_configured = True
                 return None
             return self._invalid(["switchport", *w], 2)
         if head == "access":
@@ -469,15 +562,27 @@ class Console:
             iface.vlan = vid
             return None
         if head == "port-security":
-            iface.port_security = True
-            if len(w) >= 3 and w[1].lower() == "maximum":
+            if len(w) == 1:
+                if not iface.mode_configured:
+                    raise ConfigError(
+                        f"Command rejected: {iface.name} is a dynamic port."
+                    )
+                iface.port_security = True
+            elif len(w) >= 3 and w[1].lower() == "maximum":
                 iface.port_security_max = int(w[2])
             elif len(w) >= 3 and w[1].lower() == "violation":
                 iface.port_security_violation = w[2].lower()
-            elif len(w) > 1 and w[1].lower() not in ("maximum", "violation"):
-                return self._invalid(["switchport", *w], 1)
+            elif [x.lower() for x in w[1:]] == ["mac-address", "sticky"]:
+                iface.port_security_sticky = True
+            elif w[1].lower() in ("maximum", "violation", "mac-address"):
+                return INCOMPLETE
+            else:
+                return self._invalid(["switchport", *w], 2)
             return None
         if head == "trunk":
+            if len(w) >= 4 and w[1].lower() == "native" and w[2].lower() == "vlan":
+                iface.native_vlan = int(w[3])
+                return None
             if len(w) >= 4 and w[1].lower() == "allowed" and w[2].lower() == "vlan":
                 iface.trunk_vlans = {
                     int(v) for part in w[3].split(",") for v in _expand(part)
@@ -502,6 +607,12 @@ class Console:
             return self._show_ip_int_brief()
         if what.startswith("ip route"):
             return self._show_ip_route()
+        if what.startswith("standby"):
+            return self._show_standby()
+        if what.startswith("int") and w[-1].lower() == "trunk":
+            return self._show_trunks()
+        if what.startswith("port-security"):
+            return self._show_port_security(w[1:])
         if what.startswith("vlan"):
             return self._show_vlan()
         if what.startswith("ip ospf"):
@@ -522,7 +633,7 @@ class Console:
             status = (
                 "administratively down"
                 if iface.shutdown
-                else ("up" if iface.link else "down")
+                else ("up" if iface.up or iface.link else "down")
             )
             proto = "up" if iface.up else "down"
             rows.append(
@@ -531,15 +642,18 @@ class Console:
         return "\n".join(rows)
 
     def _show_ip_route(self) -> str:
-        if not isinstance(self.dev, Router):
+        if not getattr(self.dev, "ip_routing", False):
             return "% IP routing is not enabled on this device"
-        head = "Codes: C - connected, S - static\n"
+        self.lab.converge_ospf()
+        head = "Codes: C - connected, S - static, O - OSPF\n"
         lines = []
         for r in self.dev.routing_table():
             if r.source == "C":
                 lines.append(
                     f"C        {r.network} is directly connected, {r.interface}"
                 )
+            elif r.source == "O":
+                lines.append(f"O        {r.network} [110/{r.metric}] via {r.next_hop}")
             elif r.next_hop:
                 lines.append(f"S        {r.network} [1/0] via {r.next_hop}")
             else:
@@ -556,10 +670,83 @@ class Console:
             ports = ", ".join(
                 i.name
                 for i in self.dev.interfaces.values()
-                if i.mode == "access" and i.vlan == vid
+                if i.mode == "access" and i.vlan == vid and not i.virtual
             )
             rows.append(f"{vid:<6}{name:<22}{'active':<10}{ports}")
         return "\n".join(rows)
+
+    def _show_trunks(self) -> str:
+        if not isinstance(self.dev, Switch):
+            return INVALID
+        trunks = [i for i in self.dev.interfaces.values() if i.mode == "trunk"]
+        if not trunks:
+            return "% No trunk ports"
+        rows = [
+            f"{'Port':<24}{'Mode':<6}{'Encapsulation':<15}{'Status':<14}Native vlan"
+        ]
+        for i in trunks:
+            status = "trunking" if i.up else "not-trunking"
+            rows.append(
+                f"{i.name:<24}{'on':<6}{'802.1q':<15}{status:<14}{i.native_vlan}"
+            )
+        rows += ["", f"{'Port':<24}Vlans allowed on trunk"]
+        for i in trunks:
+            allowed = "1-4094" if i.trunk_vlans is None else _ranges(i.trunk_vlans)
+            rows.append(f"{i.name:<24}{allowed}")
+        return NL.join(rows)
+
+    def _show_standby(self) -> str:
+        header = (
+            f"{'Interface':<24}{'Grp':<5}{'Pri':<5}{'P':<3}{'State':<9}"
+            f"{'Active':<17}{'Standby':<17}Virtual IP"
+        )
+        rows = [header]
+        for iface in self.dev.interfaces.values():
+            for group in iface.hsrp.values():
+                names = ["unknown", "unknown"]
+                state = "Init"
+                if iface.up and group.virtual_ip:
+                    members = self.lab.hsrp_members(
+                        group.virtual_ip, self.lab.segment(iface)
+                    )
+                    for place, member in enumerate(members[:2]):
+                        names[place] = "local" if member is iface else member.ip or ""
+                    place = members.index(iface)
+                    state = ("Active", "Standby")[place] if place < 2 else "Listen"
+                rows.append(
+                    f"{iface.name:<24}{group.group:<5}{group.priority:<5}"
+                    f"{'P' if group.preempt else '':<3}{state:<9}"
+                    f"{names[0]:<17}{names[1]:<17}{group.virtual_ip or 'unknown'}"
+                )
+        return NL.join(rows) if len(rows) > 1 else "% HSRP is not configured"
+
+    def _show_port_security(self, w: list[str]) -> str:
+        if not isinstance(self.dev, Switch):
+            return INVALID
+        if w and w[0].lower().startswith("int"):
+            if len(w) < 2:
+                return INCOMPLETE
+            ports = [self.dev.interface(" ".join(w[1:]))]
+        else:
+            ports = [i for i in self.dev.interfaces.values() if i.port_security]
+        if not ports:
+            return "% No port has port security"
+        blocks = []
+        for i in ports:
+            facts = {
+                "Interface": i.name,
+                "Port Security": "Enabled" if i.port_security else "Disabled",
+                "Port Status": "Secure-up"
+                if i.port_security and i.up
+                else "Secure-down",
+                "Violation Mode": i.port_security_violation.capitalize(),
+                "Maximum MAC Addresses": i.port_security_max,
+                "Sticky Learning": "Enabled" if i.port_security_sticky else "Disabled",
+                # Every frame here comes from the device cabled to the port.
+                "Security Violation Count": 0,
+            }
+            blocks.append(NL.join(f"{k:<26} : {v}" for k, v in facts.items()))
+        return (NL + NL).join(blocks)
 
     def _show_ospf(self) -> str:
         ospf = getattr(self.dev, "ospf", None)
@@ -572,7 +759,7 @@ class Console:
         learned = getattr(self.dev, "ospf_routes", [])
         lines.append(f"  {len(learned)} route(s) learned")
         for r in learned:
-            lines.append(f"O        {r.network} [110/1] via {r.next_hop}")
+            lines.append(f"O        {r.network} [110/{r.metric}] via {r.next_hop}")
         return NL.join(lines)
 
     def _show_acls(self) -> str:
@@ -651,6 +838,17 @@ def _expand(part: str) -> list[int]:
         lo, hi = part.split("-", 1)
         return list(range(int(lo), int(hi) + 1))
     return [int(part)]
+
+
+def _ranges(vlans: set[int]) -> str:
+    """{10, 20, 21, 22} as IOS writes it: "10,20-22"."""
+    runs: list[list[int]] = []
+    for v in sorted(vlans):
+        if runs and v == runs[-1][1] + 1:
+            runs[-1][1] = v
+        else:
+            runs.append([v, v])
+    return ",".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
 
 
 def apply_config(lab: Lab, device: str, text: str) -> list[str]:
