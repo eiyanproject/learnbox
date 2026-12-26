@@ -33,7 +33,18 @@ SEVERITIES = (
     "informational",
     "debugging",
 )
-IP_PROTOCOLS = "ip icmp igmp tcp udp ospf eigrp gre esp ahp".split()
+IP_PROTOCOLS = [
+    "ip",
+    "icmp",
+    "igmp",
+    "tcp",
+    "udp",
+    "ospf",
+    "eigrp",
+    "gre",
+    "esp",
+    "ahp",
+]
 
 
 class Console:
@@ -642,9 +653,7 @@ class Console:
                     f"C        {r.network} is directly connected, {r.interface}"
                 )
             elif r.source == "O":
-                lines.append(
-                    f"O        {r.network} [110/{r.metric}] via {r.next_hop}"
-                )
+                lines.append(f"O        {r.network} [110/{r.metric}] via {r.next_hop}")
             elif r.next_hop:
                 lines.append(f"S        {r.network} [1/0] via {r.next_hop}")
             else:
@@ -687,10 +696,11 @@ class Console:
         return NL.join(rows)
 
     def _show_standby(self) -> str:
-        rows = [
+        header = (
             f"{'Interface':<24}{'Grp':<5}{'Pri':<5}{'P':<3}{'State':<9}"
             f"{'Active':<17}{'Standby':<17}Virtual IP"
-        ]
+        )
+        rows = [header]
         for iface in self.dev.interfaces.values():
             for group in iface.hsrp.values():
                 names = ["unknown", "unknown"]
@@ -731,9 +741,7 @@ class Console:
                 else "Secure-down",
                 "Violation Mode": i.port_security_violation.capitalize(),
                 "Maximum MAC Addresses": i.port_security_max,
-                "Sticky Learning": "Enabled"
-                if i.port_security_sticky
-                else "Disabled",
+                "Sticky Learning": "Enabled" if i.port_security_sticky else "Disabled",
                 # Every frame here comes from the device cabled to the port.
                 "Security Violation Count": 0,
             }

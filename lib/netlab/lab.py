@@ -429,7 +429,8 @@ class Lab:
                 return (
                     path,
                     f"{current.hostname}: {out_iface.name} is down",
-                    src_ip or "", dst_ip,
+                    src_ip or "",
+                    dst_ip,
                 )
             ok, why = self._acl_allows(current, out_iface, "out", src_ip, dst_ip)
             if not ok:
@@ -446,7 +447,8 @@ class Lab:
                 return (
                     path,
                     f"{current.hostname}: {next_hop} is not reachable on {out_iface.name}",
-                    src_ip or "", dst_ip,
+                    src_ip or "",
+                    dst_ip,
                 )
             ok, why = self._acl_allows(peer.device, peer, "in", src_ip, dst_ip)
             if not ok:

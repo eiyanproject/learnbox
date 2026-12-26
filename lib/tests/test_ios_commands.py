@@ -1,7 +1,6 @@
 """Commands the CCNA lessons teach that the console used to reject or misreport."""
 
 import pytest
-
 from test_protocols import (
     EDGE_BASE,
     EDGE_PAT,
@@ -184,8 +183,24 @@ def test_show_standby_brief_names_the_active_and_standby_router():
     apply_config(lab, "R2", HSRP.format(n=2, priority=100))
     row1 = show(lab, "R1", "show standby brief").splitlines()[-1].split()
     row2 = show(lab, "R2", "show standby brief").splitlines()[-1].split()
-    assert row1 == "GigabitEthernet0/0 1 110 Active local 192.168.1.2 192.168.1.254".split()
-    assert row2 == "GigabitEthernet0/0 1 100 Standby 192.168.1.1 local 192.168.1.254".split()
+    assert row1 == [
+        "GigabitEthernet0/0",
+        "1",
+        "110",
+        "Active",
+        "local",
+        "192.168.1.2",
+        "192.168.1.254",
+    ]
+    assert row2 == [
+        "GigabitEthernet0/0",
+        "1",
+        "100",
+        "Standby",
+        "192.168.1.1",
+        "local",
+        "192.168.1.254",
+    ]
 
 
 def test_an_hsrp_tie_goes_to_the_numerically_higher_address():
@@ -210,7 +225,10 @@ interface GigabitEthernet0/1
 def two_switches(native1, native2, vlan1=10, vlan2=10):
     lab = topology("two-switches")
     for sw, native, vlan in (("SW1", native1, vlan1), ("SW2", native2, vlan2)):
-        assert apply_config(lab, sw, ACCESS_AND_TRUNK.format(native=native, vlan=vlan)) == []
+        assert (
+            apply_config(lab, sw, ACCESS_AND_TRUNK.format(native=native, vlan=vlan))
+            == []
+        )
     return lab
 
 
